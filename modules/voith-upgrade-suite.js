@@ -1589,3 +1589,94 @@
     pushTimelineEvent
   });
 })();
+
+/* VOITH_CUSTODY_RETURN_VALIDITY_V1 */
+(() => {
+  "use strict";
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const addMonths = (m) => {
+    const d = new Date();
+    const dt = new Date(d.getFullYear(), d.getMonth() + Number(m || 12), d.getDate());
+    return `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
+  };
+  const getTargetItems = () => {
+    const db = window.VoithDB && window.VoithDB.state;
+    const ids = Array.isArray(window._custTargetIds) ? window._custTargetIds : [];
+    if (!db || !Array.isArray(db.instruments)) return [];
+    return ids.map((id) => db.instruments.find((x) => Number(x.id) === Number(id))).filter(Boolean);
+  };
+  const ensureReturnValidityUI = () => {
+    const modal = document.getElementById("custodyModal");
+    const banner = document.getElementById("custReturnBanner");
+    if (!modal || !banner || banner.classList.contains("hidden")) return;
+    if (document.getElementById("vu-ret-val-box")) return;
+
+    const items = getTargetItems();
+    const first = items[0] || {};
+    const cyc = Number(first.cycleMonths || 12);
+    const sugDate = cyc > 0 ? addMonths(cyc) : (typeof window.toBRDateStr === "function" ? window.toBRDateStr(first.proxCal || "") : "");
+
+    const box = document.createElement("div");
+    box.id = "vu-ret-val-box";
+    box.style.cssText = "padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.78);border:1px solid #a7f3d0;display:grid;gap:7px;";
+    box.innerHTML =
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+        `<label for="vu-ret-new-valid" style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#065f46;">Atualizar Validade na Volta (opcional)</label>` +
+        `<div style="display:flex;gap:4px;">` +
+          `<button type="button" data-rm="6" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+6m</button>` +
+          `<button type="button" data-rm="12" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+1a</button>` +
+          `<button type="button" data-rm="24" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+2a</button>` +
+        `</div>` +
+      `</div>` +
+      `<input id="vu-ret-new-valid" type="text" maxlength="10" value="${sugDate}" placeholder="DD/MM/AAAA (deixe vazio p/ manter)" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid #34d399;background:#ffffff;color:#0f172a;font-family:monospace;font-size:12.5px;font-weight:700;box-sizing:border-box;">`;
+
+    const retBtn = Array.from(banner.querySelectorAll("button")).find((b) => /confirmar devolu/i.test(norm(b.textContent)));
+    if (retBtn) banner.insertBefore(box, retBtn);
+    else banner.appendChild(box);
+
+    const inp = box.querySelector("#vu-ret-new-valid");
+    inp.addEventListener("input", () => { if (typeof window.maskBRDate === "function") window.maskBRDate(inp); });
+    box.querySelectorAll("[data-rm]").forEach((b) => {
+      b.onclick = () => { inp.value = addMonths(b.getAttribute("data-rm")); };
+    });
+
+    if (retBtn && !retBtn.dataset.vuValHook) {
+      retBtn.dataset.vuValHook = "1";
+      retBtn.addEventListener("click", () => {
+        const curInp = document.getElementById("vu-ret-new-valid");
+        const newVal = curInp ? curInp.value.trim() : "";
+        if (!newVal || newVal.length < 8) return;
+        const db = window.VoithDB;
+        if (!db || !db.state || !Array.isArray(db.state.instruments)) return;
+        const targets = getTargetItems();
+        const upserts = [];
+        targets.forEach((it) => {
+          it.proxCal = newVal;
+          it.status = "AUTO";
+          upserts.push(it);
+          if (window.VoithUpgrade && typeof window.VoithUpgrade.pushTimelineEvent === "function") {
+            window.VoithUpgrade.pushTimelineEvent(it.code, "lab", "Validade atualizada na devolução", `Nova validade: ${newVal}`);
+          }
+        });
+        if (upserts.length && window.VoithCloud && typeof window.VoithCloud.saveDelta === "function") {
+          setTimeout(() => {
+            window.VoithCloud.saveDelta({ instUpsert: upserts }, [{
+              module: "Cautela", action: "Validade na Devolução", target: upserts.map((x) => x.code).join(", "),
+              field: "ProxCal", before: "-", after: newVal, details: "Atualizou validade ao devolver: " + newVal
+            }]);
+            if (typeof window.renderAllViews === "function") window.renderAllViews();
+          }, 120);
+        }
+      }, true);
+    }
+  };
+
+  const obs = new MutationObserver(() => {
+    const box = document.getElementById("vu-ret-val-box");
+    const banner = document.getElementById("custReturnBanner");
+    if (box && (!banner || banner.classList.contains("hidden"))) box.remove();
+    ensureReturnValidityUI();
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+})();
+/* VOITH_CUSTODY_RETURN_VALIDITY_V1 */
