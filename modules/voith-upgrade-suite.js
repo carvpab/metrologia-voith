@@ -1605,13 +1605,51 @@
     if (!db || !Array.isArray(db.instruments)) return [];
     return ids.map((id) => db.instruments.find((x) => Number(x.id) === Number(id))).filter(Boolean);
   };
+  const isWaitingCalibrationMode = (items) => {
+    const modal = document.getElementById("custodyModal");
+    if (!modal) return false;
+
+    const statusSel = document.getElementById("custStatusSel");
+    const reasonInp = document.getElementById("custReasonInp");
+    const banner = document.getElementById("custReturnBanner");
+
+    const selVal = norm(statusSel ? statusSel.value : "");
+    const reasonVal = norm(reasonInp ? reasonInp.value : "");
+    const bannerVal = norm(banner ? banner.textContent : "");
+
+    if (selVal.includes("aguardando calibr") || reasonVal.includes("calibr")) return true;
+
+    const hasCalReason =
+      reasonVal.includes("calibr") ||
+      reasonVal.includes("recolhid") ||
+      bannerVal.includes("calibr");
+
+    if (!hasCalReason) return false;
+
+    return items.some((it) => {
+      const st = norm((typeof window.getEffectiveStatus === "function" ? window.getEffectiveStatus(it) : "") || it.status || "");
+      const cReason = norm(it.custodyReason || "");
+      return st.includes("aguardando calibr") || cReason.includes("calibr");
+    });
+  };
   const ensureReturnValidityUI = () => {
     const modal = document.getElementById("custodyModal");
     const banner = document.getElementById("custReturnBanner");
-    if (!modal || !banner || banner.classList.contains("hidden")) return;
-    if (document.getElementById("vu-ret-val-box")) return;
+    const existingBox = document.getElementById("vu-ret-val-box");
+
+    if (!modal || !banner || banner.classList.contains("hidden")) {
+      if (existingBox) existingBox.remove();
+      return;
+    }
 
     const items = getTargetItems();
+    if (!isWaitingCalibrationMode(items)) {
+      if (existingBox) existingBox.remove();
+      return;
+    }
+
+    if (existingBox) return;
+
     const first = items[0] || {};
     const cyc = Number(first.cycleMonths || 12);
     const sugDate = cyc > 0 ? addMonths(cyc) : (typeof window.toBRDateStr === "function" ? window.toBRDateStr(first.proxCal || "") : "");
@@ -1621,7 +1659,7 @@
     box.style.cssText = "padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.78);border:1px solid #a7f3d0;display:grid;gap:7px;";
     box.innerHTML =
       `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-        `<label for="vu-ret-new-valid" style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#065f46;">Atualizar Validade na Volta (opcional)</label>` +
+        `<label for="vu-ret-new-valid" style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#065f46;">Atualizar Validade na Volta (Aguardando Calibração)</label>` +
         `<div style="display:flex;gap:4px;">` +
           `<button type="button" data-rm="6" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+6m</button>` +
           `<button type="button" data-rm="12" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+1a</button>` +
@@ -1672,11 +1710,8 @@
   };
 
   const obs = new MutationObserver(() => {
-    const box = document.getElementById("vu-ret-val-box");
-    const banner = document.getElementById("custReturnBanner");
-    if (box && (!banner || banner.classList.contains("hidden"))) box.remove();
     ensureReturnValidityUI();
   });
-  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "value"] });
 })();
 /* VOITH_CUSTODY_RETURN_VALIDITY_V1 */
