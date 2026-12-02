@@ -2502,8 +2502,11 @@
 
   /* ==================== 12B. MOTOR AUTO-UPDATER (OTA WEB + REDIRECIONAMENTO NATIVO) ==================== */
   const WEB_VER_KEY = "voith_web_version_v6";
+  const DEPLOY_TS_KEY = "voith_deploy_ts_v6";
   const NATIVE_VER_KEY = "voith_installed_native_ver";
   const MANIFEST_URL = "https://carvpab.github.io/metrologia-voith/version.json";
+  const SUITE_CHECK_URL = "https://carvpab.github.io/metrologia-voith/modules/voith-upgrade-suite.js";
+  const INDEX_CHECK_URL = "https://carvpab.github.io/metrologia-voith/index.html";
   const UPDATE_PAGE_FALLBACK = "https://carvpab.github.io/metrologia-voith/atualizar.html";
   let lastUpdateCheckAt = 0;
 
@@ -2538,8 +2541,28 @@
     return null;
   };
 
-  const applyWebHotUpdate = async (newVer) => {
-    try { localStorage.setItem(WEB_VER_KEY, String(newVer)); } catch (_) {}
+  const getRemoteDeployTimestamp = async () => {
+    const bust = "?t=" + Date.now();
+    const urls = [SUITE_CHECK_URL + bust, INDEX_CHECK_URL + bust];
+    let maxTs = 0;
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const res = await nativeFetch(urls[i], { method: "HEAD", cache: "no-store" });
+        if (res && res.ok) {
+          const lm = res.headers.get("last-modified");
+          const ts = lm ? Date.parse(lm) : 0;
+          if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+        }
+      } catch (_) {}
+    }
+    return maxTs;
+  };
+
+  const applyWebHotUpdate = async (newVer, deployTs = 0) => {
+    try {
+      if (newVer) localStorage.setItem(WEB_VER_KEY, String(newVer));
+      if (deployTs > 0) localStorage.setItem(DEPLOY_TS_KEY, String(deployTs));
+    } catch (_) {}
     try { await idbOp(STORE_SWR, "readwrite", (s) => s.clear()); } catch (_) {}
     try {
       if ("caches" in window) {
@@ -2550,9 +2573,13 @@
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map((r) => r.update()));
       }
+      await Promise.allSettled([
+        nativeFetch("./index.html", { cache: "reload" }),
+        nativeFetch("./modules/voith-upgrade-suite.js", { cache: "reload" })
+      ]);
     } catch (_) {}
     const u = new URL(window.location.href);
-    u.searchParams.set("v", String(newVer));
+    u.searchParams.set("v", String(deployTs || newVer || Date.now()));
     window.location.replace(u.toString());
   };
 
@@ -2579,18 +2606,20 @@
 
   const checkAppUpdates = async (manual = false) => {
     const now = Date.now();
-    if (!manual && now - lastUpdateCheckAt < 180000) return;
+    if (!manual && now - lastUpdateCheckAt < 60000) return;
     lastUpdateCheckAt = now;
     if (!navigator.onLine) { if (manual) toast("Sem conex\u00e3o para verificar atualiza\u00e7\u00f5es.", "warn"); return; }
 
-    const remote = await fetchUpdateManifest();
-    if (!remote) { if (manual) toast("Manifesto version.json ainda n\u00e3o publicado no GitHub.", "warn"); return; }
+    const [remote, remoteDeployTs] = await Promise.all([
+      fetchUpdateManifest(),
+      getRemoteDeployTimestamp()
+    ]);
 
     const inNative = detectNativeShell();
-    const updatePage = (remote.updatePageUrl || UPDATE_PAGE_FALLBACK) + "?auto=1&v=" + encodeURIComponent(remote.nativeVersion || "");
 
-    // 1. Atualizacao de instalador (APK/EXE) dentro do app instalado
-    if (inNative && remote.nativeVersion) {
+    // 1. Atualizacao de instalador (APK/EXE) via version.json
+    if (remote && inNative && remote.nativeVersion) {
+      const updatePage = (remote.updatePageUrl || UPDATE_PAGE_FALLBACK) + "?auto=1&v=" + encodeURIComponent(remote.nativeVersion || "");
       const urlVer = new URLSearchParams(window.location.search).get("appVersion");
       const currentNative = window.VOITH_NATIVE_VERSION || urlVer || localStorage.getItem(NATIVE_VER_KEY);
       if (!currentNative) {
@@ -2614,35 +2643,52 @@
       }
     }
 
-    // 2. Atualizacao Web automatica (Hot OTA sem precisar baixar APK/EXE)
-    if (remote.webVersion) {
-      const localWeb = localStorage.getItem(WEB_VER_KEY);
-      if (!localWeb) {
-        try { localStorage.setItem(WEB_VER_KEY, String(remote.webVersion)); } catch (_) {}
-        if (manual) toast(`Sistema j\u00e1 est\u00e1 na vers\u00e3o mais recente (v${remote.webVersion}).`, "success");
-        return;
-      }
-      if (compareSemver(remote.webVersion, localWeb) > 0) {
-        const busyModal = Boolean(document.querySelector("#inspectorOverlay:not(.hidden), #custodyModal:not(.hidden), #externalModal:not(.hidden)"));
-        if (inFlightWrites === 0 && !busyModal) {
-          toast(`Nova vers\u00e3o v${remote.webVersion} encontrada! Atualizando automaticamente...`, "info", 3200);
-          setTimeout(() => applyWebHotUpdate(remote.webVersion), 1400);
-        } else {
-          showUpdateBanner({
-            title: `Atualiza\u00e7\u00e3o pronta (v${remote.webVersion})`,
-            desc: "H\u00e1 uma nova vers\u00e3o do Voith Metrologia. Termine sua edi\u00e7\u00e3o e clique para aplicar.",
-            btnLabel: "Atualizar Agora",
-            dismissible: true,
-            onAction: () => applyWebHotUpdate(remote.webVersion)
-          });
-        }
-        return;
+    // 2. Atualizacao Web 100% automatica pelo horario de deploy do GitHub Pages (sem precisar mexer no version.json)
+    const localDeployTs = Number(localStorage.getItem(DEPLOY_TS_KEY) || 0);
+    const localWeb = localStorage.getItem(WEB_VER_KEY);
+    const remoteWeb = remote && remote.webVersion ? String(remote.webVersion) : "";
+
+    let hasNewDeploy = false;
+    if (remoteDeployTs > 0) {
+      if (!localDeployTs) {
+        try { localStorage.setItem(DEPLOY_TS_KEY, String(remoteDeployTs)); } catch (_) {}
+      } else if (remoteDeployTs > localDeployTs + 2000) {
+        hasNewDeploy = true;
       }
     }
 
-    if (manual) toast(`Tudo atualizado! (Web v${remote.webVersion || "-"} / App v${remote.nativeVersion || "-"})`, "success");
-  };
+    let hasNewWebVer = false;
+    if (remoteWeb) {
+      if (!localWeb) {
+        try { localStorage.setItem(WEB_VER_KEY, remoteWeb); } catch (_) {}
+      } else if (compareSemver(remoteWeb, localWeb) > 0) {
+        hasNewWebVer = true;
+      }
+    }
 
+    if (hasNewDeploy || hasNewWebVer) {
+      const label = hasNewWebVer ? `v${remoteWeb}` : new Date(remoteDeployTs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const busyModal = Boolean(document.querySelector("#inspectorOverlay:not(.hidden), #custodyModal:not(.hidden), #externalModal:not(.hidden)"));
+      if (inFlightWrites === 0 && !busyModal) {
+        toast(`Nova atualiza\u00e7\u00e3o (${label}) detectada! Aplicando automaticamente...`, "info", 3200);
+        setTimeout(() => applyWebHotUpdate(remoteWeb || localWeb || "", remoteDeployTs), 1200);
+      } else {
+        showUpdateBanner({
+          title: `Nova atualiza\u00e7\u00e3o pronta (${label})`,
+          desc: "Uma modifica\u00e7\u00e3o recente foi publicada no Voith Metrologia. Termine sua edi\u00e7\u00e3o e clique para atualizar.",
+          btnLabel: "Atualizar Agora",
+          dismissible: true,
+          onAction: () => applyWebHotUpdate(remoteWeb || localWeb || "", remoteDeployTs)
+        });
+      }
+      return;
+    }
+
+    if (manual) {
+      const dtStr = remoteDeployTs ? new Date(remoteDeployTs).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : (remoteWeb || "atual");
+      toast(`Tudo atualizado! \u00daltimo deploy: ${dtStr}`, "success");
+    }
+  };
   const initAutoUpdater = () => {
     setTimeout(() => checkAppUpdates(false), 2600);
     setInterval(() => { if (!document.hidden) checkAppUpdates(false); }, 10 * 60 * 1000);
@@ -3102,11 +3148,20 @@
   let vuIgnorePopUntil = 0;
   let vuLastBackTs = 0;
 
+  const isMobileTouchDevice = () => {
+    try {
+      const ua = navigator.userAgent || "";
+      const mobileUa = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
+      const coarse = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      return mobileUa || (coarse && window.innerWidth <= 1024);
+    } catch (_) { return false; }
+  };
+
   const getOpenVuModals = () =>
     Array.from(document.querySelectorAll("[id^='vu-'][id$='-modal']")).filter((el) => el.isConnected);
 
   const attachEdgeSwipeClose = (ov) => {
-    if (!ov || ov.dataset.vuSwipeReady === "1") return;
+    if (!ov || !isMobileTouchDevice() || ov.dataset.vuSwipeReady === "1") return;
     ov.dataset.vuSwipeReady = "1";
     let sx = 0, sy = 0, fromEdge = false;
     ov.addEventListener("touchstart", (e) => {
@@ -3132,6 +3187,7 @@
   };
 
   const pushVuModalHistory = (modalId, ov) => {
+    if (!isMobileTouchDevice()) return;
     if (ov) attachEdgeSwipeClose(ov);
     if (!vuModalStack.includes(modalId)) vuModalStack.push(modalId);
     try {
@@ -3148,15 +3204,20 @@
   const popVuModalHistory = (modalId, opts = {}) => {
     const idx = vuModalStack.lastIndexOf(modalId);
     if (idx !== -1) vuModalStack.splice(idx, 1);
+    if (!isMobileTouchDevice()) return;
     if (!opts.fromBack && !opts.keepHash && window.location.hash.startsWith("#vu-m-")) {
-      vuIgnorePopUntil = Date.now() + 450;
+      vuIgnorePopUntil = Date.now() + 600;
       try { window.history.back(); } catch (_) {}
     }
   };
 
   const closeTopVuModalFromBack = (ev) => {
     const now = Date.now();
-    if (now < vuIgnorePopUntil || now - vuLastBackTs < 120) return;
+    if (now < vuIgnorePopUntil) {
+      if (ev && typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+      return;
+    }
+    if (now - vuLastBackTs < 120) return;
     const list = getOpenVuModals();
     const top = list[list.length - 1];
     if (!top) return;
@@ -3174,6 +3235,30 @@
   const initMobileBackGesture = () => {
     if (window.__vuMobileBackReady) return;
     window.__vuMobileBackReady = true;
+
+    // No PC, oculta qualquer aviso "Deslize Voltar novamente para sair" caso disparado pelo app principal
+    if (!isMobileTouchDevice()) {
+      const hideBackExitToastOnDesktop = (node) => {
+        if (!node || node.nodeType !== 1 || node.tagName === "TR" || node.tagName === "TD") return;
+        if (node.children && node.children.length > 5) return;
+        const txt = String(node.textContent || "");
+        if (/deslize\s+voltar\s+novamente\s+para\s+sair/i.test(txt)) {
+          node.style.display = "none";
+        }
+      };
+      const pcGuard = new MutationObserver((muts) => {
+        for (let i = 0; i < muts.length; i++) {
+          const m = muts[i];
+          if (m.type === "childList") {
+            for (let j = 0; j < m.addedNodes.length; j++) hideBackExitToastOnDesktop(m.addedNodes[j]);
+          } else {
+            hideBackExitToastOnDesktop(m.target);
+          }
+        }
+      });
+      pcGuard.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+      return;
+    }
 
     window.addEventListener("popstate", closeTopVuModalFromBack, true);
     window.addEventListener("hashchange", closeTopVuModalFromBack, true);
