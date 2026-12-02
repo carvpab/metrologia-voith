@@ -368,6 +368,7 @@
   /* ==================== 4. FETCH UNIFICADO + SYNC METADADOS ==================== */
   const TIMELINE_KEY = "voith_instrument_timeline_v1";
   const TRASH_KEY = "voith_trash_bin_v1";
+  const LOST_META_KEY = "voith_lost_meta_v1";
   const GEMINI_KEY_STORAGE = "voith_gemini_api_key_v1";
   const TRASH_DAYS = 30;
   const nativeFetch = typeof window.fetch === "function" ? window.fetch.bind(window) : null;
@@ -416,7 +417,7 @@
     const headers = { apikey: cfg.SUPABASE_KEY, "Content-Type": "application/json" };
     if (String(cfg.SUPABASE_KEY).startsWith("eyJ")) headers.Authorization = `Bearer ${cfg.SUPABASE_KEY}`;
     const ep = `${base}/rest/v1/voith_suite_meta`;
-    const keys = [TIMELINE_KEY, TRASH_KEY];
+    const keys = [TIMELINE_KEY, TRASH_KEY, LOST_META_KEY];
     try {
       if (!pushLocal) {
         const res = await nativeFetch(`${ep}?id=eq.global_meta&select=payload`, { headers });
@@ -1618,12 +1619,24 @@
           if (res?.ok) toast(`\u2713 ${upserts.length} instrumento(s) atualizado(s)!`, "success");
         };
       } else {
+        const lostList = Array.isArray(window.VoithDB?.state?.lost) ? window.VoithDB.state.lost : [];
+        const lostMap = new Map(lostList.map((x) => [String(x.code || "").trim().toUpperCase(), x]));
         let ready = 0;
-        thEl.innerHTML = `<tr style="background:var(--voith-surface-2);text-align:left;"><th style="padding:8px;width:30px;"></th><th style="padding:8px;">C\u00f3digo</th><th style="padding:8px;">Descri\u00e7\u00e3o</th><th style="padding:8px;">Validade</th><th style="padding:8px;">Setor</th></tr>`;
+        thEl.innerHTML = `<tr style="background:var(--voith-surface-2);text-align:left;"><th style="padding:8px;width:30px;"></th><th style="padding:8px;">C\u00f3digo</th><th style="padding:8px;">Descri\u00e7\u00e3o</th><th style="padding:8px;">Validade</th><th style="padding:8px;">Setor</th><th style="padding:8px;">Respons\u00e1vel</th><th style="padding:8px;">Faixa</th></tr>`;
         tbEl.innerHTML = parsedRows.map((r) => {
-          const dup = activeTab === "inventory" && FleetStore.map.has(r.code);
-          if (!dup) ready++;
-          return `<tr style="border-top:1px solid var(--voith-border);background:${dup ? "rgba(220,38,38,.08)" : "transparent"};"><td style="padding:7px 8px;"><input type="checkbox" class="vu-ichk" ${dup ? "disabled" : "checked"}></td><td style="padding:7px 8px;font-weight:800;">${escHtml(r.code)}${dup ? '<div style="font-size:10px;color:#dc2626;">J\u00e1 cadastrado</div>' : ""}</td><td style="padding:7px 8px;">${escHtml(r.desc)}</td><td style="padding:7px 8px;">${escHtml(r.validade)}</td><td style="padding:7px 8px;">${escHtml(r.setor)}</td></tr>`;
+          const dupInv = activeTab === "inventory" && FleetStore.map.has(r.code);
+          const updLost = activeTab === "lost" && lostMap.has(r.code);
+          const faixaTxt = parseRange(r.min, r.max, "").display;
+          if (!dupInv) ready++;
+          return `<tr style="border-top:1px solid var(--voith-border);background:${dupInv ? "rgba(220,38,38,.08)" : (updLost ? "rgba(2,132,199,.07)" : "transparent")};">` +
+            `<td style="padding:7px 8px;"><input type="checkbox" class="vu-ichk" ${dupInv ? "disabled" : "checked"}></td>` +
+            `<td style="padding:7px 8px;font-weight:800;">${escHtml(r.code)}${dupInv ? '<div style="font-size:10px;color:#dc2626;">J\u00e1 cadastrado</div>' : (updLost ? '<div style="font-size:10px;color:#0284c7;">Atualizar em Perdidos</div>' : "")}</td>` +
+            `<td style="padding:7px 8px;">${escHtml(r.desc)}</td>` +
+            `<td style="padding:7px 8px;white-space:nowrap;">${escHtml(r.validade)}</td>` +
+            `<td style="padding:7px 8px;">${escHtml(r.setor)}</td>` +
+            `<td style="padding:7px 8px;">${escHtml(r.resp || "-")}</td>` +
+            `<td style="padding:7px 8px;font-family:monospace;white-space:nowrap;">${escHtml(faixaTxt || "-")}</td>` +
+          `</tr>`;
         }).join("");
         stEl.textContent = `${ready} item(ns) pronto(s) para gravar.`;
         runBtn.textContent = `Gravar (${ready})`;
@@ -1636,11 +1649,44 @@
           window.VoithDB.pushUndo("Importa\u00e7\u00e3o Lote");
           const nowId = Date.now();
           if (activeTab === "lost") {
-            const lostUp = chosen.map((r, i) => ({ id: nowId + i, code: r.code, desc: r.desc || "Instrumento", cc: r.cc, setor: r.setor, lastCal: r.validade, obs: "Importado", rev: 1 }));
-            lostUp.forEach((x) => window.VoithDB.state.lost.unshift(x));
+            let meta = {};
+            try { meta = JSON.parse(localStorage.getItem(LOST_META_KEY) || "{}"); } catch (_) { meta = {}; }
+            const lostUp = [];
+            chosen.forEach((r, i) => {
+              const faixaDisp = parseRange(r.min, r.max, "").display;
+              const respClean = String(r.resp || "").trim();
+              if (respClean || faixaDisp) meta[r.code] = { resp: respClean, faixa: faixaDisp, min: r.min || "", max: r.max || "" };
+              const obsParts = [];
+              if (respClean) obsParts.push(`Resp.: ${respClean}`);
+              if (faixaDisp) obsParts.push(`Faixa: ${faixaDisp}`);
+              const obsTxt = obsParts.length ? obsParts.join(" | ") : "Importado";
+              const existing = lostMap.get(r.code);
+              if (existing) {
+                existing.desc = r.desc || existing.desc;
+                existing.cc = r.cc || existing.cc;
+                existing.setor = r.setor || existing.setor;
+                existing.lastCal = r.validade || existing.lastCal;
+                existing.resp = respClean || existing.resp || "";
+                existing.min = r.min || existing.min || "";
+                existing.max = r.max || existing.max || "";
+                existing.faixa = faixaDisp || existing.faixa || "";
+                existing.obs = obsTxt;
+                lostUp.push(existing);
+              } else {
+                const rec = {
+                  id: nowId + i, code: r.code, desc: r.desc || "Instrumento",
+                  cc: r.cc, setor: r.setor, lastCal: r.validade,
+                  resp: respClean, min: r.min || "", max: r.max || "", faixa: faixaDisp,
+                  obs: obsTxt, rev: 1
+                };
+                window.VoithDB.state.lost.unshift(rec);
+                lostUp.push(rec);
+              }
+            });
+            try { localStorage.setItem(LOST_META_KEY, JSON.stringify(meta)); syncExtraMetaWithCloud(true); } catch (_) {}
             if (typeof window.renderAllViews === "function") window.renderAllViews();
             await window.VoithCloud.saveDelta({ lostUpsert: lostUp }, []);
-            toast(`\u2713 ${lostUp.length} item(ns) gravado(s) em Perdidos!`, "success");
+            toast(`\u2713 ${lostUp.length} item(ns) salvo(s) em Perdidos com Respons\u00e1vel e Faixa!`, "success");
           } else {
             const instUp = chosen.map((r, i) => ({ id: nowId + i, code: r.code, desc: r.desc || "Instrumento", cc: r.cc, setor: r.setor || "Voith Turbo (Industrial)", local: "", resp: r.resp, min: r.min, max: r.max, proxCal: r.validade, status: "AUTO", obs: "", custodyHolder: "", custodyReturnTo: "", custodyDate: "", custodyReason: "", cycleMonths: 12, rev: 1 }));
             instUp.forEach((x) => window.VoithDB.state.instruments.unshift(x));
@@ -1750,7 +1796,10 @@
     const old = document.getElementById("vu-app-dl-modal");
     if (old) old.remove();
 
+    const DIRECT_APK_URL = "";
+    const DIRECT_EXE_URL = "";
     const REPO = "carvpab/metrologia-voith";
+    const PAGES_BASE = "https://carvpab.github.io/metrologia-voith/";
     const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
     const fmtMB = (bytes) => (Number(bytes) > 0 ? `${(Number(bytes) / 1048576).toFixed(1)} MB` : "");
     const fmtDate = (iso) => {
@@ -1767,15 +1816,15 @@
         `<div style="background:linear-gradient(110deg,#001833 0%,#003575 58%,#0068b8 100%);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #009fe3;">` +
           `<div>` +
             `<div style="font-size:15.5px;font-weight:800;">Baixar Aplicativo Voith Metrologia</div>` +
-            `<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Instaladores oficiais para Android (.APK) e Windows (.EXE) sincronizados com o Supabase.</div>` +
+            `<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Download direto dos instaladores Android (.APK) e Windows (.EXE).</div>` +
           `</div>` +
           `<button type="button" id="vu-dl-x" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:19px;line-height:1;cursor:pointer;">&times;</button>` +
         `</div>` +
         `<div id="vu-dl-body" style="padding:18px 20px;overflow-y:auto;display:grid;gap:12px;">` +
-          `<div style="display:flex;align-items:center;gap:9px;color:#0284c7;font-size:12.5px;font-weight:700;"><span style="width:14px;height:14px;border-radius:50%;border:2px solid rgba(2,132,199,.25);border-top-color:#0284c7;display:inline-block;animation:vuSpin .7s linear infinite;"></span><span>Buscando vers\u00e3o mais recente no GitHub Releases...</span></div>` +
+          `<div style="display:flex;align-items:center;gap:9px;color:#0284c7;font-size:12.5px;font-weight:700;"><span style="width:14px;height:14px;border-radius:50%;border:2px solid rgba(2,132,199,.25);border-top-color:#0284c7;display:inline-block;animation:vuSpin .7s linear infinite;"></span><span>Localizando links diretos de download...</span></div>` +
         `</div>` +
         `<div class="vu-modal-sub" style="padding:11px 20px;background:#f4f7fb;border-top:1px solid #dce4f0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;">` +
-          `<a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;font-weight:800;text-decoration:none;">Ver todas as vers\u00f5es no GitHub &nearr;</a>` +
+          `<span style="color:var(--voith-muted);">Download direto sem passar por p\u00e1ginas intermedi\u00e1rias.</span>` +
           `<div style="display:flex;gap:8px;">` +
             (deferredPwaPrompt ? `<button type="button" id="vu-dl-pwa" class="vu-btn-sm">Instalar Web App (PWA)</button>` : "") +
             `<button type="button" id="vu-dl-close" class="vu-btn-sm">Fechar</button>` +
@@ -1795,56 +1844,84 @@
       };
     }
 
-    let apk = null, exe = null;
+    let apk = DIRECT_APK_URL ? { name: "Voith-Metrologia.apk", url: DIRECT_APK_URL, tag: "Download direto", size: 0, date: "" } : null;
+    let exe = DIRECT_EXE_URL ? { name: "Voith-Metrologia.exe", url: DIRECT_EXE_URL, tag: "Download direto", size: 0, date: "" } : null;
 
-    // 1. Verifica eventuais URLs configuradas no VoithDB/OTA ou VOITH_CONFIG
-    try {
-      const sources = [window.VOITH_CONFIG, window.VoithDB?.state?.ota, window.VoithDB?.state?.otaRelease, window.VoithDB?.state?.release];
-      sources.forEach((src) => {
-        if (!src || typeof src !== "object") return;
-        const ver = src.version || src.tag || "";
-        const apkU = src.apkUrl || src.apk_url || src.androidUrl || src.android_url || "";
-        const exeU = src.exeUrl || src.exe_url || src.windowsUrl || src.windows_url || "";
-        if (!apk && apkU) apk = { name: "Voith-Metrologia.apk", url: apkU, tag: ver, size: 0, date: "" };
-        if (!exe && exeU) exe = { name: "Voith-Metrologia.exe", url: exeU, tag: ver, size: 0, date: "" };
-      });
-    } catch (_) {}
+    // 1. Varre recursivamente VoithDB.state e VOITH_CONFIG em busca de links diretos .apk / .exe (OTA)
+    if (!apk || !exe) {
+      const seen = new WeakSet();
+      const scanObj = (obj, depth = 0) => {
+        if (!obj || typeof obj !== "object" || depth > 4 || seen.has(obj)) return;
+        seen.add(obj);
+        const vals = Array.isArray(obj) ? obj : Object.values(obj);
+        for (let i = 0; i < vals.length; i++) {
+          const v = vals[i];
+          if (typeof v === "string" && /^https?:\/\//i.test(v)) {
+            if (!apk && /\.apk(\?|$)/i.test(v)) apk = { name: decodeURIComponent(v.split("/").pop().split("?")[0] || "Voith-Metrologia.apk"), url: v, tag: "OTA Voith", size: 0, date: "" };
+            if (!exe && /\.(exe|msi)(\?|$)/i.test(v)) exe = { name: decodeURIComponent(v.split("/").pop().split("?")[0] || "Voith-Metrologia.exe"), url: v, tag: "OTA Voith", size: 0, date: "" };
+          } else if (v && typeof v === "object") {
+            scanObj(v, depth + 1);
+          }
+          if (apk && exe) return;
+        }
+      };
+      try { scanObj(window.VOITH_CONFIG); scanObj(window.VoithDB?.state); } catch (_) {}
+    }
 
-    // 2. Busca automaticamente as ultimas Releases publicadas no GitHub
-    try {
-      const res = await nativeFetch(`https://api.github.com/repos/${REPO}/releases?per_page=5`);
-      if (res && res.ok) {
-        const rels = await res.json();
-        if (Array.isArray(rels)) {
-          for (let i = 0; i < rels.length; i++) {
-            const rel = rels[i];
-            const assets = Array.isArray(rel?.assets) ? rel.assets : [];
-            if (!apk) {
-              const hit = assets.find((a) => /\.apk$/i.test(a.name || ""));
-              if (hit) apk = { name: hit.name, url: hit.browser_download_url, tag: rel.tag_name || rel.name || "", size: hit.size, date: rel.published_at };
-            }
-            if (!exe) {
-              const hit =
-                assets.find((a) => /\.exe$/i.test(a.name || "")) ||
-                assets.find((a) => /\.msi$/i.test(a.name || "")) ||
-                assets.find((a) => /(win|windows|setup|portable).*\.zip$/i.test(a.name || ""));
-              if (hit) exe = { name: hit.name, url: hit.browser_download_url, tag: rel.tag_name || rel.name || "", size: hit.size, date: rel.published_at };
-            }
-            if (apk && exe) break;
+    // 2. Busca arquivos .apk / .exe salvos em qualquer pasta do repositorio (download direto pelo GitHub Pages)
+    if (!apk || !exe) {
+      try {
+        const res = await nativeFetch(`https://api.github.com/repos/${REPO}/git/trees/main?recursive=1`);
+        if (res && res.ok) {
+          const data = await res.json();
+          const tree = Array.isArray(data?.tree) ? data.tree : [];
+          if (!apk) {
+            const hit = tree.find((t) => t.type === "blob" && /\.apk$/i.test(t.path || ""));
+            if (hit) apk = { name: hit.path.split("/").pop(), url: PAGES_BASE + encodeURI(hit.path), tag: "Instalador oficial", size: hit.size || 0, date: "" };
+          }
+          if (!exe) {
+            const hit = tree.find((t) => t.type === "blob" && /\.(exe|msi)$/i.test(t.path || ""));
+            if (hit) exe = { name: hit.path.split("/").pop(), url: PAGES_BASE + encodeURI(hit.path), tag: "Instalador oficial", size: hit.size || 0, date: "" };
           }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
+
+    // 3. Busca anexos de Releases no GitHub (browser_download_url ja dispara download direto)
+    if (!apk || !exe) {
+      try {
+        const res = await nativeFetch(`https://api.github.com/repos/${REPO}/releases?per_page=5`);
+        if (res && res.ok) {
+          const rels = await res.json();
+          if (Array.isArray(rels)) {
+            for (let i = 0; i < rels.length; i++) {
+              const rel = rels[i];
+              const assets = Array.isArray(rel?.assets) ? rel.assets : [];
+              if (!apk) {
+                const hit = assets.find((a) => /\.apk$/i.test(a.name || ""));
+                if (hit) apk = { name: hit.name, url: hit.browser_download_url, tag: rel.tag_name || rel.name || "", size: hit.size, date: rel.published_at };
+              }
+              if (!exe) {
+                const hit = assets.find((a) => /\.(exe|msi)$/i.test(a.name || "")) || assets.find((a) => /(win|windows|setup|portable).*\.zip$/i.test(a.name || ""));
+                if (hit) exe = { name: hit.name, url: hit.browser_download_url, tag: rel.tag_name || rel.name || "", size: hit.size, date: rel.published_at };
+              }
+              if (apk && exe) break;
+            }
+          }
+        }
+      } catch (_) {}
+    }
 
     const bodyEl = ov.querySelector("#vu-dl-body");
     if (!bodyEl) return;
 
-    const cardHtml = (title, accent, bgTint, item, hint) => {
+    const cardHtml = (title, accent, bgTint, item, hint, fallbackExt) => {
       const meta = item
         ? [item.tag, fmtMB(item.size), fmtDate(item.date)].filter(Boolean).join(" \u2022 ")
-        : "Acesse a p\u00e1gina de Releases para escolher a vers\u00e3o";
-      const btnHref = item ? item.url : RELEASES_PAGE;
-      const btnLabel = item ? `Baixar ${escHtml(item.name)}` : "Abrir Releases no GitHub";
+        : `Nenhum arquivo ${fallbackExt} encontrado no OTA ou reposit\u00f3rio`;
+      const actionHtml = item
+        ? `<a href="${escHtml(item.url)}" download="${escHtml(item.name)}" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:10px;background:${accent};color:#ffffff;font-weight:800;font-size:12.5px;text-decoration:none;word-break:break-all;">${ICON_DL}<span>Baixar ${escHtml(item.name)}</span></a>`
+        : `<a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:10px;background:#64748b;color:#ffffff;font-weight:800;font-size:12.5px;text-decoration:none;">${ICON_DL}<span>Publicar ${fallbackExt} no GitHub</span></a>`;
       return (
         `<div class="vu-modal-box" style="padding:15px 16px;border-radius:14px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:10px;">` +
           `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">` +
@@ -1852,18 +1929,18 @@
               `<div style="font-size:14px;font-weight:800;color:var(--voith-text);">${title}</div>` +
               `<div style="font-size:11.5px;color:var(--voith-muted);margin-top:2px;">${escHtml(meta)}</div>` +
             `</div>` +
-            `<span style="padding:2px 8px;border-radius:999px;background:${bgTint};color:${accent};font-size:10.5px;font-weight:800;">${item ? "Dispon\u00edvel" : "GitHub"}</span>` +
+            `<span style="padding:2px 8px;border-radius:999px;background:${bgTint};color:${accent};font-size:10.5px;font-weight:800;">${item ? "Download Direto" : "Pendente"}</span>` +
           `</div>` +
           `<div style="font-size:11.5px;color:var(--voith-muted);line-height:1.45;">${hint}</div>` +
-          `<a href="${escHtml(btnHref)}" target="_blank" rel="noopener noreferrer" ${item ? "download" : ""} style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:10px;background:${accent};color:#ffffff;font-weight:800;font-size:12.5px;text-decoration:none;word-break:break-all;">${ICON_DL}<span>${btnLabel}</span></a>` +
+          actionHtml +
         `</div>`
       );
     };
 
     bodyEl.innerHTML =
       `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;">` +
-        cardHtml("Android (.APK)", "#059669", "rgba(16,185,129,.15)", apk, "Ideal para uso no ch\u00e3o de f\u00e1brica (c\u00e2mera, ditado por voz e cautela r\u00e1pida). Se solicitado, permita instala\u00e7\u00e3o de fontes desconhecidas.") +
-        cardHtml("Windows (.EXE)", "#004899", "rgba(0,72,153,.14)", exe, "Aplicativo desktop dedicado para PCs da Metrologia. Caso o Windows SmartScreen exiba aviso, clique em <strong>Mais informa\u00e7\u00f5es &rarr; Executar assim mesmo</strong>.") +
+        cardHtml("Android (.APK)", "#059669", "rgba(16,185,129,.15)", apk, "Ideal para uso no ch\u00e3o de f\u00e1brica (c\u00e2mera, ditado por voz e cautela r\u00e1pida). Se solicitado, permita instala\u00e7\u00e3o de fontes desconhecidas.", ".APK") +
+        cardHtml("Windows (.EXE)", "#004899", "rgba(0,72,153,.14)", exe, "Aplicativo desktop dedicado para PCs da Metrologia. Caso o Windows SmartScreen exiba aviso, clique em <strong>Mais informa\u00e7\u00f5es &rarr; Executar assim mesmo</strong>.", ".EXE") +
       `</div>`;
   };
   const renderTopbarButtons = () => {
@@ -1888,7 +1965,17 @@
       ib.onclick = () => openImporterModal("inventory");
       newItemBtn.insertAdjacentElement("afterend", ib);
     }
-    if (!document.getElementById("vu-top-app-btn")) {
+    const isRunningInsideApp = () => {
+      try {
+        const ua = navigator.userAgent || "";
+        const standalone = (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) || window.navigator.standalone === true;
+        const androidApp = Boolean(window.Capacitor || window.cordova || (document.referrer && document.referrer.startsWith("android-app://")) || /;\s*wv\)/i.test(ua));
+        const desktopApp = Boolean(/Electron/i.test(ua) || window.__TAURI__ || window.pywebview || (window.chrome && window.chrome.webview) || location.protocol === "file:" || location.protocol === "capacitor:");
+        return Boolean(standalone || androidApp || desktopApp);
+      } catch (_) { return false; }
+    };
+
+    if (!isRunningInsideApp() && !document.getElementById("vu-top-app-btn")) {
       const ab = document.createElement("button");
       ab.id = "vu-top-app-btn"; ab.type = "button";
       ab.title = "Baixar aplicativo Android (.APK) ou Windows (.EXE)";
@@ -1900,6 +1987,79 @@
     }
   };
 
+  const enhanceLostTableUI = () => {
+    const lostArr = Array.isArray(window.VoithDB?.state?.lost) ? window.VoithDB.state.lost : [];
+    if (!lostArr.length) return;
+    let meta = {};
+    try { meta = JSON.parse(localStorage.getItem(LOST_META_KEY) || "{}"); } catch (_) { meta = {}; }
+    const lostByCode = new Map(lostArr.map((x) => [String(x.code || "").trim().toUpperCase(), x]));
+
+    const tables = Array.from(document.querySelectorAll("#view-lab table, [id*='lost'] table")).filter((t) => isVisible(t) && !t.querySelector("#labHistoryTbody"));
+    tables.forEach((table) => {
+      const theadRow = table.querySelector("thead tr");
+      const tbody = table.querySelector("tbody");
+      if (!theadRow || !tbody) return;
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      if (!rows.length) return;
+
+      const looksLikeLost = Boolean(table.closest("[id*='lost'], [data-panel*='lost']")) ||
+        rows.some((tr) => {
+          const m = String(tr.textContent || "").match(/\b([A-Z]{2,4}[-]?\d{4,7}[A-Z0-9-]*)\b/);
+          return m && lostByCode.has(m[1].toUpperCase());
+        });
+      if (!looksLikeLost) return;
+
+      const ths = Array.from(theadRow.children);
+      const hasRespCol = ths.some((th) => /respons/i.test(norm(th.textContent)));
+      const hasFaixaCol = ths.some((th) => /faixa/i.test(norm(th.textContent)));
+      const refTh = ths.length > 1 ? ths[ths.length - 1] : null;
+
+      if (!hasRespCol) {
+        const th = document.createElement("th");
+        th.className = "vu-lost-col px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider";
+        th.textContent = "Respons\u00e1vel";
+        if (refTh) theadRow.insertBefore(th, refTh); else theadRow.appendChild(th);
+      }
+      if (!hasFaixaCol) {
+        const th = document.createElement("th");
+        th.className = "vu-lost-col px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider";
+        th.textContent = "Faixa";
+        if (refTh) theadRow.insertBefore(th, refTh); else theadRow.appendChild(th);
+      }
+
+      rows.forEach((tr) => {
+        const tds = Array.from(tr.children);
+        if (tds.length < 2) return;
+        const cm = String(tr.textContent || "").match(/\b([A-Z]{2,4}[-]?\d{4,7}[A-Z0-9-]*)\b/);
+        const code = cm ? cm[1].toUpperCase() : "";
+        const rec = code ? lostByCode.get(code) : null;
+        const mInfo = code ? (meta[code] || {}) : {};
+        const obsStr = String(rec?.obs || "");
+        const obsResp = (obsStr.match(/Resp\.?:\s*([^|;\n]+)/i) || [])[1] || "";
+        const obsFaixa = (obsStr.match(/Faixa:\s*([^|;\n]+)/i) || [])[1] || "";
+
+        const respVal = String(rec?.resp || mInfo.resp || obsResp || "").trim() || "-";
+        const faixaVal = String(parseRange(rec?.min || mInfo.min, rec?.max || mInfo.max, rec?.faixa || mInfo.faixa || obsFaixa).display || "").trim() || "-";
+        const refTd = tds[tds.length - 1];
+
+        let tdResp = tr.querySelector(".vu-lost-td-resp");
+        if (!tdResp && !hasRespCol) {
+          tdResp = document.createElement("td");
+          tdResp.className = "vu-lost-td-resp px-3 py-2.5 text-xs font-medium";
+          if (refTd) tr.insertBefore(tdResp, refTd); else tr.appendChild(tdResp);
+        }
+        if (tdResp) tdResp.textContent = respVal;
+
+        let tdFaixa = tr.querySelector(".vu-lost-td-faixa");
+        if (!tdFaixa && !hasFaixaCol) {
+          tdFaixa = document.createElement("td");
+          tdFaixa.className = "vu-lost-td-faixa px-3 py-2.5 text-xs font-mono whitespace-nowrap";
+          if (refTd) tr.insertBefore(tdFaixa, refTd); else tr.appendChild(tdFaixa);
+        }
+        if (tdFaixa) tdFaixa.textContent = faixaVal;
+      });
+    });
+  };
   const renderScreenExtras = () => {
     const active = document.querySelector(".vp-view:not([data-hidden='true'])");
     const screen = active ? active.id.replace("view-", "") : "command";
@@ -1963,6 +2123,7 @@
         newCustBtn.insertAdjacentElement("afterend", vb);
       }
     } else if (screen === "lab") {
+      enhanceLostTableUI();
       const labSec = document.getElementById("view-lab");
       const extBtn = labSec?.querySelector("button[onclick*='openExternalModal']");
       if (extBtn && extBtn.parentElement && !document.getElementById("vu-lab-mail-btn")) {
