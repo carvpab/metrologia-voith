@@ -369,6 +369,7 @@
   const TIMELINE_KEY = "voith_instrument_timeline_v1";
   const TRASH_KEY = "voith_trash_bin_v1";
   const LOST_META_KEY = "voith_lost_meta_v1";
+  const RBAC_META_KEY = "voith_rbac_policy_v1";
   const GEMINI_KEY_STORAGE = "voith_gemini_api_key_v1";
   const TRASH_DAYS = 30;
   const nativeFetch = typeof window.fetch === "function" ? window.fetch.bind(window) : null;
@@ -417,7 +418,7 @@
     const headers = { apikey: cfg.SUPABASE_KEY, "Content-Type": "application/json" };
     if (String(cfg.SUPABASE_KEY).startsWith("eyJ")) headers.Authorization = `Bearer ${cfg.SUPABASE_KEY}`;
     const ep = `${base}/rest/v1/voith_suite_meta`;
-    const keys = [TIMELINE_KEY, TRASH_KEY, LOST_META_KEY];
+    const keys = [TIMELINE_KEY, TRASH_KEY, LOST_META_KEY, RBAC_META_KEY];
     try {
       if (!pushLocal) {
         const res = await nativeFetch(`${ep}?id=eq.global_meta&select=payload`, { headers });
@@ -1401,6 +1402,13 @@
     if (window.__vuSoftDelV61) return;
     window.__vuSoftDelV61 = true;
     document.addEventListener("click", (ev) => {
+      const rbBtn = ev.target && ev.target.closest ? ev.target.closest("#adminUsersModal button") : null;
+      if (rbBtn && /hierarquia|tipos de login/i.test(norm(rbBtn.textContent))) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openRbacAdminModal();
+        return;
+      }
       if (!ev.target?.closest?.("#confirmProceedBtn")) return;
       const title = norm((document.getElementById("confirmTitle") || {}).textContent);
       const msg = String((document.getElementById("confirmMessage") || {}).textContent || "");
@@ -2253,6 +2261,38 @@
       #vu-cc-analytics .vu-cc-card { background: var(--voith-surface); border: 1px solid var(--voith-border); border-radius: 16px; padding: 18px 20px; color: var(--voith-text); display: grid; gap: 12px; align-content: start; }
       #vu-cc-analytics .vu-cc-bar-num { font-size: 12px; font-weight: 800; color: #004899; }
       html.dark #vu-cc-analytics .vu-cc-bar-num { color: #7dd3fc; }
+      @media (min-width: 768px) {
+        .vu-adm-side-card { max-width: min(1060px, 96vw) !important; width: min(1060px, 96vw) !important; }
+        .vu-adm-side-layout { display: flex !important; flex-direction: row !important; flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; }
+        .vu-adm-side-nav {
+          display: flex !important; flex-direction: column !important; align-items: stretch !important;
+          width: 228px !important; min-width: 228px !important; max-width: 228px !important; flex-shrink: 0 !important;
+          border-bottom: none !important; border-right: 1px solid var(--voith-border) !important;
+          background: var(--voith-surface-2) !important; padding: 12px 10px !important; gap: 6px !important;
+          overflow-y: auto !important; overflow-x: hidden !important;
+        }
+        .vu-adm-side-nav > div { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; width: 100% !important; }
+        .vu-adm-side-nav button {
+          width: 100% !important; text-align: left !important; justify-content: flex-start !important;
+          padding: 10px 12px !important; border-radius: 10px !important; border: 1px solid transparent !important;
+          white-space: normal !important; line-height: 1.3 !important; transition: all .14s !important;
+        }
+        .vu-adm-side-nav button:hover { background: rgba(0, 72, 153, .08) !important; }
+        .vu-adm-side-nav button[class*="bg-white"],
+        .vu-adm-side-nav button[class*="border-b-2"],
+        .vu-adm-side-nav button[aria-selected="true"] {
+          background: var(--voith-surface) !important;
+          border-color: var(--voith-border-strong) !important;
+          border-left: 3px solid #004899 !important;
+          box-shadow: 0 2px 8px rgba(0, 72, 153, .10) !important;
+        }
+        html.dark .vu-adm-side-nav button[class*="bg-white"],
+        html.dark .vu-adm-side-nav button[class*="border-b-2"],
+        html.dark .vu-adm-side-nav button[aria-selected="true"] {
+          border-left-color: #38bdf8 !important;
+        }
+        .vu-adm-side-body { flex: 1 1 auto !important; min-width: 0 !important; overflow-y: auto !important; }
+      }
     `;
     (document.head || document.documentElement).appendChild(st);
   };
@@ -2266,6 +2306,8 @@
     renderInspectorExtras();
     renderCustodyReturnValidityUI();
     renderSystemHealthCard(false);
+    applyAdminSidebarLayout();
+    renderLeftSidebar();
   };
 
   const schedulePass = () => {
@@ -2424,9 +2466,509 @@
       if (!document.hidden) checkAppUpdates(false);
     });
   };
+  /* ==================== 12C. LAYOUT LATERAL (SIDEBAR) + HIERARQUIA (RBAC) ==================== */
+  const SIDEBAR_PREF_KEY = "voith_sidebar_layout_v1";
+  const SIDEBAR_COLLAPSE_KEY = "voith_sidebar_collapsed_v1";
+
+  const DEFAULT_RBAC_POLICY = {
+    admin:   { label: "Administrador (Master)", level: 1, color: "#004899", desc: "Controle total do sistema, gest\u00e3o de usu\u00e1rios, hierarquia, OTA e exclus\u00f5es.", perms: { view: true, ai: true, custody: true, edit: true, lab: true, import: true, del: true, admin: true } },
+    editor:  { label: "Editor / Metrologia",    level: 2, color: "#0284c7", desc: "Cadastro, edi\u00e7\u00e3o, clonagem, cautelas, laborat\u00f3rio e importa\u00e7\u00e3o por imagem/Excel.", perms: { view: true, ai: true, custody: true, edit: true, lab: true, import: true, del: false, admin: false } },
+    custody: { label: "Operador de Cautela",    level: 3, color: "#d97706", desc: "Consulta \u00e0 frota, lan\u00e7amento e devolu\u00e7\u00e3o de cautelas em campo.", perms: { view: true, ai: true, custody: true, edit: false, lab: false, import: false, del: false, admin: false } },
+    viewer:  { label: "Visualizador (Consulta)",level: 4, color: "#64748b", desc: "Acesso somente leitura aos indicadores, busca por medida e consulta Voith IA.", perms: { view: true, ai: true, custody: false, edit: false, lab: false, import: false, del: false, admin: false } }
+  };
+
+  const loadRbacPolicy = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RBAC_META_KEY) || "null");
+      if (!saved || typeof saved !== "object") return JSON.parse(JSON.stringify(DEFAULT_RBAC_POLICY));
+      const merged = JSON.parse(JSON.stringify(DEFAULT_RBAC_POLICY));
+      Object.keys(merged).forEach((k) => {
+        if (saved[k] && saved[k].perms) {
+          merged[k].perms = Object.assign({}, merged[k].perms, saved[k].perms);
+        }
+      });
+      merged.admin.perms = { view: true, ai: true, custody: true, edit: true, lab: true, import: true, del: true, admin: true };
+      return merged;
+    } catch (_) {
+      return JSON.parse(JSON.stringify(DEFAULT_RBAC_POLICY));
+    }
+  };
+
+  const collectKnownUsers = () => {
+    const db = window.VoithDB && window.VoithDB.state;
+    const rawList = (db && (db.users || db.adminUsers || db.accounts)) || [];
+    if (Array.isArray(rawList) && rawList.length) {
+      return rawList.map((u) => ({
+        name: u.name || u.nome || u.username || u.login || u.email || "Usu\u00e1rio",
+        login: u.username || u.login || u.email || "-",
+        role: String(u.role || u.perfil || u.nivel || (u.isAdmin ? "ADMIN" : "EDITOR")).toUpperCase(),
+        active: u.active !== false
+      }));
+    }
+    const domRows = [];
+    document.querySelectorAll("#adminUsersModal table tbody tr").forEach((tr) => {
+      const tds = Array.from(tr.children).map((td) => String(td.textContent || "").trim()).filter(Boolean);
+      if (tds.length >= 2) {
+        domRows.push({ name: tds[0], login: tds[1], role: tds[2] || "ATIVO", active: true });
+      }
+    });
+    return domRows;
+  };
+
+  const openRbacAdminModal = () => {
+    const old = document.getElementById("vu-rbac-modal");
+    if (old) old.remove();
+
+    const policy = loadRbacPolicy();
+    const users = collectKnownUsers();
+    const permCols = [
+      { id: "view",    lbl: "Consultar" },
+      { id: "ai",      lbl: "Voith IA" },
+      { id: "custody", lbl: "Cautelas" },
+      { id: "edit",    lbl: "Editar" },
+      { id: "lab",     lbl: "Lab / Baixas" },
+      { id: "import",  lbl: "Ler Img" },
+      { id: "del",     lbl: "Excluir" },
+      { id: "admin",   lbl: "Admin" }
+    ];
+
+    const ov = document.createElement("div");
+    ov.id = "vu-rbac-modal";
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147482960;background:rgba(6,15,32,.76);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,system-ui,sans-serif;";
+    ov.innerHTML =
+      `<div class="vu-modal-card" style="width:min(920px,97vw);max-height:90vh;background:#ffffff;color:#0f172a;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(2,10,28,.58);display:flex;flex-direction:column;">` +
+        `<div style="background:linear-gradient(110deg,#001833 0%,#003575 58%,#0068b8 100%);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #f59e0b;">` +
+          `<div>` +
+            `<div style="font-size:15.5px;font-weight:800;">Tipos de Login &amp; Hierarquia de Acessos (RBAC)</div>` +
+            `<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Defina os n\u00edveis hier\u00e1rquicos, permiss\u00f5es por perfil e consulte os acessos ativos.</div>` +
+          `</div>` +
+          `<button type="button" id="vu-rbac-x" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:19px;line-height:1;cursor:pointer;">&times;</button>` +
+        `</div>` +
+        `<div style="padding:18px 20px;overflow-y:auto;display:grid;gap:16px;flex:1;">` +
+          `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;">` +
+            Object.entries(policy).map(([k, r]) =>
+              `<div class="vu-modal-box" style="padding:12px 13px;border-radius:12px;border:1px solid var(--voith-border);border-top:3px solid ${r.color};background:var(--voith-surface-2);display:grid;gap:4px;">` +
+                `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong style="font-size:12.5px;">${escHtml(r.label)}</strong><span style="padding:2px 7px;border-radius:999px;background:${r.color};color:#fff;font-size:10px;font-weight:800;">N\u00edvel ${r.level}</span></div>` +
+                `<div style="font-size:11.5px;color:var(--voith-muted);line-height:1.4;">${escHtml(r.desc)}</div>` +
+              `</div>`
+            ).join("") +
+          `</div>` +
+          `<div style="display:grid;gap:8px;">` +
+            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+              `<strong style="font-size:13px;">Matriz de Permiss\u00f5es por Tipo de Login</strong>` +
+              `<span style="font-size:11px;color:var(--voith-muted);">Marque ou desmarque as permiss\u00f5es e salve para sincronizar na nuvem.</span>` +
+            `</div>` +
+            `<div style="overflow-x:auto;border:1px solid var(--voith-border);border-radius:12px;">` +
+              `<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:680px;">` +
+                `<thead><tr style="background:var(--voith-surface-2);border-bottom:1px solid var(--voith-border);text-align:center;">` +
+                  `<th style="padding:9px 12px;text-align:left;">Perfil / Hierarquia</th>` +
+                  permCols.map((c) => `<th style="padding:9px 8px;font-size:11px;">${c.lbl}</th>`).join("") +
+                `</tr></thead>` +
+                `<tbody>` +
+                  Object.entries(policy).map(([rk, r]) =>
+                    `<tr style="border-top:1px solid var(--voith-border);">` +
+                      `<td style="padding:9px 12px;font-weight:800;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.color};margin-right:7px;"></span>${escHtml(r.label)}</td>` +
+                      permCols.map((c) => {
+                        const locked = rk === "admin" || c.id === "view";
+                        const checked = r.perms[c.id] ? "checked" : "";
+                        return `<td style="padding:8px;text-align:center;"><input type="checkbox" data-rk="${rk}" data-pk="${c.id}" ${checked} ${locked ? "disabled" : ""} style="width:15px;height:15px;cursor:${locked ? "not-allowed" : "pointer"};accent-color:${r.color};"></td>`;
+                      }).join("") +
+                    `</tr>`
+                  ).join("") +
+                `</tbody>` +
+              `</table>` +
+            `</div>` +
+          `</div>` +
+          `<div class="vu-modal-box" style="padding:12px 14px;border-radius:12px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:8px;">` +
+            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+              `<strong style="font-size:12.5px;">Logins Cadastrados (${users.length})</strong>` +
+              `<button type="button" id="vu-rbac-goto-users" class="vu-btn-sm">Gerenciar Logins na Aba Usu\u00e1rios</button>` +
+            `</div>` +
+            (users.length
+              ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;">` +
+                  users.slice(0, 16).map((u) =>
+                    `<div style="padding:7px 10px;border-radius:9px;border:1px solid var(--voith-border);background:var(--voith-surface);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;">` +
+                      `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${escHtml(u.name)}</strong><br><small style="color:var(--voith-muted);">${escHtml(u.login)}</small></span>` +
+                      `<span style="padding:2px 7px;border-radius:999px;background:rgba(0,72,153,.12);color:#004899;font-size:10px;font-weight:800;white-space:nowrap;">${escHtml(u.role)}</span>` +
+                    `</div>`
+                  ).join("") +
+                `</div>`
+              : `<div style="font-size:12px;color:var(--voith-muted);">Para criar, editar senhas ou trocar o n\u00edvel de um usu\u00e1rio espec\u00edfico, use a aba <strong>Usu\u00e1rios &amp; Logins</strong>.</div>`) +
+          `</div>` +
+        `</div>` +
+        `<div class="vu-modal-sub" style="padding:12px 20px;background:#f4f7fb;border-top:1px solid #dce4f0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+          `<button type="button" id="vu-rbac-reset" class="vu-btn-sm">Restaurar Padr\u00e3o</button>` +
+          `<div style="display:flex;gap:8px;">` +
+            `<button type="button" id="vu-rbac-cancel" class="vu-btn-sm">Fechar</button>` +
+            `<button type="button" id="vu-rbac-save" style="padding:8px 16px;border-radius:9px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">Salvar Hierarquia</button>` +
+          `</div>` +
+        `</div>` +
+      `</div>`;
+
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.querySelector("#vu-rbac-x").onclick = close;
+    ov.querySelector("#vu-rbac-cancel").onclick = close;
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+
+    ov.querySelector("#vu-rbac-goto-users").onclick = () => {
+      close();
+      const adm = document.getElementById("adminUsersModal");
+      if (adm) {
+        const uTab = Array.from(adm.querySelectorAll("button")).find((b) => /usu.rios\s*&\s*logins/i.test(b.textContent || ""));
+        if (uTab) uTab.click();
+      }
+    };
+
+    ov.querySelector("#vu-rbac-reset").onclick = () => {
+      localStorage.setItem(RBAC_META_KEY, JSON.stringify(DEFAULT_RBAC_POLICY));
+      syncExtraMetaWithCloud(true);
+      toast("Hierarquia restaurada para o padr\u00e3o Voith!", "success");
+      openRbacAdminModal();
+    };
+
+    ov.querySelector("#vu-rbac-save").onclick = () => {
+      ov.querySelectorAll("input[data-rk][data-pk]").forEach((chk) => {
+        const rk = chk.getAttribute("data-rk");
+        const pk = chk.getAttribute("data-pk");
+        if (policy[rk] && policy[rk].perms) policy[rk].perms[pk] = chk.checked;
+      });
+      try {
+        localStorage.setItem(RBAC_META_KEY, JSON.stringify(policy));
+        syncExtraMetaWithCloud(true);
+      } catch (_) {}
+      toast("\u2713 Pol\u00edtica de Hierarquia salva e sincronizada!", "success");
+      close();
+    };
+  };
+
+  const SIDEBAR_ICONS = {
+    command: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>`,
+    inventory: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>`,
+    custody: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>`,
+    lab: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.5 18a2 2 0 0 0 1.7 3h9.6a2 2 0 0 0 1.7-3L14 9.5V3"/></svg>`,
+    shield: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    clean: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`,
+    trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`,
+    collapse: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
+    expand: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`
+  };
+
+  const injectSidebarStyles = () => {
+    if (document.getElementById("vu-sidebar-css-v62")) return;
+    const st = document.createElement("style");
+    st.id = "vu-sidebar-css-v62";
+    st.textContent = `
+      #vu-left-sidebar { display: none; }
+      @media (min-width: 1024px) {
+        html.vu-sidebar-on body { padding-left: 236px !important; transition: padding-left .18s ease; }
+        html.vu-sidebar-on.vu-sidebar-collapsed body { padding-left: 68px !important; }
+        html.vu-sidebar-on #vu-left-sidebar {
+          display: flex; flex-direction: column; position: fixed; top: 3px; left: 0; bottom: 0; width: 236px;
+          z-index: 2147482600; background: linear-gradient(180deg, #001833 0%, #002855 62%, #001c3d 100%);
+          color: #e2e8f0; border-right: 1px solid rgba(56,189,248,.22); box-shadow: 6px 0 26px rgba(2,10,28,.22);
+          font-family: Inter, system-ui, sans-serif; transition: width .18s ease; overflow: hidden;
+        }
+        html.vu-sidebar-on.vu-sidebar-collapsed #vu-left-sidebar { width: 68px; }
+        html.vu-sidebar-on.vu-sidebar-collapsed #vu-left-sidebar .vu-sb-txt,
+        html.vu-sidebar-on.vu-sidebar-collapsed #vu-left-sidebar .vu-sb-sec-lbl,
+        html.vu-sidebar-on.vu-sidebar-collapsed #vu-left-sidebar .vu-sb-badge { display: none !important; }
+        html.vu-sidebar-on.vu-sidebar-collapsed #vu-left-sidebar .vu-sb-item { justify-content: center; padding: 10px 0; }
+        html.vu-sidebar-on.vu-sidebar-collapsed #vu-left-sidebar .vu-sb-brand-sub { display: none !important; }
+        html.vu-sidebar-on [data-vu-nav-bar="1"],
+        html.vu-sidebar-on [data-vu-nav-btn="1"] { display: none !important; }
+      }
+      .vu-sb-sec-lbl { padding: 12px 16px 5px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7dd3fc; opacity: .78; }
+      .vu-sb-item {
+        width: calc(100% - 16px); margin: 2px 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid transparent;
+        background: transparent; color: #cbd5e1; font-size: 12.5px; font-weight: 700; cursor: pointer;
+        display: flex; align-items: center; gap: 10px; text-align: left; transition: all .14s; white-space: nowrap;
+      }
+      .vu-sb-item:hover { background: rgba(255,255,255,.09); color: #ffffff; }
+      .vu-sb-item.active {
+        background: linear-gradient(90deg, #004899, #0284c7); color: #ffffff;
+        border-color: rgba(125,211,252,.4); box-shadow: 0 4px 14px rgba(2,132,199,.32);
+      }
+      .vu-sb-badge {
+        margin-left: auto; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.15);
+        color: #f8fafc; font-size: 10.5px; font-weight: 800;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  };
+
+  let sidebarBoundBtns = [];
+  const findNativeNavButtons = () => {
+    const all = Array.from(document.querySelectorAll("button")).filter((b) => {
+      if (b.closest("#vu-left-sidebar, [id^='vu-'], .vp-view, #adminUsersModal, #inspectorOverlay, #custodyModal, #externalModal, #confirmModal")) return false;
+      const oc = String(b.getAttribute("onclick") || "");
+      const id = String(b.id || "");
+      const dv = String(b.getAttribute("data-view") || "");
+      if (/(Modal|openInspector|openLogin|openAdmin|openRonda|logout|toggleTheme)/i.test(oc)) return false;
+      const isByAttr = /(switchView|setView|showView|openView|goView|selectView|switchTab)/i.test(oc) ||
+        /^(nav|tab)[-_]?(command|inventory|custody|lab|lost)/i.test(id) ||
+        Boolean(dv);
+      const cleanTxt = norm(b.textContent).replace(/\d+/g, "").replace(/\s+/g, " ").trim();
+      const isByLabel = /^(command center|painel|dashboard|visao geral|inventario|instrumentos|cautelas|lab & baixas|laboratorio|lab|baixas|perdidos)$/i.test(cleanTxt);
+      return isByAttr || isByLabel;
+    });
+    return all;
+  };
+
+  const pickSidebarIcon = (label, oc, id) => {
+    const k = norm(`${label} ${oc} ${id}`);
+    if (/command|painel|dash|visao/.test(k)) return SIDEBAR_ICONS.command;
+    if (/invent|frota|instrum/.test(k)) return SIDEBAR_ICONS.inventory;
+    if (/cautel|emprest/.test(k)) return SIDEBAR_ICONS.custody;
+    if (/lab|baixa|perdid/.test(k)) return SIDEBAR_ICONS.lab;
+    return SIDEBAR_ICONS.command;
+  };
+
+  const renderLeftSidebar = () => {
+    injectSidebarStyles();
+    const enabled = localStorage.getItem(SIDEBAR_PREF_KEY) !== "0";
+    const collapsed = localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === "1";
+
+    const navBtns = findNativeNavButtons();
+    if (!enabled || navBtns.length < 2) {
+      document.documentElement.classList.remove("vu-sidebar-on", "vu-sidebar-collapsed");
+      const ex = document.getElementById("vu-left-sidebar");
+      if (ex) ex.remove();
+      document.querySelectorAll("[data-vu-nav-btn='1']").forEach((b) => b.removeAttribute("data-vu-nav-btn"));
+      document.querySelectorAll("[data-vu-nav-bar='1']").forEach((c) => c.removeAttribute("data-vu-nav-bar"));
+      return;
+    }
+
+    document.documentElement.classList.add("vu-sidebar-on");
+    document.documentElement.classList.toggle("vu-sidebar-collapsed", collapsed);
+
+    navBtns.forEach((b) => b.setAttribute("data-vu-nav-btn", "1"));
+    const firstParent = navBtns[0].parentElement;
+    if (firstParent && navBtns.every((b) => b.parentElement === firstParent)) {
+      const otherBtns = Array.from(firstParent.querySelectorAll("button")).filter((b) => !b.hasAttribute("data-vu-nav-btn"));
+      if (otherBtns.length === 0) firstParent.setAttribute("data-vu-nav-bar", "1");
+    }
+
+    const activeViewEl = document.querySelector(".vp-view:not([data-hidden='true'])");
+    const activeScreen = activeViewEl ? activeViewEl.id.replace("view-", "") : "command";
+    const isEditor = Boolean(window.VoithDB?.isEditor?.());
+
+    let sb = document.getElementById("vu-left-sidebar");
+    const sig = `${navBtns.length}|${activeScreen}|${collapsed ? 1 : 0}|${isEditor ? 1 : 0}|${loadTrash().length}`;
+    if (sb && sb.dataset.vuSig === sig && sidebarBoundBtns.length === navBtns.length) return;
+    sidebarBoundBtns = navBtns;
+
+    if (!sb) {
+      sb = document.createElement("aside");
+      sb.id = "vu-left-sidebar";
+      document.body.appendChild(sb);
+    }
+    sb.dataset.vuSig = sig;
+
+    const navItemsHtml = navBtns.map((b, idx) => {
+      const rawTxt = String(b.textContent || "").replace(/\s+/g, " ").trim();
+      const badgeM = rawTxt.match(/\b(\d+)\s*$/);
+      const label = badgeM ? rawTxt.slice(0, badgeM.index).trim() : rawTxt;
+      const badge = badgeM ? badgeM[1] : "";
+      const oc = String(b.getAttribute("onclick") || "");
+      const id = String(b.id || "");
+      const icon = pickSidebarIcon(label, oc, id);
+      const keyStr = norm(`${label} ${oc} ${id}`);
+      const isActive =
+        (activeScreen === "command" && /command|painel|dash|visao/.test(keyStr)) ||
+        (activeScreen === "inventory" && /invent|frota/.test(keyStr)) ||
+        (activeScreen === "custody" && /cautel/.test(keyStr)) ||
+        (activeScreen === "lab" && /lab|baixa|perdid/.test(keyStr));
+      return (
+        `<button type="button" data-sb-nav="${idx}" title="${escHtml(label)}" class="vu-sb-item ${isActive ? "active" : ""}">` +
+          `<span style="display:inline-flex;flex-shrink:0;">${icon}</span>` +
+          `<span class="vu-sb-txt" style="overflow:hidden;text-overflow:ellipsis;">${escHtml(label)}</span>` +
+          (badge ? `<span class="vu-sb-badge vu-num">${escHtml(badge)}</span>` : "") +
+        `</button>`
+      );
+    }).join("");
+
+    sb.innerHTML =
+      `<div style="padding:14px 14px 12px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
+        `<div style="display:flex;align-items:center;gap:9px;min-width:0;">` +
+          `<div style="background:#ffffff;color:#002466;font-weight:900;font-size:10.5px;letter-spacing:.08em;padding:5px 8px;border-radius:8px;flex-shrink:0;">VOITH</div>` +
+          `<div class="vu-sb-brand-sub" style="min-width:0;"><div style="font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap;">Metrologia OS</div><div style="font-size:10px;color:#7dd3fc;">Voith Turbo</div></div>` +
+        `</div>` +
+        `<button type="button" id="vu-sb-col" title="${collapsed ? "Expandir menu" : "Recolher menu"}" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#e2e8f0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">${collapsed ? SIDEBAR_ICONS.expand : SIDEBAR_ICONS.collapse}</button>` +
+      `</div>` +
+      `<div style="flex:1;overflow-y:auto;padding:6px 0;">` +
+        `<div class="vu-sb-sec-lbl">Navega\u00e7\u00e3o</div>` +
+        navItemsHtml +
+        `<div class="vu-sb-sec-lbl" style="margin-top:8px;">Ferramentas</div>` +
+        `<button type="button" id="vu-sb-ai" title="Assistente Voith IA" class="vu-sb-item"><span style="display:inline-flex;flex-shrink:0;color:#38bdf8;">${ICONS.spark}</span><span class="vu-sb-txt">Voith IA</span></button>` +
+        (isEditor ? `<button type="button" id="vu-sb-img" title="Ler Imagem / Excel Diff" class="vu-sb-item"><span style="display:inline-flex;flex-shrink:0;color:#7dd3fc;">${ICONS.cam}</span><span class="vu-sb-txt">Ler Imagem / Diff</span></button>` : "") +
+        `<button type="button" id="vu-sb-san" title="Painel de Saneamento" class="vu-sb-item"><span style="display:inline-flex;flex-shrink:0;color:#a5b4fc;">${SIDEBAR_ICONS.clean}</span><span class="vu-sb-txt">Saneamento</span></button>` +
+        (isEditor ? `<button type="button" id="vu-sb-trash" title="Lixeira 30 dias" class="vu-sb-item"><span style="display:inline-flex;flex-shrink:0;color:#fda4af;">${SIDEBAR_ICONS.trash}</span><span class="vu-sb-txt">Lixeira</span><span class="vu-sb-badge vu-num">${loadTrash().length}</span></button>` : "") +
+        (isEditor ? `<button type="button" id="vu-sb-rbac" title="Tipos de Login & Hierarquia" class="vu-sb-item"><span style="display:inline-flex;flex-shrink:0;color:#fbbf24;">${SIDEBAR_ICONS.shield}</span><span class="vu-sb-txt">Hierarquia (RBAC)</span></button>` : "") +
+      `</div>` +
+      `<div style="padding:10px 12px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#94a3b8;">` +
+        `<span class="vu-sb-txt" style="display:inline-flex;align-items:center;gap:6px;"><span style="width:7px;height:7px;border-radius:50%;background:#34d399;"></span>Nuvem Ativa</span>` +
+        `<button type="button" id="vu-sb-topmode" class="vu-sb-txt" title="Voltar menu para o topo" style="border:none;background:transparent;color:#7dd3fc;font-size:10.5px;font-weight:700;cursor:pointer;padding:2px 4px;">Menu Topo</button>` +
+      `</div>`;
+
+    sb.querySelectorAll("[data-sb-nav]").forEach((btn) => {
+      btn.onclick = () => {
+        const target = navBtns[Number(btn.getAttribute("data-sb-nav"))];
+        if (target) { target.click(); setTimeout(schedulePass, 60); }
+      };
+    });
+    sb.querySelector("#vu-sb-col").onclick = () => {
+      localStorage.setItem(SIDEBAR_COLLAPSE_KEY, collapsed ? "0" : "1");
+      renderLeftSidebar();
+    };
+    const topModeBtn = sb.querySelector("#vu-sb-topmode");
+    if (topModeBtn) {
+      topModeBtn.onclick = () => {
+        localStorage.setItem(SIDEBAR_PREF_KEY, "0");
+        renderLeftSidebar();
+        toast("Menu movido para o topo. Recarregue ou clique em Voith IA para alternar.", "info");
+      };
+    }
+    sb.querySelector("#vu-sb-ai").onclick = () => openAiCopilotModal("ask");
+    const imgB = sb.querySelector("#vu-sb-img"); if (imgB) imgB.onclick = () => openImporterModal("inventory");
+    sb.querySelector("#vu-sb-san").onclick = openSanitationModal;
+    const trB = sb.querySelector("#vu-sb-trash"); if (trB) trB.onclick = openTrashModal;
+    const rbB = sb.querySelector("#vu-sb-rbac"); if (rbB) rbB.onclick = openRbacAdminModal;
+  };
+  /* ==================== 12C. LAYOUT LATERAL ADMIN + GESTO VOLTAR CELULAR ==================== */
+  const applyAdminSidebarLayout = () => {
+    const modal = document.getElementById("adminUsersModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const otaPane = document.getElementById("admPaneOta");
+    if (!otaPane) return;
+
+    const card = otaPane.closest(".bg-white, .rounded-2xl, .rounded-xl, [class*='max-w-']") || modal.firstElementChild;
+    if (!card || card.dataset.vuAdmSideReady === "1") return;
+
+    const tabBtn = Array.from(card.querySelectorAll("button")).find((b) => /ota\s*&\s*telemetria/i.test(b.textContent || ""));
+    if (!tabBtn) return;
+
+    const anc = new Set();
+    let p = tabBtn.parentElement;
+    while (p && p !== modal) { anc.add(p); p = p.parentElement; }
+    let common = otaPane.parentElement;
+    while (common && !anc.has(common) && common !== modal) common = common.parentElement;
+    if (!common || common === modal) return;
+
+    let tabBar = tabBtn;
+    while (tabBar.parentElement && tabBar.parentElement !== common) tabBar = tabBar.parentElement;
+    if (!tabBar || tabBar.parentElement !== common) return;
+
+    const paneNodes = Array.from(common.children).filter((ch) =>
+      ch !== tabBar && (
+        (ch.id && ch.id.startsWith("admPane")) ||
+        Boolean(ch.querySelector && ch.querySelector("[id^='admPane']"))
+      )
+    );
+    if (!paneNodes.length) return;
+
+    const wrap = document.createElement("div");
+    wrap.className = "vu-adm-side-layout";
+    common.insertBefore(wrap, tabBar);
+    wrap.appendChild(tabBar);
+    tabBar.classList.add("vu-adm-side-nav");
+
+    if (paneNodes.length === 1 && !paneNodes[0].id?.startsWith("admPane")) {
+      paneNodes[0].classList.add("vu-adm-side-body");
+      wrap.appendChild(paneNodes[0]);
+    } else {
+      const bodyWrap = document.createElement("div");
+      bodyWrap.className = "vu-adm-side-body";
+      paneNodes.forEach((n) => bodyWrap.appendChild(n));
+      wrap.appendChild(bodyWrap);
+    }
+
+    card.classList.add("vu-adm-side-card");
+    card.dataset.vuAdmSideReady = "1";
+  };
+
+  let vuPushedHist = 0;
+  let vuIgnoreNextPop = 0;
+  let vuClosingByPop = false;
+
+  const getOpenVuModals = () =>
+    Array.from(document.querySelectorAll("[id^='vu-'][id$='-modal']")).filter((el) => el.isConnected);
+
+  const closeTopVuModal = () => {
+    const list = getOpenVuModals();
+    const top = list[list.length - 1];
+    if (!top) return false;
+    const closeBtn = top.querySelector("#vu-ai-x, #vu-imp-x, #vu-dl-x, #vu-tr-x, #vu-san-x, #vu-be-x, #vu-sub-x");
+    if (closeBtn) closeBtn.click();
+    else top.remove();
+    return true;
+  };
+
+  const syncVuModalHistory = () => {
+    const count = getOpenVuModals().length;
+    if (count > vuPushedHist) {
+      const diff = count - vuPushedHist;
+      for (let i = 0; i < diff; i++) {
+        try { window.history.pushState({ vuModal: true, idx: vuPushedHist + 1 }, "", window.location.href); } catch (_) {}
+        vuPushedHist++;
+      }
+    } else if (count < vuPushedHist) {
+      if (vuClosingByPop) {
+        vuPushedHist = count;
+        vuClosingByPop = false;
+      } else {
+        const diff = vuPushedHist - count;
+        vuPushedHist = count;
+        vuIgnoreNextPop += diff;
+        try { window.history.go(-diff); } catch (_) { vuIgnoreNextPop = Math.max(0, vuIgnoreNextPop - diff); }
+        setTimeout(() => { vuIgnoreNextPop = 0; }, 350);
+      }
+    }
+  };
+
+  const initMobileBackGesture = () => {
+    if (window.__vuMobileBackReady) return;
+    window.__vuMobileBackReady = true;
+
+    const modalObs = new MutationObserver(() => syncVuModalHistory());
+    modalObs.observe(document.body, { childList: true });
+
+    window.addEventListener("popstate", (ev) => {
+      if (vuIgnoreNextPop > 0) {
+        vuIgnoreNextPop--;
+        return;
+      }
+      if (getOpenVuModals().length > 0) {
+        vuClosingByPop = true;
+        if (vuPushedHist > 0) vuPushedHist--;
+        closeTopVuModal();
+        if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+        setTimeout(() => { vuClosingByPop = false; }, 150);
+      }
+    }, true);
+
+    document.addEventListener("backbutton", (ev) => {
+      if (getOpenVuModals().length > 0) {
+        ev.preventDefault();
+        if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+        closeTopVuModal();
+      }
+    }, true);
+
+    try {
+      const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (capApp && typeof capApp.addListener === "function") {
+        capApp.addListener("backButton", () => {
+          if (getOpenVuModals().length > 0) closeTopVuModal();
+        });
+      }
+    } catch (_) {}
+  };
+
   const boot = () => {
     injectStyles();
     hookSoftDelete();
+    initMobileBackGesture();
     installFuzzySearch();
     FleetStore.sync(true);
     schedulePass();
@@ -2456,6 +2998,13 @@
     }, true);
 
     document.addEventListener("click", (ev) => {
+      const rbBtn = ev.target && ev.target.closest ? ev.target.closest("#adminUsersModal button") : null;
+      if (rbBtn && /hierarquia|tipos de login/i.test(norm(rbBtn.textContent))) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openRbacAdminModal();
+        return;
+      }
       if (ddBox && ddBox.style.display !== "none" && !ddBox.contains(ev.target) && ev.target !== ddAnchor) closeDd();
       setTimeout(schedulePass, 80);
     }, true);
@@ -2489,7 +3038,7 @@
     init: () => { FleetStore.sync(true); installFuzzySearch(); schedulePass(); },
     loadSessionProfile: () => schedulePass(),
     setPendingMutations: (c) => { hostPendingMutations = Number(c || 0); updateCloudPill(false); },
-    openRbacAdminModal: () => toast("Perfis gerenciados na aba Usu\u00e1rios & Logins.", "info"),
+    openRbacAdminModal,
     openAiCopilotModal,
     openAppDownloadModal,
     checkForUpdates: checkAppUpdates,
