@@ -497,27 +497,55 @@
   });
 
   /* ==================== 5. MOTOR DE IA GEMINI (CONSULTA, VOZ/FRASE, RESUMOS, VISÃO) ==================== */
+  const hasAiBackend = () => Boolean((window.VOITH_CONFIG && window.VOITH_CONFIG.SUPABASE_URL) || localStorage.getItem(GEMINI_KEY_STORAGE));
+
   const callGeminiApi = async (parts, opts = {}) => {
-    const key = String(localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
-    if (!key) throw new Error("NO_KEY");
-    const isAQ = /^AQ\./i.test(key);
-    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
-    const endpoints = [];
-    models.forEach((m) => {
-      endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`);
-    });
-    if (isAQ) {
-      models.forEach((m) => {
-        endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`);
-      });
+    const cfg = window.VOITH_CONFIG || {};
+    const localKey = String(localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+    let proxyErr = "";
+
+    // 1. Prioridade: Supabase Edge Function (chave protegida nos Secrets do servidor para toda a equipe)
+    if (cfg.SUPABASE_URL) {
+      const proxyUrl = `${String(cfg.SUPABASE_URL).replace(/\/+$/, "")}/functions/v1/voith-ai-proxy`;
+      const hdrs = { "Content-Type": "application/json" };
+      if (cfg.SUPABASE_KEY) {
+        hdrs.apikey = cfg.SUPABASE_KEY;
+        if (String(cfg.SUPABASE_KEY).startsWith("eyJ")) hdrs.Authorization = `Bearer ${cfg.SUPABASE_KEY}`;
+      }
+      try {
+        const res = await nativeFetch(proxyUrl, {
+          method: "POST",
+          headers: hdrs,
+          body: JSON.stringify({
+            parts,
+            temperature: opts.temperature != null ? opts.temperature : 0.15,
+            jsonMode: Boolean(opts.jsonMode)
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.text) return String(data.text).trim();
+        proxyErr = (data && data.error) ? data.error : `Proxy HTTP ${res.status}`;
+      } catch (e) {
+        proxyErr = e && e.message ? e.message : "Falha ao conectar no proxy Supabase.";
+      }
     }
 
-    let lastErr = "Erro ao chamar API Gemini.";
+    // 2. Fallback opcional: chave pessoal salva localmente no aparelho
+    if (!localKey) {
+      throw new Error(proxyErr || "NO_KEY");
+    }
+
+    const isAQ = /^AQ\./i.test(localKey);
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    const endpoints = models.map((m) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(localKey)}`);
+    if (isAQ) {
+      models.forEach((m) => endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(localKey)}`));
+    }
+
+    let lastErr = proxyErr || "Erro ao chamar API Gemini.";
     for (let i = 0; i < endpoints.length; i++) {
-      const url = endpoints[i];
-      let res;
       try {
-        res = await nativeFetch(url, {
+        const res = await nativeFetch(endpoints[i], {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -528,23 +556,18 @@
             }
           })
         });
+        if (!res.ok) {
+          let detail = `HTTP ${res.status}`;
+          try { const j = await res.json(); if (j?.error?.message) detail = j.error.message; } catch (_) {}
+          lastErr = detail;
+          continue;
+        }
+        const json = await res.json();
+        const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "";
+        if (text.trim()) return text.trim();
       } catch (netErr) {
-        lastErr = netErr && netErr.message ? netErr.message : "Erro de rede ou CORS.";
-        continue;
+        lastErr = netErr && netErr.message ? netErr.message : "Erro de rede.";
       }
-
-      if (!res.ok) {
-        let detail = `HTTP ${res.status}`;
-        try { const j = await res.json(); if (j?.error?.message) detail = j.error.message; } catch (_) {}
-        lastErr = detail;
-        if (i < endpoints.length - 1) continue;
-        throw new Error(detail);
-      }
-
-      const json = await res.json();
-      const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "";
-      if (text.trim()) return text.trim();
-      lastErr = "A IA retornou resposta vazia.";
     }
     throw new Error(lastErr);
   };
@@ -713,7 +736,7 @@
             `<button type="button" data-atab="summary" class="vu-pill ${tab === "summary" ? "active" : ""}">3. Resumos &amp; Cobran\u00e7a Lab</button>` +
           `</div>` +
           `<div style="display:flex;gap:5px;align-items:center;">` +
-            `<input id="vu-ai-key-inp" type="password" value="${escHtml(localStorage.getItem(GEMINI_KEY_STORAGE) || "")}" placeholder="Chave Gemini (AIza...)" style="width:175px;padding:4px 8px;border-radius:7px;border:1px solid #94a3b8;font-size:11px;">` +
+            `<input id="vu-ai-key-inp" type="password" value="${escHtml(localStorage.getItem(GEMINI_KEY_STORAGE) || "")}" placeholder="Chave reserva (opcional)" style="width:175px;padding:4px 8px;border-radius:7px;border:1px solid #94a3b8;font-size:11px;">` +
             `<button type="button" id="vu-ai-key-save" class="vu-btn-sm" style="padding:4px 8px;font-size:11px;">Salvar</button>` +
           `</div>` +
         `</div>` +
@@ -843,7 +866,7 @@
           if (!phrase) { toast("Digite ou dite a frase da cautela.", "warn"); return; }
           stEl.textContent = "Interpretando frase...";
           let parsed = null;
-          if (localStorage.getItem(GEMINI_KEY_STORAGE)) {
+          if (hasAiBackend()) {
             try {
               const p =
                 `Extraia os campos desta frase de cautela de instrumento de metrologia e retorne APENAS JSON v\u00e1lido com as chaves: ` +
@@ -919,7 +942,7 @@
             `Solicitamos atualiza\u00e7\u00e3o urgente sobre o andamento e previs\u00e3o de entrega dos instrumentos abaixo, que se encontram fora do prazo acordado (SLA 15 dias):\n\n` +
             `${lines}\n\nAgradecemos o retorno breve.\nAtenciosamente,\nMetrologia \u2014 Voith Turbo Brasil`;
 
-          if (!localStorage.getItem(GEMINI_KEY_STORAGE)) {
+          if (!hasAiBackend()) {
             labOut.value = fallbackEmail;
             return;
           }
