@@ -584,56 +584,138 @@
 
   const resolveInstrumentByHint = (hint) => {
     FleetStore.sync();
-    const clean = String(hint || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
-    if (!clean) return null;
+    const clean = String(hint || "").trim().toUpperCase().replace(/\s+/g, "").replace(/[^A-Z0-9-]/g, "");
+    if (!clean || clean.length < 3) return null;
     if (FleetStore.map.has(clean)) return FleetStore.map.get(clean);
     const byEnd = FleetStore.list.filter((it) => it.code.endsWith(clean));
     if (byEnd.length === 1) return byEnd[0];
     const byInc = FleetStore.list.filter((it) => it.code.includes(clean));
-    return byInc[0] || null;
+    return byInc.length === 1 ? byInc[0] : (byInc[0] || null);
+  };
+
+  const extractSpokenDateBR = (raw) => {
+    const s = String(raw || "").trim();
+    const numHit = s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/);
+    if (numHit) {
+      const pi = parseDateInfo(`${numHit[1]}/${numHit[2]}/${numHit[3]}`);
+      if (pi.valid) return pi.str;
+    }
+    const months = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+    const extHit = norm(s).match(/\b(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})\b/);
+    if (extHit && months[extHit[2]]) {
+      const pi = parseDateInfo(`${extHit[1]}/${months[extHit[2]]}/${extHit[3]}`);
+      if (pi.valid) return pi.str;
+    }
+    return "";
   };
 
   const localParseCustodyPhrase = (phrase) => {
     const raw = String(phrase || "").trim();
-    const codeM = raw.match(/\b([A-Z]{2,4}[-]?\d{4,7}|\d{4,6})\b/i);
-    const holderM = raw.match(/\b(?:pro|para o|para a|para|com o|com a|com|p\/)\s+([A-Z\u00c0-\u00dd][a-z\u00e0-\u00ff]+(?:\s+[A-Z\u00c0-\u00dd][a-z\u00e0-\u00ff]+)?)/i);
-    const retM = raw.match(/\b(?:devolver(?:\s+no|\s+na|\s+em|\s+para|\s+p\/)?|origem)\s+([^,.;]+)/i);
-    const motM = raw.match(/\b(?:motivo)\s+([^,.;]+)/i);
     const n = norm(raw);
+    const isReturn = /\b(voltou|voltaram|retornou|retornaram|devolv|chegou|chegaram|encerrar)\b/.test(n);
+
+    // Captura multiplos codigos mesmo quando o ditado por voz separa numeros com espaco (ex: "AC 409 982")
+    const joined = raw.replace(/\b([A-Z]{2,4})\s+(\d{3})\s+(\d{3})\b/gi, "$1$2$3")
+                      .replace(/\b([A-Z]{2,4})\s+(\d{4,7})\b/gi, "$1$2")
+                      .replace(/\b(\d{3})\s+(\d{3})\b/g, "$1$2");
+    const withoutDates = joined.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g, " ");
+    const matches = withoutDates.match(/\b([A-Z]{2,4}[-]?\d{4,7}[A-Z0-9-]*|\d{4,7})\b/gi) || [];
+    const codes = Array.from(new Set(matches.map((c) => c.toUpperCase())));
+
+    const holderM = raw.match(/\b(?:pro|para o|para a|para|com o|com a|com|pelo|pela|p\/)\s+([A-Z\u00c0-\u00dd][a-z\u00e0-\u00ff]+(?:\s+[A-Z\u00c0-\u00dd][a-z\u00e0-\u00ff]+)?)/i);
+    const retM = raw.match(/\b(?:devolver(?:\s+no|\s+na|\s+em|\s+para|\s+p\/)?|guard[ao]r?(?:\s+no|\s+na|\s+em)?|armario|setor|local)\s+([^,.;]+)/i);
+    const motM = raw.match(/\b(?:motivo)\s+([^,.;]+)/i);
+    const newValidDate = extractSpokenDateBR(raw);
+
     let status = "__KEEP__";
-    if (/calibr/.test(n)) status = "AGUARDANDO CALIBRA\u00c7\u00c3O";
-    else if (/reparo|manutenc|defeito|consert/.test(n)) status = "EM REPARO";
+    if (!isReturn) {
+      if (/calibr/.test(n)) status = "AGUARDANDO CALIBRA\u00c7\u00c3O";
+      else if (/reparo|manutenc|defeito|consert/.test(n)) status = "EM REPARO";
+    }
+
     return {
-      codeHint: codeM ? codeM[1] : "",
-      holder: holderM ? holderM[1].trim() : "",
+      action: isReturn ? "return" : "checkout",
+      codes,
+      holder: holderM ? holderM[1].trim() : (status === "AGUARDANDO CALIBRA\u00c7\u00c3O" ? "Laborat\u00f3rio / Calibra\u00e7\u00e3o" : ""),
       returnTo: retM ? retM[1].trim() : "",
-      reason: motM ? motM[1].trim() : (status === "AGUARDANDO CALIBRA\u00c7\u00c3O" ? "Recolhido para calibra\u00e7\u00e3o" : (status === "EM REPARO" ? "Encaminhado para reparo" : "Empr\u00e9stimo operacional em bancada")),
-      status
+      reason: motM ? motM[1].trim() : (status === "AGUARDANDO CALIBRA\u00c7\u00c3O" ? "Levado para calibra\u00e7\u00e3o" : (status === "EM REPARO" ? "Encaminhado para reparo" : "Empr\u00e9stimo operacional")),
+      status,
+      newValidDate
     };
   };
 
-  const applyParsedCustodyToModal = async (parsed) => {
+  const commitBatchVoiceCustody = async (items, opts) => {
     if (!window.VoithDB?.isEditor()) {
-      toast("Entre no Modo Editor para lan\u00e7ar cautelas.", "warn");
+      toast("Entre no Modo Editor para atualizar cautelas.", "warn");
       if (typeof window.openLoginModal === "function") window.openLoginModal();
       return false;
     }
-    const found = resolveInstrumentByHint(parsed.codeHint);
-    if (!found) {
-      toast(`Instrumento "${parsed.codeHint || "?"}" n\u00e3o localizado na base.`, "error");
+    if (!items.length) {
+      toast("Selecione ao menos um instrumento.", "warn");
       return false;
     }
-    if (typeof window.openCustodyForItem !== "function") return false;
-    window.openCustodyForItem(found.id);
-    await sleep(140);
-    if (parsed.holder) setControlValue(document.getElementById("custHolderInp"), parsed.holder);
-    if (parsed.returnTo) setControlValue(document.getElementById("custReturnInp"), parsed.returnTo);
-    if (parsed.reason) setControlValue(document.getElementById("custReasonInp"), parsed.reason);
-    if (parsed.status && parsed.status !== "__KEEP__") setControlValue(document.getElementById("custStatusSel"), parsed.status);
-    toast(`\u2713 Cautela de ${found.code} preenchida! Confira e clique em Salvar Cautela.`, "success", 5000);
+
+    window.VoithDB.pushUndo(opts.action === "return" ? "Devolu\u00e7\u00e3o por Voz/IA" : "Cautela por Voz/IA");
+    const todayBr = new Date().toLocaleDateString("pt-BR");
+    const upserts = [];
+    const audits = [];
+
+    items.forEach((it) => {
+      const raw = it.raw;
+      raw._baseRev = raw.rev || 1;
+      raw._baseSnapshot = window.VoithDB.makeItemSnapshot(raw);
+
+      if (opts.action === "return") {
+        const prevValid = raw.proxCal || "-";
+        if (opts.newValidDate) raw.proxCal = opts.newValidDate;
+        raw.status = "AUTO";
+        if (opts.returnTo) raw.local = opts.returnTo;
+        else if (raw.custodyReturnTo) raw.local = raw.custodyReturnTo;
+        raw.custodyHolder = "";
+        raw.custodyReturnTo = "";
+        raw.custodyDate = "";
+        raw.custodyReason = "";
+        pushTimelineEvent(it.code, "lab", "Volta da calibra\u00e7\u00e3o (Voith IA)", opts.newValidDate ? `Nova validade: ${opts.newValidDate}` : "Cautela encerrada");
+        audits.push({
+          module: "Cautela", action: "Devolu\u00e7\u00e3o IA", target: it.code,
+          field: "Validade / Cautela", before: prevValid,
+          after: opts.newValidDate ? `Val: ${opts.newValidDate} (Livre)` : "Livre",
+          details: "Registrado via Voith IA (Voz/Texto)"
+        });
+      } else {
+        const holder = String(opts.holder || "").trim() || "Calibra\u00e7\u00e3o / Campo";
+        raw.custodyHolder = holder;
+        if (opts.returnTo) raw.custodyReturnTo = opts.returnTo;
+        else if (!raw.custodyReturnTo && raw.local) raw.custodyReturnTo = raw.local;
+        raw.custodyDate = todayBr;
+        raw.custodyReason = String(opts.reason || "Levado para calibra\u00e7\u00e3o").trim();
+        if (opts.status && opts.status !== "__KEEP__") raw.status = opts.status;
+        pushTimelineEvent(it.code, "custody", "Cautela registrada (Voith IA)", `${holder} \u2022 ${raw.custodyReason}`);
+        audits.push({
+          module: "Cautela", action: "Cautela IA", target: it.code,
+          field: "Cautela / Status", before: it.effStatus || "-",
+          after: `${holder} (${opts.status && opts.status !== "__KEEP__" ? opts.status : it.effStatus})`,
+          details: raw.custodyReason
+        });
+      }
+      upserts.push(raw);
+    });
+
+    if (typeof window.renderAllViews === "function") window.renderAllViews();
+    const res = await window.VoithCloud.saveDelta({ instUpsert: upserts }, audits);
+    if (res?.ok) {
+      toast(
+        opts.action === "return"
+          ? `\u2713 ${upserts.length} instrumento(s) devolvido(s)${opts.newValidDate ? " com validade " + opts.newValidDate : ""}!`
+          : `\u2713 Cautela atualizada para ${upserts.length} instrumento(s)!`,
+        "success",
+        4800
+      );
+      return true;
+    }
+    toast("Salvo localmente; sincronizando com o servidor...", "warn");
     return true;
   };
-
   const buildExecutiveSummaryLocal = () => {
     FleetStore.sync();
     const db = window.VoithDB && window.VoithDB.state;
@@ -969,35 +1051,135 @@
       } else if (tab === "custody") {
         bodyEl.innerHTML =
           `<div class="vu-modal-box" style="padding:14px 16px;border-radius:13px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:10px;">` +
-            `<div style="font-size:12.5px;color:var(--voith-muted);">Digite ou dite em linguagem natural. A IA identifica o instrumento completo e abre a <strong>Cautela R\u00e1pida</strong> j\u00e1 preenchida para sua revis\u00e3o (nunca grava sem o seu clique em Salvar).</div>` +
-            `<textarea id="vu-ai-cphrase" rows="3" placeholder='Ex: "Cautela do 20709 pro Lucas, bancada P1, devolver no Arm\u00e1rio T1, motivo empr\u00e9stimo"' style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--voith-border-strong);font-size:13px;box-sizing:border-box;"></textarea>` +
+            `<div style="font-size:12.5px;color:var(--voith-muted);line-height:1.45;">Fale ou digite <strong>um ou v\u00e1rios c\u00f3digos</strong> para registrar <strong>sa\u00edda para calibra\u00e7\u00e3o</strong> ou <strong>volta com nova data</strong>. Nada \u00e9 gravado antes da sua confirma\u00e7\u00e3o.</div>` +
+            `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+              `<button type="button" data-cex="Os c\u00f3digos AC409982 e AC410693 foram levados para calibra\u00e7\u00e3o pelo Lucas" class="vu-pill">Ex: Sa\u00edda (2 c\u00f3digos)</button>` +
+              `<button type="button" data-cex="O instrumento AC409982 voltou da calibra\u00e7\u00e3o com a data 15/12/2027" class="vu-pill">Ex: Volta c/ data</button>` +
+            `</div>` +
+            `<textarea id="vu-ai-cphrase" rows="3" placeholder='Ex: "Os c\u00f3digos 409982 e 410693 foram levados para calibra\u00e7\u00e3o" ou "AC409982 voltou da calibra\u00e7\u00e3o com a data 15/12/2027"' style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--voith-border-strong);font-size:13px;box-sizing:border-box;"></textarea>` +
             `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
               `<button type="button" id="vu-ai-cmic" class="vu-btn-sm">${ICONS.mic}<span>Ditar pelo Microfone</span></button>` +
-              `<button type="button" id="vu-ai-cgo" style="padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(90deg,#d97706,#f59e0b);color:#0f172a;font-weight:800;font-size:12.5px;cursor:pointer;">Preencher Cautela R\u00e1pida</button>` +
+              `<button type="button" id="vu-ai-cgo" style="padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">Analisar Comando</button>` +
             `</div>` +
-            `<div id="vu-ai-cstatus" style="font-size:12px;font-weight:700;color:#0284c7;"></div>` +
+            `<div id="vu-ai-cpreview"></div>` +
           `</div>`;
 
         const inp = bodyEl.querySelector("#vu-ai-cphrase");
-        const stEl = bodyEl.querySelector("#vu-ai-cstatus");
+        const prevEl = bodyEl.querySelector("#vu-ai-cpreview");
         bindMicButton(bodyEl.querySelector("#vu-ai-cmic"), inp);
 
-        bodyEl.querySelector("#vu-ai-cgo").onclick = async () => {
+        const renderCustodyPreview = (parsed) => {
+          const isRet = parsed.action === "return";
+          const rawCodes = Array.isArray(parsed.codes) && parsed.codes.length ? parsed.codes : (parsed.codeHint ? [parsed.codeHint] : []);
+          const resolved = [];
+          const notFound = [];
+          const seen = new Set();
+
+          rawCodes.forEach((hint) => {
+            const hit = resolveInstrumentByHint(hint);
+            if (hit) {
+              if (!seen.has(hit.code)) { seen.add(hit.code); resolved.push(hit); }
+            } else if (String(hint || "").trim()) {
+              notFound.push(String(hint).trim().toUpperCase());
+            }
+          });
+
+          if (!resolved.length) {
+            prevEl.innerHTML = `<div style="padding:10px 12px;border-radius:10px;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.35);color:#be123c;font-size:12px;font-weight:700;">Nenhum c\u00f3digo da frota foi identificado${notFound.length ? " (" + escHtml(notFound.join(", ")) + ")" : ""}. Tente informar os n\u00fameros completos dos instrumentos.</div>`;
+            return;
+          }
+
+          prevEl.innerHTML =
+            `<div class="vu-modal-card" style="margin-top:4px;padding:13px 14px;border-radius:12px;border:1px solid ${isRet ? "#34d399" : "#38bdf8"};background:${isRet ? "rgba(16,185,129,.08)" : "rgba(2,132,199,.08)"};display:grid;gap:10px;">` +
+              `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                `<strong style="font-size:13px;color:${isRet ? "#047857" : "#0369a1"};">${isRet ? "Devolu\u00e7\u00e3o / Volta da Calibra\u00e7\u00e3o" : "Sa\u00edda / Cautela de Instrumentos"} (${resolved.length})</strong>` +
+                (notFound.length ? `<span style="font-size:11px;color:#be123c;font-weight:700;">N\u00e3o achados: ${escHtml(notFound.join(", "))}</span>` : "") +
+              `</div>` +
+              `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:11.5px;">` +
+                (isRet
+                  ? `<label style="display:grid;gap:3px;font-weight:700;">Nova Validade (DD/MM/AAAA):<input id="vu-cp-valid" type="text" maxlength="10" value="${escHtml(parsed.newValidDate || "")}" placeholder="Ex: 15/12/2027" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);font-family:monospace;font-weight:700;"></label>` +
+                    `<label style="display:grid;gap:3px;font-weight:700;">Local de Guarda (opcional):<input id="vu-cp-ret" type="text" value="${escHtml(parsed.returnTo || "")}" placeholder="Mant\u00e9m origem se vazio" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>`
+                  : `<label style="display:grid;gap:3px;font-weight:700;">Respons\u00e1vel / Destino:<input id="vu-cp-holder" type="text" value="${escHtml(parsed.holder || "Laborat\u00f3rio / Calibra\u00e7\u00e3o")}" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>` +
+                    `<label style="display:grid;gap:3px;font-weight:700;">Novo Status:<select id="vu-cp-status" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"><option value="AGUARDANDO CALIBRA\u00c7\u00c3O" ${parsed.status === "AGUARDANDO CALIBRA\u00c7\u00c3O" ? "selected" : ""}>AGUARDANDO CALIBRA\u00c7\u00c3O</option><option value="EM REPARO" ${parsed.status === "EM REPARO" ? "selected" : ""}>EM REPARO</option><option value="__KEEP__" ${parsed.status === "__KEEP__" ? "selected" : ""}>Manter status atual</option></select></label>` +
+                    `<label style="display:grid;gap:3px;font-weight:700;">Motivo:<input id="vu-cp-reason" type="text" value="${escHtml(parsed.reason || "Levado para calibra\u00e7\u00e3o")}" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>`) +
+              `</div>` +
+              `<div style="max-height:170px;overflow-y:auto;border:1px solid var(--voith-border);border-radius:9px;background:var(--voith-surface);">` +
+                resolved.map((it, idx) =>
+                  `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--voith-border);font-size:12px;cursor:pointer;">` +
+                    `<span style="display:flex;align-items:center;gap:8px;min-width:0;">` +
+                      `<input type="checkbox" class="vu-cp-chk" data-idx="${idx}" checked>` +
+                      `<strong style="color:#004899;font-family:monospace;">${escHtml(it.code)}</strong>` +
+                      `<span style="truncate;">${escHtml(it.desc)}</span>` +
+                    `</span>` +
+                    `<span style="font-size:11px;color:var(--voith-muted);white-space:nowrap;">Val: ${escHtml(it.validade || "-")}</span>` +
+                  `</label>`
+                ).join("") +
+              `</div>` +
+              `<div style="display:flex;justify-content:flex-end;gap:8px;">` +
+                `<button type="button" id="vu-cp-apply" style="padding:9px 16px;border-radius:10px;border:none;background:${isRet ? "#059669" : "#004899"};color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">${isRet ? "Confirmar Volta & Salvar" : "Confirmar Cautela & Salvar"}</button>` +
+              `</div>` +
+            `</div>`;
+
+          const validInp = prevEl.querySelector("#vu-cp-valid");
+          if (validInp) validInp.addEventListener("input", () => { if (typeof window.maskBRDate === "function") window.maskBRDate(validInp); });
+
+          prevEl.querySelector("#vu-cp-apply").onclick = async () => {
+            const chosen = Array.from(prevEl.querySelectorAll(".vu-cp-chk"))
+              .filter((c) => c.checked)
+              .map((c) => resolved[Number(c.getAttribute("data-idx"))]);
+
+            const opts = isRet
+              ? {
+                  action: "return",
+                  newValidDate: (prevEl.querySelector("#vu-cp-valid")?.value || "").trim(),
+                  returnTo: (prevEl.querySelector("#vu-cp-ret")?.value || "").trim()
+                }
+              : {
+                  action: "checkout",
+                  holder: (prevEl.querySelector("#vu-cp-holder")?.value || "").trim(),
+                  status: prevEl.querySelector("#vu-cp-status")?.value || "AGUARDANDO CALIBRA\u00c7\u00c3O",
+                  reason: (prevEl.querySelector("#vu-cp-reason")?.value || "").trim()
+                };
+
+            if (isRet && opts.newValidDate && !parseDateInfo(opts.newValidDate).valid) {
+              toast("Data de validade inv\u00e1lida. Use DD/MM/AAAA.", "warn");
+              return;
+            }
+            const ok = await commitBatchVoiceCustody(chosen, opts);
+            if (ok) close();
+          };
+        };
+
+        const runAnalyze = async () => {
           const phrase = inp.value.trim();
-          if (!phrase) { toast("Digite ou dite a frase da cautela.", "warn"); return; }
-          stEl.textContent = "Interpretando frase com Voith IA...";
+          if (!phrase) { toast("Digite ou dite a frase primeiro.", "warn"); return; }
+          prevEl.innerHTML = `<div style="font-size:12px;font-weight:700;color:#0284c7;padding:6px 0;">Interpretando c\u00f3digos e a\u00e7\u00e3o com Voith IA...</div>`;
           let parsed = null;
           if (hasAiBackend()) {
             try {
-              const p = `Extraia os campos desta frase de cautela de instrumento e retorne APENAS JSON v\u00e1lido: {"codeHint":"codigo ou digitos","holder":"quem pegou","returnTo":"onde devolver","reason":"motivo","status":"__KEEP__ ou AGUARDANDO CALIBRA\u00c7\u00c3O ou EM REPARO"}.\nFrase: "${phrase}"`;
-              const raw = await callGeminiApi([{ text: p }], { temperature: 0, jsonMode: true });
+              const prompt =
+                `Analise esta frase de movimenta\u00e7\u00e3o de instrumentos de metrologia e retorne APENAS JSON v\u00e1lido:\n` +
+                `{"action":"checkout ou return","codes":["AC409982"],"holder":"pessoa ou Laborat\u00f3rio / Calibra\u00e7\u00e3o","returnTo":"local se citado","reason":"motivo","status":"AGUARDANDO CALIBRA\u00c7\u00c3O ou EM REPARO ou __KEEP__","newValidDate":"DD/MM/AAAA se citada ou vazio"}\n` +
+                `Regras:\n` +
+                `- Se a frase diz que voltou/retornou/foi devolvido da calibra\u00e7\u00e3o, use action="return" e extraia newValidDate em DD/MM/AAAA.\n` +
+                `- Se foi levado/retirado/emprestado para calibra\u00e7\u00e3o ou reparo, use action="checkout".\n` +
+                `- Extraia TODOS os c\u00f3digos mencionados em "codes" (junte d\u00edgitos separados pelo ditado de voz, ex: "AC 409 982" -> "AC409982").\n\n` +
+                `Frase: "${phrase}"`;
+              const raw = await callGeminiApi([{ text: prompt }], { temperature: 0, jsonMode: true });
               parsed = JSON.parse(raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
-            } catch (_) { parsed = localParseCustodyPhrase(phrase); }
-          } else { parsed = localParseCustodyPhrase(phrase); }
-          close();
-          await applyParsedCustodyToModal(parsed);
+            } catch (_) {
+              parsed = localParseCustodyPhrase(phrase);
+            }
+          } else {
+            parsed = localParseCustodyPhrase(phrase);
+          }
+          renderCustodyPreview(parsed);
         };
 
+        bodyEl.querySelector("#vu-ai-cgo").onclick = runAnalyze;
+        bodyEl.querySelectorAll("[data-cex]").forEach((b) => {
+          b.onclick = () => { inp.value = b.getAttribute("data-cex"); runAnalyze(); };
+        });
       } else if (tab === "summary") {
         const labGroups = getOverdueLabGroups();
         bodyEl.innerHTML =
