@@ -794,7 +794,7 @@
     gear: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
   };
 
-  const openAiCopilotModal = (initialTab = "ask") => {
+  const openAiCopilotModal = (initialTab = "general") => {
     const old = document.getElementById("vu-ai-modal");
     if (old) old.remove();
 
@@ -830,6 +830,7 @@
           `</div>` +
         `</div>` +
         `<div class="vu-modal-sub" style="padding:10px 22px;background:#f4f7fb;border-bottom:1px solid #dce4f0;display:flex;gap:8px;overflow-x:auto;flex-shrink:0;">` +
+          `<button type="button" data-atab="general" class="vu-ai-tab">${ICONS.spark}<span>Geral</span></button>` +
           `<button type="button" data-atab="ask" class="vu-ai-tab">${ICONS.search}<span>Consultar Frota</span></button>` +
           `<button type="button" data-atab="custody" class="vu-ai-tab">${ICONS.mic}<span>Cautela (Frase / Voz)</span></button>` +
           `<button type="button" data-atab="summary" class="vu-ai-tab">${ICONS.doc}<span>Resumos &amp; Cobran\u00e7a Lab</span></button>` +
@@ -855,7 +856,7 @@
 
     const bodyEl = ov.querySelector("#vu-ai-body");
 
-    const bindMicButton = (btn, targetInput) => {
+    const bindMicButton = (btn, targetInput, onResultCb) => {
       if (!btn || !targetInput) return;
       btn.onclick = () => {
         if (!SpeechRec) {
@@ -869,7 +870,7 @@
         btn.innerHTML = `<span style="color:#e11d48;">&#9679; Ouvindo...</span>`;
         activeRec.onresult = (ev) => {
           const transcript = ev.results?.[0]?.[0]?.transcript || "";
-          if (transcript) setControlValue(targetInput, transcript);
+          if (transcript) { setControlValue(targetInput, transcript); if (typeof onResultCb === "function") setTimeout(() => onResultCb(transcript), 120); }
         };
         activeRec.onend = () => { activeRec = null; btn.innerHTML = `${ICONS.mic}<span>Ditar</span>`; };
         activeRec.onerror = () => { activeRec = null; btn.innerHTML = `${ICONS.mic}<span>Ditar</span>`; toast("N\u00e3o foi poss\u00edvel captar o \u00e1udio.", "warn"); };
@@ -979,10 +980,304 @@
       }
     };
 
+    const renderCustodyActionCard = (targetEl, parsed) => {
+      const isRet = parsed.action === "return";
+      const meName = typeof getLoggedInUserName === "function" ? getLoggedInUserName() : "Pablo Carvalho";
+      const rawCodes = Array.isArray(parsed.codes) && parsed.codes.length ? parsed.codes : (parsed.codeHint ? [parsed.codeHint] : []);
+      const resolved = [];
+      const notFound = [];
+      const seen = new Set();
+
+      rawCodes.forEach((hint) => {
+        const hit = resolveInstrumentByHint(hint);
+        if (hit) {
+          if (!seen.has(hit.code)) { seen.add(hit.code); resolved.push(hit); }
+        } else if (String(hint || "").trim()) {
+          notFound.push(String(hint).trim().toUpperCase());
+        }
+      });
+
+      if (!resolved.length) {
+        targetEl.innerHTML = `<div style="padding:10px 12px;border-radius:10px;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.35);color:#be123c;font-size:12px;font-weight:700;">Nenhum c\u00f3digo da frota foi identificado${notFound.length ? " (" + escHtml(notFound.join(", ")) + ")" : ""}. Informe os c\u00f3digos dos instrumentos desejados.</div>`;
+        return;
+      }
+
+      const rawHolder = String(parsed.holder || "").trim();
+      const finalHolder = (!rawHolder || /^(eu|meu nome|mim|pr[o\u00f3]prio)$/i.test(norm(rawHolder))) ? meName : rawHolder;
+      const finalStatus = parsed.status || "AGUARDANDO CALIBRA\u00c7\u00c3O";
+
+      targetEl.innerHTML =
+        `<div class="vu-modal-card" style="padding:14px 15px;border-radius:13px;border:1px solid ${isRet ? "#34d399" : "#38bdf8"};background:${isRet ? "rgba(16,185,129,.08)" : "rgba(2,132,199,.08)"};display:grid;gap:10px;">` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+            `<strong style="font-size:13.5px;color:${isRet ? "#047857" : "#0369a1"};">${isRet ? "A\u00e7\u00e3o identificada: Volta da Calibra\u00e7\u00e3o" : "A\u00e7\u00e3o identificada: Abrir Cautela"} (${resolved.length})</strong>` +
+            (notFound.length ? `<span style="font-size:11px;color:#be123c;font-weight:700;">N\u00e3o achados: ${escHtml(notFound.join(", "))}</span>` : "") +
+          `</div>` +
+          `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:11.5px;">` +
+            (isRet
+              ? `<label style="display:grid;gap:3px;font-weight:700;">Nova Validade (DD/MM/AAAA):<input class="vu-gc-valid" type="text" maxlength="10" value="${escHtml(parsed.newValidDate || "")}" placeholder="Ex: 15/12/2027" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);font-family:monospace;font-weight:700;"></label>` +
+                `<label style="display:grid;gap:3px;font-weight:700;">Local de Guarda (opcional):<input class="vu-gc-ret" type="text" value="${escHtml(parsed.returnTo || "")}" placeholder="Mant\u00e9m origem se vazio" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>`
+              : `<label style="display:grid;gap:3px;font-weight:700;">Respons\u00e1vel / Posse:<input class="vu-gc-holder" type="text" value="${escHtml(finalHolder)}" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>` +
+                `<label style="display:grid;gap:3px;font-weight:700;">Novo Status:<select class="vu-gc-status" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"><option value="AGUARDANDO CALIBRA\u00c7\u00c3O" ${finalStatus === "AGUARDANDO CALIBRA\u00c7\u00c3O" ? "selected" : ""}>AGUARDANDO CALIBRA\u00c7\u00c3O</option><option value="EM REPARO" ${finalStatus === "EM REPARO" ? "selected" : ""}>EM REPARO</option><option value="__KEEP__" ${finalStatus === "__KEEP__" ? "selected" : ""}>Manter status atual</option></select></label>` +
+                `<label style="display:grid;gap:3px;font-weight:700;">Motivo:<input class="vu-gc-reason" type="text" value="${escHtml(parsed.reason || "Levado para calibra\u00e7\u00e3o")}" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>`) +
+          `</div>` +
+          `<div style="max-height:185px;overflow-y:auto;border:1px solid var(--voith-border);border-radius:9px;background:var(--voith-surface);">` +
+            resolved.map((it, idx) =>
+              `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--voith-border);font-size:12px;cursor:pointer;">` +
+                `<span style="display:flex;align-items:center;gap:8px;min-width:0;">` +
+                  `<input type="checkbox" class="vu-gc-chk" data-idx="${idx}" checked>` +
+                  `<strong style="color:#004899;font-family:monospace;">${escHtml(it.code)}</strong>` +
+                  `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(it.desc)}</span>` +
+                `</span>` +
+                `<span style="font-size:11px;color:var(--voith-muted);white-space:nowrap;">Val: ${escHtml(it.validade || "-")}</span>` +
+              `</label>`
+            ).join("") +
+          `</div>` +
+          `<div style="display:flex;justify-content:flex-end;gap:8px;">` +
+            `<button type="button" class="vu-gc-apply" style="padding:9px 17px;border-radius:10px;border:none;background:${isRet ? "#059669" : "#004899"};color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">${isRet ? "Confirmar Volta & Salvar" : "Confirmar Cautela & Salvar"}</button>` +
+          `</div>` +
+        `</div>`;
+
+      const validInp = targetEl.querySelector(".vu-gc-valid");
+      if (validInp) validInp.addEventListener("input", () => { if (typeof window.maskBRDate === "function") window.maskBRDate(validInp); });
+
+      targetEl.querySelector(".vu-gc-apply").onclick = async () => {
+        const chosen = Array.from(targetEl.querySelectorAll(".vu-gc-chk"))
+          .filter((c) => c.checked)
+          .map((c) => resolved[Number(c.getAttribute("data-idx"))]);
+
+        const opts = isRet
+          ? {
+              action: "return",
+              newValidDate: (targetEl.querySelector(".vu-gc-valid")?.value || "").trim(),
+              returnTo: (targetEl.querySelector(".vu-gc-ret")?.value || "").trim()
+            }
+          : {
+              action: "checkout",
+              holder: (targetEl.querySelector(".vu-gc-holder")?.value || "").trim(),
+              status: targetEl.querySelector(".vu-gc-status")?.value || "AGUARDANDO CALIBRA\u00c7\u00c3O",
+              reason: (targetEl.querySelector(".vu-gc-reason")?.value || "").trim()
+            };
+
+        if (isRet && opts.newValidDate && !parseDateInfo(opts.newValidDate).valid) {
+          toast("Data de validade inv\u00e1lida. Use DD/MM/AAAA.", "warn");
+          return;
+        }
+        const ok = await commitBatchVoiceCustody(chosen, opts);
+        if (ok) close();
+      };
+    };
+
+    const localRouteGeneralCommand = (phrase) => {
+      const n = norm(phrase);
+      if (/\b(ler imagem|importar imagem|foto|print|planilha|excel|diff)\b/.test(n)) {
+        return { intent: "open_vision", visionTab: /diff|atualizar/.test(n) ? "diff" : (/perdid|desativ/.test(n) ? "lost" : "inventory") };
+      }
+      if (/\b(resumo|relatorio|panorama|status geral|conformidade)\b/.test(n)) {
+        return { intent: "summary", headline: "Resumo Executivo da Frota", analysis: buildExecutiveSummaryLocal() };
+      }
+      if (/\b(cobrar|cobranca|email|e-mail)\b/.test(n) && /\b(lab|laborat|calibr)\b/.test(n)) {
+        return { intent: "lab_email" };
+      }
+      const cParsed = localParseCustodyPhrase(phrase);
+      if (/\b(substitut|reserva|similar|equivalente)\b/.test(n) && cParsed.codes.length) {
+        return { intent: "substitute", codes: cParsed.codes };
+      }
+      if (/\b(cautel|emprest|levand|levad|levei|levar|retir|recolh|voltou|voltaram|retornou|retornaram|devolv|encerrar)\b/.test(n) && cParsed.codes.length) {
+        return { intent: cParsed.action === "return" ? "custody_return" : "custody_checkout", codes: cParsed.codes, custody: cParsed };
+      }
+      if (/\b(abrir|abre|editar|edita|ficha|detalhe)\b/.test(n) && cParsed.codes.length === 1) {
+        return { intent: "open_item", codes: cParsed.codes };
+      }
+      return { intent: "query", headline: "Consulta Metrol\u00f3gica", analysis: "N\u00e3o foi poss\u00edvel conectar \u00e0 IA agora. Tente novamente em instantes.", codes: cParsed.codes };
+    };
+
     const renderTab = () => {
       ov.querySelectorAll("[data-atab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-atab") === tab));
 
-      if (tab === "ask") {
+      if (tab === "general") {
+        bodyEl.innerHTML =
+          `<div style="display:grid;gap:12px;">` +
+            `<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">` +
+              `<span style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--voith-muted);">Sugest\u00f5es:</span>` +
+              `<button type="button" data-gex="Quais torqu\u00edmetros est\u00e3o vencidos?" class="vu-pill">Torqu\u00edmetros vencidos</button>` +
+              `<button type="button" data-gex="Faz um resumo executivo da frota" class="vu-pill">Resumo executivo</button>` +
+              `<button type="button" data-gex="Redigir cobran\u00e7a para o laborat\u00f3rio atrasado" class="vu-pill">Cobrar lab atrasado</button>` +
+              `<button type="button" data-gex="Preciso medir 240 mm, quais instrumentos livres eu tenho?" class="vu-pill">Medir 240 mm</button>` +
+            `</div>` +
+            `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
+              `<input id="vu-ai-gen-q" type="text" autocomplete="off" placeholder='Fale ou digite qualquer comando: "Levei AC409982 p/ calibra\u00e7\u00e3o", "AC409982 voltou c/ data 15/12/2027", "Quais vencem?"...' style="flex:1;min-width:230px;padding:12px 14px;border-radius:12px;border:1px solid var(--voith-border-strong);font-size:13.5px;box-shadow:inset 0 1px 2px rgba(0,0,0,.04);">` +
+              `<button type="button" id="vu-ai-gen-mic" class="vu-btn-sm" style="padding:0 14px;border-radius:12px;border-color:#0284c7;">${ICONS.mic}<span>Ditar</span></button>` +
+              `<button type="button" id="vu-ai-gen-go" style="padding:10px 20px;border-radius:12px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 6px 18px rgba(0,72,153,.28);">Executar</button>` +
+            `</div>` +
+            `<div id="vu-ai-gen-out" class="vu-modal-box" style="padding:16px 18px;border-radius:14px;border:1px solid var(--voith-border);background:var(--voith-surface-2);font-size:13px;line-height:1.55;min-height:150px;">` +
+              `<div style="display:grid;gap:7px;color:var(--voith-muted);">` +
+                `<strong style="color:var(--voith-text);font-size:13.5px;">Assistente Geral Inteligente (Voz &amp; Texto)</strong>` +
+                `<span>N\u00e3o precisa trocar de aba. Basta falar ou digitar o que precisa e o <strong>Voith IA</strong> identifica sozinho se \u00e9 <strong>cautela</strong> (sa\u00edda ou volta com data), <strong>consulta \u00e0 frota</strong>, <strong>resumo executivo</strong>, <strong>cobran\u00e7a de laborat\u00f3rio</strong>, <strong>substituto</strong>, <strong>abertura de ficha</strong> ou <strong>leitura de imagem</strong>.</span>` +
+              `</div>` +
+            `</div>` +
+          `</div>`;
+
+        const qInp = bodyEl.querySelector("#vu-ai-gen-q");
+        const outEl = bodyEl.querySelector("#vu-ai-gen-out");
+
+        const executeGeneralIntent = (dataObj, rawPhrase) => {
+          const intent = String(dataObj?.intent || "query").trim().toLowerCase();
+
+          if (intent === "custody_checkout" || intent === "custody_return") {
+            const c = dataObj.custody || {};
+            const spokenDt = typeof extractSpokenDateBR === "function" ? extractSpokenDateBR(rawPhrase) : "";
+            renderCustodyActionCard(outEl, {
+              action: intent === "custody_return" ? "return" : "checkout",
+              codes: Array.isArray(dataObj.codes) && dataObj.codes.length ? dataObj.codes : (Array.isArray(c.codes) ? c.codes : localParseCustodyPhrase(rawPhrase).codes),
+              holder: c.holder || "",
+              returnTo: c.returnTo || "",
+              reason: c.reason || "",
+              status: c.status || (intent === "custody_return" ? "__KEEP__" : "AGUARDANDO CALIBRA\u00c7\u00c3O"),
+              newValidDate: c.newValidDate || spokenDt
+            });
+            return;
+          }
+
+          if (intent === "open_vision") {
+            const vt = ["inventory", "diff", "lost"].includes(dataObj.visionTab) ? dataObj.visionTab : "inventory";
+            close({ keepHash: true });
+            openImporterModal(vt);
+            return;
+          }
+
+          if (intent === "substitute") {
+            const c = Array.isArray(dataObj.codes) ? dataObj.codes[0] : "";
+            const hit = resolveInstrumentByHint(c);
+            if (hit) { close(); openSubstituteModal(hit.code); return; }
+          }
+
+          if (intent === "open_item") {
+            const codes = Array.isArray(dataObj.codes) ? dataObj.codes : [];
+            if (codes.length === 1) {
+              const hit = resolveInstrumentByHint(codes[0]);
+              if (hit && typeof window.openInspectorModal === "function") {
+                close();
+                toast(`Abrindo ficha de ${hit.code}...`, "info", 2200);
+                window.openInspectorModal(hit.id);
+                return;
+              }
+            }
+          }
+
+          if (intent === "summary") {
+            const txt = String(dataObj.analysis || "").trim() || buildExecutiveSummaryLocal();
+            outEl.innerHTML =
+              `<div style="display:grid;gap:10px;">` +
+                `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                  `<strong style="font-size:14px;color:var(--voith-text);">${escHtml(dataObj.headline || "Resumo Executivo de Metrologia")}</strong>` +
+                  `<button type="button" id="vu-gen-cp-txt" class="vu-btn-sm">Copiar Resumo</button>` +
+                `</div>` +
+                `<textarea id="vu-gen-ta" rows="8" style="width:100%;padding:11px;border-radius:10px;border:1px solid var(--voith-border-strong);font-size:12.5px;line-height:1.55;box-sizing:border-box;">${escHtml(txt)}</textarea>` +
+              `</div>`;
+            outEl.querySelector("#vu-gen-cp-txt").onclick = async () => { await copyText(outEl.querySelector("#vu-gen-ta").value); toast("Resumo copiado!", "success"); };
+            return;
+          }
+
+          if (intent === "lab_email") {
+            const groups = getOverdueLabGroups();
+            let draft = String(dataObj.analysis || "").trim();
+            if (!draft) {
+              const grp = groups[0];
+              if (!grp) {
+                outEl.innerHTML = `<div style="font-size:13px;color:var(--voith-muted);">Nenhum instrumento em aberto no laborat\u00f3rio externo no momento.</div>`;
+                return;
+              }
+              const list = grp.late.length ? grp.late : grp.all;
+              const lines = list.map((x) => `- ${x.code} (${x.desc || "Instrumento"}) | Enviado: ${x.dateEnvio || "-"} (${x.daysOut}d fora) | Prev.: ${x.datePrev || "-"}`).join("\n");
+              draft = `Assunto: Posicionamento de Calibra\u00e7\u00e3o \u2014 Voith Turbo (${list.length} instrumento(s))\n\nPrezados (${grp.lab}),\n\nSolicitamos posicionamento sobre o status e previs\u00e3o de entrega dos instrumentos abaixo:\n\n${lines}\n\nAtenciosamente,\nMetrologia \u2014 Voith Turbo Brasil`;
+            }
+            outEl.innerHTML =
+              `<div style="display:grid;gap:10px;">` +
+                `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                  `<strong style="font-size:14px;color:var(--voith-text);">${escHtml(dataObj.headline || "E-mail de Cobran\u00e7a \u2014 Laborat\u00f3rio Externo")}</strong>` +
+                  `<button type="button" id="vu-gen-cp-mail" class="vu-btn-sm">Copiar E-mail</button>` +
+                `</div>` +
+                `<textarea id="vu-gen-mail-ta" rows="8" style="width:100%;padding:11px;border-radius:10px;border:1px solid var(--voith-border-strong);font-size:12.5px;line-height:1.55;box-sizing:border-box;">${escHtml(draft)}</textarea>` +
+              `</div>`;
+            outEl.querySelector("#vu-gen-cp-mail").onclick = async () => { await copyText(outEl.querySelector("#vu-gen-mail-ta").value); toast("E-mail copiado!", "success"); };
+            return;
+          }
+
+          renderStructuredAnswer(outEl, dataObj || {});
+        };
+
+        const runGeneral = async () => {
+          const phrase = qInp.value.trim();
+          if (!phrase) return;
+          outEl.innerHTML =
+            `<div style="display:grid;gap:10px;">` +
+              `<div style="display:flex;align-items:center;gap:9px;color:#0284c7;font-weight:700;font-size:12.5px;"><span style="width:14px;height:14px;border-radius:50%;border:2px solid rgba(2,132,199,.25);border-top-color:#0284c7;display:inline-block;animation:vuSpin .7s linear infinite;"></span><span>Identificando comando e consultando a frota...</span></div>` +
+              `<div class="vu-skel" style="height:24px;width:52%;"></div><div class="vu-skel" style="height:38px;"></div><div class="vu-skel" style="height:38px;"></div>` +
+            `</div>`;
+
+          if (!hasAiBackend()) {
+            executeGeneralIntent(localRouteGeneralCommand(phrase), phrase);
+            return;
+          }
+
+          try {
+            const ctx = buildCompactFleetContext();
+            const meName = typeof getLoggedInUserName === "function" ? getLoggedInUserName() : "Pablo Carvalho";
+            const kpiSnap = buildExecutiveSummaryLocal();
+            const prompt =
+              `Voc\u00ea \u00e9 o Assistente Geral do sistema Voith Turbo Metrologia. Usu\u00e1rio atual: ${meName}.\n` +
+              `Identifique automaticamente a inten\u00e7\u00e3o do comando do usu\u00e1rio e retorne EXCLUSIVAMENTE um JSON v\u00e1lido (sem markdown):\n` +
+              `{\n` +
+              `  "intent": "query | custody_checkout | custody_return | summary | lab_email | open_item | substitute | open_vision",\n` +
+              `  "headline": "T\u00edtulo curto e executivo",\n` +
+              `  "analysis": "Resposta objetiva (para summary ou lab_email, coloque aqui o texto completo pronto para copiar)",\n` +
+              `  "codes": ["AC409982"],\n` +
+              `  "notes": "Observa\u00e7\u00e3o t\u00e9cnica relevante ou vazio",\n` +
+              `  "custody": {"holder": "", "returnTo": "", "reason": "", "status": "AGUARDANDO CALIBRA\u00c7\u00c3O | EM REPARO | __KEEP__", "newValidDate": "DD/MM/AAAA ou vazio"},\n` +
+              `  "visionTab": "inventory | diff | lost"\n` +
+              `}\n` +
+              `REGRAS DE CLASSIFICA\u00c7\u00c3O:\n` +
+              `- "custody_checkout": quando falar em abrir cautela, emprestar, retirar, recolher ou levar instrumentos para calibra\u00e7\u00e3o/reparo/bancada. Se n\u00e3o citar nome da pessoa ou disser "eu/meu nome", use "${meName}" em custody.holder. Junte d\u00edgitos separados pelo ditado de voz (ex: "AC 409 982" -> "AC409982").\n` +
+              `- "custody_return": quando disser que instrumento(s) voltaram/retornaram/foram devolvidos da calibra\u00e7\u00e3o ou encerrar cautela. Extraia custody.newValidDate em DD/MM/AAAA.\n` +
+              `- "query": perguntas, buscas ou listagens sobre a frota (vencidos, faixas, setores, cautelas ativas, itens no lab). Liste em "codes" TODOS os c\u00f3digos reais que atendem.\n` +
+              `- "summary": pedido de resumo executivo, panorama ou relat\u00f3rio geral (preserve exatamente os n\u00fameros do RESUMO_KPI).\n` +
+              `- "lab_email": pedido para redigir cobran\u00e7a ou e-mail para laborat\u00f3rio externo.\n` +
+              `- "open_item": somente quando pedir explicitamente para abrir/editar a ficha de 1 instrumento espec\u00edfico (sem pedir cautela).\n` +
+              `- "substitute": quando pedir um substituto livre para um c\u00f3digo espec\u00edfico.\n` +
+              `- "open_vision": quando pedir para ler imagem, foto, print ou importar planilha Excel.\n` +
+              `- NUNCA invente c\u00f3digos, datas ou n\u00fameros fora dos dados abaixo.\n\n` +
+              `COMANDO DO USU\u00c1RIO: ${phrase}\n\nRESUMO_KPI:\n${kpiSnap}\n\n${ctx.instText}${ctx.labText}`;
+
+            const rawReply = await callGeminiApi([{ text: prompt }], { temperature: 0.05, jsonMode: true });
+            const cleanJson = rawReply.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/i, "").trim();
+            try {
+              const parsed = JSON.parse(cleanJson);
+              executeGeneralIntent(parsed, phrase);
+            } catch (_) {
+              outEl.innerHTML = `<div style="line-height:1.65;">${linkifyPlainHtml(rawReply)}</div>`;
+              outEl.querySelectorAll("[data-ai-open]").forEach((b) => {
+                b.onclick = () => { close(); if (typeof window.openInspectorModal === "function") window.openInspectorModal(Number(b.getAttribute("data-ai-open"))); };
+              });
+            }
+          } catch (err) {
+            const fb = localRouteGeneralCommand(phrase);
+            if (fb.intent !== "query") {
+              executeGeneralIntent(fb, phrase);
+            } else {
+              outEl.innerHTML = `<div style="padding:10px 12px;border-radius:10px;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.35);color:#be123c;font-weight:700;font-size:12.5px;">Erro ao processar comando: ${escHtml(err?.message || err)}</div>`;
+            }
+          }
+        };
+
+        bindMicButton(bodyEl.querySelector("#vu-ai-gen-mic"), qInp, runGeneral);
+        bodyEl.querySelector("#vu-ai-gen-go").onclick = runGeneral;
+        qInp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); runGeneral(); } };
+        bodyEl.querySelectorAll("[data-gex]").forEach((b) => {
+          b.onclick = () => { qInp.value = b.getAttribute("data-gex"); runGeneral(); };
+        });
+        setTimeout(() => qInp.focus(), 60);
+
+      } else if (tab === "ask") {
         bodyEl.innerHTML =
           `<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">` +
             `<span style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--voith-muted);">Consultas r\u00e1pidas:</span>` +
@@ -1066,89 +1361,6 @@
 
         const inp = bodyEl.querySelector("#vu-ai-cphrase");
         const prevEl = bodyEl.querySelector("#vu-ai-cpreview");
-        bindMicButton(bodyEl.querySelector("#vu-ai-cmic"), inp);
-
-        const renderCustodyPreview = (parsed) => {
-          const isRet = parsed.action === "return";
-          const rawCodes = Array.isArray(parsed.codes) && parsed.codes.length ? parsed.codes : (parsed.codeHint ? [parsed.codeHint] : []);
-          const resolved = [];
-          const notFound = [];
-          const seen = new Set();
-
-          rawCodes.forEach((hint) => {
-            const hit = resolveInstrumentByHint(hint);
-            if (hit) {
-              if (!seen.has(hit.code)) { seen.add(hit.code); resolved.push(hit); }
-            } else if (String(hint || "").trim()) {
-              notFound.push(String(hint).trim().toUpperCase());
-            }
-          });
-
-          if (!resolved.length) {
-            prevEl.innerHTML = `<div style="padding:10px 12px;border-radius:10px;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.35);color:#be123c;font-size:12px;font-weight:700;">Nenhum c\u00f3digo da frota foi identificado${notFound.length ? " (" + escHtml(notFound.join(", ")) + ")" : ""}. Tente informar os n\u00fameros completos dos instrumentos.</div>`;
-            return;
-          }
-
-          prevEl.innerHTML =
-            `<div class="vu-modal-card" style="margin-top:4px;padding:13px 14px;border-radius:12px;border:1px solid ${isRet ? "#34d399" : "#38bdf8"};background:${isRet ? "rgba(16,185,129,.08)" : "rgba(2,132,199,.08)"};display:grid;gap:10px;">` +
-              `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-                `<strong style="font-size:13px;color:${isRet ? "#047857" : "#0369a1"};">${isRet ? "Devolu\u00e7\u00e3o / Volta da Calibra\u00e7\u00e3o" : "Sa\u00edda / Cautela de Instrumentos"} (${resolved.length})</strong>` +
-                (notFound.length ? `<span style="font-size:11px;color:#be123c;font-weight:700;">N\u00e3o achados: ${escHtml(notFound.join(", "))}</span>` : "") +
-              `</div>` +
-              `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:11.5px;">` +
-                (isRet
-                  ? `<label style="display:grid;gap:3px;font-weight:700;">Nova Validade (DD/MM/AAAA):<input id="vu-cp-valid" type="text" maxlength="10" value="${escHtml(parsed.newValidDate || "")}" placeholder="Ex: 15/12/2027" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);font-family:monospace;font-weight:700;"></label>` +
-                    `<label style="display:grid;gap:3px;font-weight:700;">Local de Guarda (opcional):<input id="vu-cp-ret" type="text" value="${escHtml(parsed.returnTo || "")}" placeholder="Mant\u00e9m origem se vazio" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>`
-                  : `<label style="display:grid;gap:3px;font-weight:700;">Respons\u00e1vel / Destino:<input id="vu-cp-holder" type="text" value="${escHtml(parsed.holder || "Laborat\u00f3rio / Calibra\u00e7\u00e3o")}" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>` +
-                    `<label style="display:grid;gap:3px;font-weight:700;">Novo Status:<select id="vu-cp-status" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"><option value="AGUARDANDO CALIBRA\u00c7\u00c3O" ${parsed.status === "AGUARDANDO CALIBRA\u00c7\u00c3O" ? "selected" : ""}>AGUARDANDO CALIBRA\u00c7\u00c3O</option><option value="EM REPARO" ${parsed.status === "EM REPARO" ? "selected" : ""}>EM REPARO</option><option value="__KEEP__" ${parsed.status === "__KEEP__" ? "selected" : ""}>Manter status atual</option></select></label>` +
-                    `<label style="display:grid;gap:3px;font-weight:700;">Motivo:<input id="vu-cp-reason" type="text" value="${escHtml(parsed.reason || "Levado para calibra\u00e7\u00e3o")}" style="padding:7px 9px;border-radius:8px;border:1px solid var(--voith-border-strong);"></label>`) +
-              `</div>` +
-              `<div style="max-height:170px;overflow-y:auto;border:1px solid var(--voith-border);border-radius:9px;background:var(--voith-surface);">` +
-                resolved.map((it, idx) =>
-                  `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--voith-border);font-size:12px;cursor:pointer;">` +
-                    `<span style="display:flex;align-items:center;gap:8px;min-width:0;">` +
-                      `<input type="checkbox" class="vu-cp-chk" data-idx="${idx}" checked>` +
-                      `<strong style="color:#004899;font-family:monospace;">${escHtml(it.code)}</strong>` +
-                      `<span style="truncate;">${escHtml(it.desc)}</span>` +
-                    `</span>` +
-                    `<span style="font-size:11px;color:var(--voith-muted);white-space:nowrap;">Val: ${escHtml(it.validade || "-")}</span>` +
-                  `</label>`
-                ).join("") +
-              `</div>` +
-              `<div style="display:flex;justify-content:flex-end;gap:8px;">` +
-                `<button type="button" id="vu-cp-apply" style="padding:9px 16px;border-radius:10px;border:none;background:${isRet ? "#059669" : "#004899"};color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">${isRet ? "Confirmar Volta & Salvar" : "Confirmar Cautela & Salvar"}</button>` +
-              `</div>` +
-            `</div>`;
-
-          const validInp = prevEl.querySelector("#vu-cp-valid");
-          if (validInp) validInp.addEventListener("input", () => { if (typeof window.maskBRDate === "function") window.maskBRDate(validInp); });
-
-          prevEl.querySelector("#vu-cp-apply").onclick = async () => {
-            const chosen = Array.from(prevEl.querySelectorAll(".vu-cp-chk"))
-              .filter((c) => c.checked)
-              .map((c) => resolved[Number(c.getAttribute("data-idx"))]);
-
-            const opts = isRet
-              ? {
-                  action: "return",
-                  newValidDate: (prevEl.querySelector("#vu-cp-valid")?.value || "").trim(),
-                  returnTo: (prevEl.querySelector("#vu-cp-ret")?.value || "").trim()
-                }
-              : {
-                  action: "checkout",
-                  holder: (prevEl.querySelector("#vu-cp-holder")?.value || "").trim(),
-                  status: prevEl.querySelector("#vu-cp-status")?.value || "AGUARDANDO CALIBRA\u00c7\u00c3O",
-                  reason: (prevEl.querySelector("#vu-cp-reason")?.value || "").trim()
-                };
-
-            if (isRet && opts.newValidDate && !parseDateInfo(opts.newValidDate).valid) {
-              toast("Data de validade inv\u00e1lida. Use DD/MM/AAAA.", "warn");
-              return;
-            }
-            const ok = await commitBatchVoiceCustody(chosen, opts);
-            if (ok) close();
-          };
-        };
 
         const runAnalyze = async () => {
           const phrase = inp.value.trim();
@@ -1159,11 +1371,7 @@
             try {
               const prompt =
                 `Analise esta frase de movimenta\u00e7\u00e3o de instrumentos de metrologia e retorne APENAS JSON v\u00e1lido:\n` +
-                `{"action":"checkout ou return","codes":["AC409982"],"holder":"pessoa ou Laborat\u00f3rio / Calibra\u00e7\u00e3o","returnTo":"local se citado","reason":"motivo","status":"AGUARDANDO CALIBRA\u00c7\u00c3O ou EM REPARO ou __KEEP__","newValidDate":"DD/MM/AAAA se citada ou vazio"}\n` +
-                `Regras:\n` +
-                `- Se a frase diz que voltou/retornou/foi devolvido da calibra\u00e7\u00e3o, use action="return" e extraia newValidDate em DD/MM/AAAA.\n` +
-                `- Se foi levado/retirado/emprestado para calibra\u00e7\u00e3o ou reparo, use action="checkout".\n` +
-                `- Extraia TODOS os c\u00f3digos mencionados em "codes" (junte d\u00edgitos separados pelo ditado de voz, ex: "AC 409 982" -> "AC409982").\n\n` +
+                `{"action":"checkout ou return","codes":["AC409982"],"holder":"pessoa ou vazio","returnTo":"local se citado","reason":"motivo","status":"AGUARDANDO CALIBRA\u00c7\u00c3O ou EM REPARO ou __KEEP__","newValidDate":"DD/MM/AAAA se citada ou vazio"}\n` +
                 `Frase: "${phrase}"`;
               const raw = await callGeminiApi([{ text: prompt }], { temperature: 0, jsonMode: true });
               parsed = JSON.parse(raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
@@ -1173,9 +1381,10 @@
           } else {
             parsed = localParseCustodyPhrase(phrase);
           }
-          renderCustodyPreview(parsed);
+          renderCustodyActionCard(prevEl, parsed);
         };
 
+        bindMicButton(bodyEl.querySelector("#vu-ai-cmic"), inp, runAnalyze);
         bodyEl.querySelector("#vu-ai-cgo").onclick = runAnalyze;
         bodyEl.querySelectorAll("[data-cex]").forEach((b) => {
           b.onclick = () => { inp.value = b.getAttribute("data-cex"); runAnalyze(); };
@@ -1399,6 +1608,298 @@
     });
   };
 
+  const getLoggedInUserName = () => {
+    try {
+      const st = window.VoithDB && window.VoithDB.state;
+      const candObjs = [st?.currentUser, st?.user, st?.session, st?.auth, st?.profile, window.VOITH_USER];
+      for (let i = 0; i < candObjs.length; i++) {
+        const u = candObjs[i];
+        const nm = u && (u.name || u.nome || u.fullName || u.displayName);
+        if (nm && String(nm).trim().length >= 2) return String(nm).trim();
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!/(user|session|auth|login|profile)/i.test(k)) continue;
+        try {
+          const obj = JSON.parse(localStorage.getItem(k) || "null");
+          const nm = obj && (obj.name || obj.nome || obj.user?.name || obj.user?.nome);
+          if (nm && String(nm).trim().length >= 2) return String(nm).trim();
+        } catch (_) {}
+      }
+      const roleNodes = Array.from(document.querySelectorAll("aside *, nav *")).filter((el) =>
+        el.children.length === 0 && /^(administrador|editor|t[e\u00e9]cnico|metrologista|operador|visualizador)$/i.test(String(el.textContent || "").trim())
+      );
+      if (roleNodes.length && roleNodes[0].previousElementSibling) {
+        const txt = String(roleNodes[0].previousElementSibling.textContent || "").trim();
+        if (txt.length >= 2 && txt.length <= 45) return txt;
+      }
+    } catch (_) {}
+    return localStorage.getItem("voith_quick_cust_name") || "Pablo Carvalho";
+  };
+
+  const fillQuickCalibrationCustodyFields = (originLocal = "") => {
+    const modal = document.getElementById("custodyModal");
+    if (!modal) return;
+    const holderName = getLoggedInUserName();
+    const todayBr = new Date().toLocaleDateString("pt-BR");
+
+    setControlValue(document.getElementById("custHolderInp"), holderName);
+
+    const dateInp =
+      document.getElementById("custDateInp") ||
+      document.getElementById("custodyDateInp") ||
+      document.getElementById("custDate") ||
+      modal.querySelector("input[type='date'], input[id*='date' i], input[placeholder*='DD/MM' i]");
+    if (dateInp) setControlValue(dateInp, todayBr);
+
+    const retInp = document.getElementById("custReturnInp");
+    if (retInp && !String(retInp.value || "").trim() && originLocal) {
+      setControlValue(retInp, originLocal);
+    }
+
+    setControlValue(document.getElementById("custReasonInp"), "Levado para calibra\u00e7\u00e3o");
+    setControlValue(document.getElementById("custStatusSel"), "AGUARDANDO CALIBRA\u00c7\u00c3O");
+    toast(`\u2713 Cautela preenchida (${holderName} \u2022 ${todayBr} \u2022 Calibra\u00e7\u00e3o). Confira e salve!`, "success", 4200);
+  };
+
+  const openQuickCalibrationCustodyFromInspector = async () => {
+    if (!window.VoithDB?.isEditor()) {
+      toast("Entre no Modo Editor para registrar cautela.", "warn");
+      if (typeof window.openLoginModal === "function") window.openLoginModal();
+      return;
+    }
+    const idVal = Number((document.getElementById("inspId") || {}).value || -1);
+    if (idVal === -1 || typeof window.openCustodyForItem !== "function") return;
+    const originLocal = String((document.getElementById("inspLocal") || {}).value || "").trim();
+    window.openCustodyForItem(idVal);
+    await sleep(160);
+    fillQuickCalibrationCustodyFields(originLocal);
+  };
+
+  const renderQuickCalBtnInCustodyModal = () => {
+    const modal = document.getElementById("custodyModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const holderInp = document.getElementById("custHolderInp");
+    if (!holderInp) return;
+    const fieldBlock = holderInp.closest("div") && holderInp.closest("div").parentElement;
+    if (!fieldBlock || document.getElementById("vu-cust-autofill-cal")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "vu-cust-autofill-cal";
+    btn.type = "button";
+    btn.className = "editor-only";
+    btn.style.cssText = "width:100%;margin-bottom:10px;padding:9px 12px;border-radius:10px;border:1px solid #0284c7;background:rgba(2,132,199,.10);color:#0369a1;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;";
+    btn.textContent = "Preencher R\u00e1pido: Meu Nome + Hoje + Levando p/ Calibra\u00e7\u00e3o";
+    btn.onclick = () => {
+      const items = getCustodyTargetItems();
+      const orig = items[0] && items[0].local ? String(items[0].local).trim() : "";
+      fillQuickCalibrationCustodyFields(orig);
+    };
+    fieldBlock.insertBefore(btn, holderInp.closest("div"));
+  };
+
+  /* -------------------- AUTOCOMPLETAR + SETINHA TOUCH (SUBSTITUI DATALIST QUEBRADO NO MOBILE) -------------------- */
+  let acMenuEl = null;
+  let acActiveInp = null;
+  let acShowAllMode = false;
+
+  const closeAcMenu = () => {
+    if (acMenuEl) acMenuEl.style.display = "none";
+    acActiveInp = null;
+    acShowAllMode = false;
+  };
+
+  const getAutocompleteOptions = (inp) => {
+    const set = new Set();
+    const dlId = inp.dataset.vuDatalist || inp.getAttribute("list") || "";
+    if (dlId) {
+      const dl = document.getElementById(dlId);
+      if (dl) {
+        dl.querySelectorAll("option").forEach((o) => {
+          const v = String(o.value || o.textContent || "").trim();
+          if (v) set.add(v);
+        });
+      }
+    }
+    FleetStore.sync();
+    const id = String(inp.id || "");
+    if (id === "inspLocal" || id === "custReturnInp") {
+      FleetStore.list.forEach((it) => { if (it.local && it.local !== "-") set.add(it.local); });
+    } else if (id === "inspSetor") {
+      FleetStore.list.forEach((it) => { if (it.setor) set.add(it.setor); });
+    } else if (id === "inspResp") {
+      FleetStore.list.forEach((it) => { if (it.resp) set.add(it.resp); });
+    } else if (id === "inspDesc") {
+      FleetStore.list.forEach((it) => { if (it.desc) set.add(it.desc); });
+    } else if (id === "custHolderInp") {
+      FleetStore.list.forEach((it) => {
+        if (it.resp) set.add(it.resp);
+        if (it.raw && it.raw.custodyHolder) set.add(String(it.raw.custodyHolder).trim());
+      });
+      const me = getLoggedInUserName();
+      if (me) set.add(me);
+    }
+    return Array.from(set).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  };
+
+  const positionAcMenu = () => {
+    if (!acMenuEl || acMenuEl.style.display === "none" || !acActiveInp || !isVisible(acActiveInp)) {
+      closeAcMenu();
+      return;
+    }
+    const r = acActiveInp.getBoundingClientRect();
+    const vv = window.visualViewport;
+    const vvTop = vv ? vv.offsetTop : 0;
+    const vvHeight = vv ? vv.height : window.innerHeight;
+    const vvWidth = vv ? vv.width : window.innerWidth;
+
+    const spaceBelow = (vvTop + vvHeight) - r.bottom - 8;
+    const spaceAbove = r.top - vvTop - 8;
+    const openAbove = spaceBelow < 165 && spaceAbove > spaceBelow;
+
+    acMenuEl.style.left = Math.max(8, Math.min(r.left, vvWidth - Math.max(220, r.width) - 8)) + "px";
+    acMenuEl.style.width = Math.min(vvWidth - 16, Math.max(220, r.width)) + "px";
+
+    if (openAbove) {
+      const mh = Math.min(240, Math.max(110, spaceAbove));
+      acMenuEl.style.maxHeight = mh + "px";
+      acMenuEl.style.top = "auto";
+      acMenuEl.style.bottom = (window.innerHeight - r.top + 4) + "px";
+    } else {
+      const mh = Math.min(240, Math.max(110, spaceBelow));
+      acMenuEl.style.maxHeight = mh + "px";
+      acMenuEl.style.bottom = "auto";
+      acMenuEl.style.top = (r.bottom + 4) + "px";
+    }
+  };
+
+  const openAcMenu = (inp, showAll = false) => {
+    const allOpts = getAutocompleteOptions(inp);
+    if (!allOpts.length) { closeAcMenu(); return; }
+
+    const curRaw = String(inp.value || "").trim();
+    const curNorm = norm(curRaw);
+    let list = allOpts;
+
+    if (!showAll && curNorm) {
+      const starts = [];
+      const includes = [];
+      const fuzzy = [];
+      allOpts.forEach((opt) => {
+        const no = norm(opt);
+        if (no.startsWith(curNorm)) starts.push(opt);
+        else if (no.includes(curNorm)) includes.push(opt);
+        else if (curNorm.length >= 3 && fuzzyWordMatch(curNorm, no.split(/[^a-z0-9]+/))) fuzzy.push(opt);
+      });
+      list = [...starts, ...includes, ...fuzzy];
+    }
+
+    if (!acMenuEl || !acMenuEl.isConnected) {
+      acMenuEl = document.createElement("div");
+      acMenuEl.id = "vu-ac-menu";
+      document.body.appendChild(acMenuEl);
+    }
+
+    acActiveInp = inp;
+    acShowAllMode = showAll;
+
+    if (!list.length) {
+      acMenuEl.innerHTML = `<div style="padding:11px 13px;font-size:12.5px;color:var(--voith-muted);">Nenhuma op\u00e7\u00e3o encontrada para "${escHtml(curRaw)}"</div>`;
+    } else {
+      acMenuEl.innerHTML = list.slice(0, 80).map((opt) => {
+        const isCur = curNorm && norm(opt) === curNorm;
+        return `<button type="button" class="vu-ac-opt ${isCur ? "is-cur" : ""}" data-ac-val="${escHtml(opt)}"><span>${escHtml(opt)}</span>${isCur ? `<span style="font-size:12px;">\u2713</span>` : ""}</button>`;
+      }).join("");
+
+      acMenuEl.querySelectorAll(".vu-ac-opt").forEach((btn) => {
+        const pick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setControlValue(inp, btn.getAttribute("data-ac-val"));
+          closeAcMenu();
+        };
+        btn.addEventListener("pointerdown", pick);
+        btn.addEventListener("mousedown", pick);
+      });
+    }
+
+    acMenuEl.style.display = "block";
+    positionAcMenu();
+    const curBtn = acMenuEl.querySelector(".is-cur");
+    if (curBtn) curBtn.scrollIntoView({ block: "nearest" });
+  };
+
+  const enhanceDatalistInputs = () => {
+    if (acActiveInp && !isVisible(acActiveInp)) closeAcMenu();
+
+    const targets = new Set();
+    document.querySelectorAll("#inspectorOverlay input[list], #custodyModal input[list], #externalModal input[list]").forEach((el) => targets.add(el));
+    ["inspLocal", "inspSetor", "inspResp", "inspDesc", "custReturnInp", "custHolderInp"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.tagName === "INPUT") targets.add(el);
+    });
+
+    targets.forEach((inp) => {
+      if (!isVisible(inp)) return;
+      if (inp.hasAttribute("list")) {
+        inp.dataset.vuDatalist = inp.getAttribute("list");
+        inp.removeAttribute("list");
+      }
+      if (inp.dataset.vuAcReady === "1") return;
+      inp.dataset.vuAcReady = "1";
+      inp.setAttribute("autocomplete", "off");
+
+      const parent = inp.parentNode;
+      if (!parent) return;
+      const wrap = document.createElement("div");
+      wrap.className = "vu-ac-wrap";
+      parent.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+
+      const arrow = document.createElement("button");
+      arrow.type = "button";
+      arrow.className = "vu-ac-arrow";
+      arrow.tabIndex = -1;
+      arrow.setAttribute("aria-label", "Mostrar op\u00e7\u00f5es");
+      arrow.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>`;
+      wrap.appendChild(arrow);
+
+      const toggleList = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (acActiveInp === inp && acMenuEl && acMenuEl.style.display !== "none" && acShowAllMode) {
+          closeAcMenu();
+        } else {
+          openAcMenu(inp, true);
+        }
+      };
+      arrow.addEventListener("pointerdown", toggleList);
+
+      inp.addEventListener("input", () => openAcMenu(inp, false));
+      inp.addEventListener("focus", () => {
+        const opts = getAutocompleteOptions(inp);
+        const valNorm = norm(inp.value);
+        const exactMatch = !valNorm || opts.some((o) => norm(o) === valNorm);
+        openAcMenu(inp, exactMatch);
+      });
+    });
+
+    if (!window.__vuAcGlobalHooks) {
+      window.__vuAcGlobalHooks = true;
+      document.addEventListener("pointerdown", (ev) => {
+        if (!acMenuEl || acMenuEl.style.display === "none") return;
+        if (acMenuEl.contains(ev.target)) return;
+        if (acActiveInp && acActiveInp.closest(".vu-ac-wrap")?.contains(ev.target)) return;
+        closeAcMenu();
+      }, true);
+      window.addEventListener("resize", positionAcMenu);
+      document.addEventListener("scroll", positionAcMenu, true);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", positionAcMenu);
+        window.visualViewport.addEventListener("scroll", positionAcMenu);
+      }
+    }
+  };
   const renderInspectorExtras = () => {
     const ov = document.getElementById("inspectorOverlay");
     if (!ov || ov.classList.contains("hidden")) return;
@@ -1425,6 +1926,19 @@
         custBtn.insertAdjacentElement("afterend", subBtn);
       }
       subBtn.style.display = isNew ? "none" : "inline-flex";
+
+      let quickCalBtn = document.getElementById("vu-quick-cal-cust-btn");
+      if (!quickCalBtn) {
+        quickCalBtn = document.createElement("button");
+        quickCalBtn.id = "vu-quick-cal-cust-btn";
+        quickCalBtn.type = "button";
+        quickCalBtn.className = "editor-only";
+        quickCalBtn.style.cssText = "padding:5px 10px;border-radius:8px;border:1px solid #0284c7;background:rgba(2,132,199,.12);color:#0369a1;font-weight:800;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;touch-action:manipulation;";
+        quickCalBtn.textContent = "Levar p/ Calib.";
+        quickCalBtn.onclick = openQuickCalibrationCustodyFromInspector;
+        custBtn.insertAdjacentElement("afterend", quickCalBtn);
+      }
+      quickCalBtn.style.display = isNew ? "none" : "inline-flex";
     }
 
     // Atalho "Ler Imagem / Excel" dentro do "+ Novo Item"
@@ -2153,7 +2667,7 @@
       btn.id = "vu-ai-top-btn"; btn.type = "button"; btn.title = "Assistente Voith IA (Alt+A)";
       btn.style.cssText = "padding:6px 12px;border-radius:9px;border:1px solid #38bdf8;background:linear-gradient(90deg,#001d4a,#0052a3);color:#ffffff;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,72,153,.28);";
       btn.innerHTML = `${ICONS.spark}<span>Voith IA</span>`;
-      btn.onclick = () => openAiCopilotModal("ask");
+      btn.onclick = () => openAiCopilotModal("general");
       newItemBtn.insertAdjacentElement("beforebegin", btn);
     }
 
@@ -2437,6 +2951,36 @@
       html.dark #vu-ret-val-box { background: rgba(6, 78, 59, 0.28) !important; border-color: rgba(52, 211, 153, 0.4) !important; }
       html.dark #vu-ret-val-box label { color: #6ee7b7 !important; }
       html.dark #vu-ret-new-valid { background: #091527 !important; color: #f8fafc !important; border-color: #10b981 !important; }
+      .vu-ac-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+      .vu-ac-wrap > input { width: 100% !important; padding-right: 38px !important; }
+      .vu-ac-arrow {
+        position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+        width: 32px; height: 32px; border: none; border-radius: 8px;
+        background: transparent; color: #334155; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+        z-index: 2; touch-action: manipulation; padding: 0;
+      }
+      .vu-ac-arrow:active { background: rgba(2, 132, 199, .14); }
+      html.dark .vu-ac-arrow { color: #cbd5e1; }
+      #vu-ac-menu {
+        position: fixed; display: none; z-index: 2147483320;
+        background: #ffffff; color: #0f172a; border: 1px solid #0284c7;
+        border-radius: 12px; box-shadow: 0 18px 44px rgba(15, 23, 42, .32);
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      html.dark #vu-ac-menu { background: #0f172a; color: #f1f5f9; border-color: #38bdf8; }
+      .vu-ac-opt {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        width: 100%; padding: 11px 13px; border: none; border-bottom: 1px solid #f1f5f9;
+        background: transparent; color: inherit; text-align: left; font-size: 13.5px;
+        font-weight: 600; cursor: pointer; touch-action: manipulation;
+      }
+      .vu-ac-opt:last-child { border-bottom: none; }
+      .vu-ac-opt:hover, .vu-ac-opt:active { background: rgba(2, 132, 199, .12); }
+      .vu-ac-opt.is-cur { background: rgba(0, 72, 153, .10); color: #004899; font-weight: 800; }
+      html.dark .vu-ac-opt { border-bottom-color: #1e293b; }
+      html.dark .vu-ac-opt.is-cur { background: rgba(56, 189, 248, .16); color: #7dd3fc; }
       #vu-cc-analytics { max-width: 1400px; margin: 0 auto 24px; padding: 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
       @media (min-width: 640px) { #vu-cc-analytics { padding: 0 24px; } }
       @media (min-width: 1024px) { #vu-cc-analytics { padding: 0 28px; } }
@@ -2488,6 +3032,8 @@
     renderScreenExtras();
     renderInspectorExtras();
     renderCustodyReturnValidityUI();
+    renderQuickCalBtnInCustodyModal();
+    enhanceDatalistInputs();
     renderSystemHealthCard(false);
     cleanupDuplicateSidebar();
     applyAdminSidebarLayout();
@@ -3059,7 +3605,7 @@
         toast("Menu movido para o topo. Recarregue ou clique em Voith IA para alternar.", "info");
       };
     }
-    sb.querySelector("#vu-sb-ai").onclick = () => openAiCopilotModal("ask");
+    sb.querySelector("#vu-sb-ai").onclick = () => openAiCopilotModal("general");
     const imgB = sb.querySelector("#vu-sb-img"); if (imgB) imgB.onclick = () => openImporterModal("inventory");
     sb.querySelector("#vu-sb-san").onclick = openSanitationModal;
     const trB = sb.querySelector("#vu-sb-trash"); if (trB) trB.onclick = openTrashModal;
@@ -3334,7 +3880,7 @@
       const act = document.activeElement;
       if (act && ["INPUT", "TEXTAREA", "SELECT"].includes(act.tagName)) return;
       const k = String(ev.key || "").toLowerCase();
-      if (k === "a") { ev.preventDefault(); openAiCopilotModal("ask"); }
+      if (k === "a") { ev.preventDefault(); openAiCopilotModal("general"); }
       else if (k === "n" && typeof window.openInspectorModal === "function") { ev.preventDefault(); window.openInspectorModal(-1); }
       else if (k === "i") { ev.preventDefault(); openImporterModal("inventory"); }
       else if (k === "s") { ev.preventDefault(); openSanitationModal(); }
