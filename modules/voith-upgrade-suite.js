@@ -500,17 +500,21 @@
   const callGeminiApi = async (parts, opts = {}) => {
     const key = String(localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
     if (!key) throw new Error("NO_KEY");
-    const isVertex = /^AQ\./i.test(key);
-    const models = isVertex
-      ? ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
-      : ["gemini-2.5-flash", "gemini-2.0-flash"];
+    const isAQ = /^AQ\./i.test(key);
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    const endpoints = [];
+    models.forEach((m) => {
+      endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`);
+    });
+    if (isAQ) {
+      models.forEach((m) => {
+        endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`);
+      });
+    }
 
     let lastErr = "Erro ao chamar API Gemini.";
-    for (let i = 0; i < models.length; i++) {
-      const m = models[i];
-      const url = isVertex
-        ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`
-        : `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`;
+    for (let i = 0; i < endpoints.length; i++) {
+      const url = endpoints[i];
       let res;
       try {
         res = await nativeFetch(url, {
@@ -525,26 +529,25 @@
           })
         });
       } catch (netErr) {
-        if (isVertex) throw new Error("Chave AQ. bloqueada por CORS. Use uma chave AIza... gratuita de aistudio.google.com/apikey.");
-        throw netErr;
+        lastErr = netErr && netErr.message ? netErr.message : "Erro de rede ou CORS.";
+        continue;
       }
 
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
         try { const j = await res.json(); if (j?.error?.message) detail = j.error.message; } catch (_) {}
         lastErr = detail;
-        if ((res.status === 404 || res.status === 400) && i < models.length - 1) continue;
+        if (i < endpoints.length - 1) continue;
         throw new Error(detail);
       }
 
       const json = await res.json();
       const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "";
       if (text.trim()) return text.trim();
-      throw new Error("A IA retornou resposta vazia.");
+      lastErr = "A IA retornou resposta vazia.";
     }
     throw new Error(lastErr);
   };
-
   const buildCompactFleetContext = () => {
     FleetStore.sync();
     const db = window.VoithDB && window.VoithDB.state;
