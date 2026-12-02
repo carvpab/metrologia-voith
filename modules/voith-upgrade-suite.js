@@ -757,7 +757,7 @@
       `</div>`;
 
     document.body.appendChild(ov);
-    const close = () => { if (activeRec) { try { activeRec.stop(); } catch (_) {} } ov.remove(); };
+    pushVuModalHistory("vu-ai-modal", ov); const close = (opts = {}) => { if (!ov.isConnected) return; if (activeRec) { try { activeRec.stop(); } catch (_) {} activeRec = null; } ov.remove(); popVuModalHistory("vu-ai-modal", opts); }; ov._vuClose = close;
     ov.querySelector("#vu-ai-x").onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };
 
@@ -1060,9 +1060,9 @@
               `<button type="button" id="vu-v-lost" class="vu-btn-sm" style="padding:10px 16px;border-radius:11px;color:#be123c;border-color:#fda4af;">Importar Perdidos</button>` +
             `</div>` +
           `</div>`;
-        bodyEl.querySelector("#vu-v-new").onclick = () => { close(); openImporterModal("inventory"); };
-        bodyEl.querySelector("#vu-v-diff").onclick = () => { close(); openImporterModal("diff"); };
-        bodyEl.querySelector("#vu-v-lost").onclick = () => { close(); openImporterModal("lost"); };
+        bodyEl.querySelector("#vu-v-new").onclick = () => { close({ keepHash: true }); openImporterModal("inventory"); };
+        bodyEl.querySelector("#vu-v-diff").onclick = () => { close({ keepHash: true }); openImporterModal("diff"); };
+        bodyEl.querySelector("#vu-v-lost").onclick = () => { close({ keepHash: true }); openImporterModal("lost"); };
       }
     };
 
@@ -1576,7 +1576,7 @@
       `</div>`;
 
     document.body.appendChild(ov);
-    const close = () => { ac.abort(); ov.remove(); };
+    pushVuModalHistory("vu-imp-modal", ov); const close = (opts = {}) => { if (!ov.isConnected) return; ac.abort(); ov.remove(); popVuModalHistory("vu-imp-modal", opts); }; ov._vuClose = close;
     ov.querySelector("#vu-imp-x").onclick = close;
     ov.querySelector("#vu-imp-c").onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };
@@ -1842,7 +1842,7 @@
       `</div>`;
 
     document.body.appendChild(ov);
-    const close = () => ov.remove();
+    pushVuModalHistory("vu-app-dl-modal", ov); const close = (opts = {}) => { if (!ov.isConnected) return; ov.remove(); popVuModalHistory("vu-app-dl-modal", opts); }; ov._vuClose = close;
     ov.querySelector("#vu-dl-x").onclick = close;
     ov.querySelector("#vu-dl-close").onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };
@@ -2262,7 +2262,8 @@
       #vu-cc-analytics .vu-cc-bar-num { font-size: 12px; font-weight: 800; color: #004899; }
       html.dark #vu-cc-analytics .vu-cc-bar-num { color: #7dd3fc; }
       @media (min-width: 768px) {
-        .vu-adm-side-card { max-width: min(1060px, 96vw) !important; width: min(1060px, 96vw) !important; }
+        #adminUsersModal { z-index: 2147482850 !important; }
+        .vu-adm-side-card { max-width: min(1040px, 95vw) !important; width: min(1040px, 95vw) !important; margin: auto !important; }
         .vu-adm-side-layout { display: flex !important; flex-direction: row !important; flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; }
         .vu-adm-side-nav {
           display: flex !important; flex-direction: column !important; align-items: stretch !important;
@@ -2306,6 +2307,7 @@
     renderInspectorExtras();
     renderCustodyReturnValidityUI();
     renderSystemHealthCard(false);
+    cleanupDuplicateSidebar();
     applyAdminSidebarLayout();
     renderLeftSidebar();
   };
@@ -2606,7 +2608,7 @@
       `</div>`;
 
     document.body.appendChild(ov);
-    const close = () => ov.remove();
+    pushVuModalHistory("vu-app-dl-modal", ov); const close = (opts = {}) => { if (!ov.isConnected) return; ov.remove(); popVuModalHistory("vu-app-dl-modal", opts); }; ov._vuClose = close;
     ov.querySelector("#vu-rbac-x").onclick = close;
     ov.querySelector("#vu-rbac-cancel").onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };
@@ -2835,10 +2837,37 @@
     const trB = sb.querySelector("#vu-sb-trash"); if (trB) trB.onclick = openTrashModal;
     const rbB = sb.querySelector("#vu-sb-rbac"); if (rbB) rbB.onclick = openRbacAdminModal;
   };
-  /* ==================== 12C. LAYOUT LATERAL ADMIN + GESTO VOLTAR CELULAR ==================== */
+  /* ==================== 12C. LIMPEZA MENU DUPLICADO + ADMIN LATERAL + VOLTAR CELULAR ==================== */
+  const cleanupDuplicateSidebar = () => {
+    try {
+      const candidates = Array.from(document.querySelectorAll("aside, nav, div")).filter((el) => {
+        if (!el || !el.isConnected || el.id?.startsWith("vu-")) return false;
+        const t = el.textContent || "";
+        return t.includes("Menu Topo") && t.includes("Hierarquia (RBAC)") && t.includes("Metrologia OS");
+      });
+      if (!candidates.length) return;
+      // Pega o container mais interno do menu duplicado
+      const dupBar = candidates.sort((a, b) => a.textContent.length - b.textContent.length)[0];
+      if (!dupBar) return;
+
+      if (!window.__vuMenuTopoAutoClicked) {
+        const topoBtn = Array.from(dupBar.querySelectorAll("button, a")).find((b) => /menu\s*topo/i.test(b.textContent || ""));
+        if (topoBtn) {
+          window.__vuMenuTopoAutoClicked = true;
+          topoBtn.click();
+          return;
+        }
+      }
+      dupBar.style.display = "none";
+      if (document.body.style.paddingLeft) document.body.style.paddingLeft = "";
+      if (document.body.style.marginLeft) document.body.style.marginLeft = "";
+    } catch (_) {}
+  };
+
   const applyAdminSidebarLayout = () => {
     const modal = document.getElementById("adminUsersModal");
     if (!modal || modal.classList.contains("hidden")) return;
+    modal.style.zIndex = "2147482850";
     const otaPane = document.getElementById("admPaneOta");
     if (!otaPane) return;
 
@@ -2887,71 +2916,90 @@
     card.dataset.vuAdmSideReady = "1";
   };
 
-  let vuPushedHist = 0;
-  let vuIgnoreNextPop = 0;
-  let vuClosingByPop = false;
+  const vuModalStack = [];
+  let vuIgnorePopUntil = 0;
+  let vuLastBackTs = 0;
 
   const getOpenVuModals = () =>
     Array.from(document.querySelectorAll("[id^='vu-'][id$='-modal']")).filter((el) => el.isConnected);
 
-  const closeTopVuModal = () => {
-    const list = getOpenVuModals();
-    const top = list[list.length - 1];
-    if (!top) return false;
-    const closeBtn = top.querySelector("#vu-ai-x, #vu-imp-x, #vu-dl-x, #vu-tr-x, #vu-san-x, #vu-be-x, #vu-sub-x");
-    if (closeBtn) closeBtn.click();
-    else top.remove();
-    return true;
+  const attachEdgeSwipeClose = (ov) => {
+    if (!ov || ov.dataset.vuSwipeReady === "1") return;
+    ov.dataset.vuSwipeReady = "1";
+    let sx = 0, sy = 0, fromEdge = false;
+    ov.addEventListener("touchstart", (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      fromEdge = sx <= 38 || sx >= window.innerWidth - 38;
+    }, { passive: true });
+    ov.addEventListener("touchend", (e) => {
+      if (!fromEdge || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = Math.abs(e.changedTouches[0].clientY - sy);
+      if (Math.abs(dx) >= 65 && dy < 75) {
+        if (typeof ov._vuClose === "function") ov._vuClose();
+        else {
+          const id = ov.id;
+          ov.remove();
+          popVuModalHistory(id);
+        }
+      }
+      fromEdge = false;
+    }, { passive: true });
   };
 
-  const syncVuModalHistory = () => {
-    const count = getOpenVuModals().length;
-    if (count > vuPushedHist) {
-      const diff = count - vuPushedHist;
-      for (let i = 0; i < diff; i++) {
-        try { window.history.pushState({ vuModal: true, idx: vuPushedHist + 1 }, "", window.location.href); } catch (_) {}
-        vuPushedHist++;
-      }
-    } else if (count < vuPushedHist) {
-      if (vuClosingByPop) {
-        vuPushedHist = count;
-        vuClosingByPop = false;
+  const pushVuModalHistory = (modalId, ov) => {
+    if (ov) attachEdgeSwipeClose(ov);
+    if (!vuModalStack.includes(modalId)) vuModalStack.push(modalId);
+    try {
+      const base = window.location.href.split("#")[0];
+      const tag = "#vu-m-" + String(modalId || "modal").replace(/[^a-z0-9]/gi, "");
+      if (window.location.hash.startsWith("#vu-m-") && vuModalStack.length === 1) {
+        window.history.replaceState({ vuModal: modalId }, "", base + tag);
       } else {
-        const diff = vuPushedHist - count;
-        vuPushedHist = count;
-        vuIgnoreNextPop += diff;
-        try { window.history.go(-diff); } catch (_) { vuIgnoreNextPop = Math.max(0, vuIgnoreNextPop - diff); }
-        setTimeout(() => { vuIgnoreNextPop = 0; }, 350);
+        window.history.pushState({ vuModal: modalId }, "", base + tag);
       }
+    } catch (_) {}
+  };
+
+  const popVuModalHistory = (modalId, opts = {}) => {
+    const idx = vuModalStack.lastIndexOf(modalId);
+    if (idx !== -1) vuModalStack.splice(idx, 1);
+    if (!opts.fromBack && !opts.keepHash && window.location.hash.startsWith("#vu-m-")) {
+      vuIgnorePopUntil = Date.now() + 450;
+      try { window.history.back(); } catch (_) {}
     }
+  };
+
+  const closeTopVuModalFromBack = (ev) => {
+    const now = Date.now();
+    if (now < vuIgnorePopUntil || now - vuLastBackTs < 120) return;
+    const list = getOpenVuModals();
+    const top = list[list.length - 1];
+    if (!top) return;
+    vuLastBackTs = now;
+    if (typeof top._vuClose === "function") {
+      top._vuClose({ fromBack: true });
+    } else {
+      const id = top.id;
+      top.remove();
+      popVuModalHistory(id, { fromBack: true });
+    }
+    if (ev && typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
   };
 
   const initMobileBackGesture = () => {
     if (window.__vuMobileBackReady) return;
     window.__vuMobileBackReady = true;
 
-    const modalObs = new MutationObserver(() => syncVuModalHistory());
-    modalObs.observe(document.body, { childList: true });
-
-    window.addEventListener("popstate", (ev) => {
-      if (vuIgnoreNextPop > 0) {
-        vuIgnoreNextPop--;
-        return;
-      }
-      if (getOpenVuModals().length > 0) {
-        vuClosingByPop = true;
-        if (vuPushedHist > 0) vuPushedHist--;
-        closeTopVuModal();
-        if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
-        setTimeout(() => { vuClosingByPop = false; }, 150);
-      }
-    }, true);
+    window.addEventListener("popstate", closeTopVuModalFromBack, true);
+    window.addEventListener("hashchange", closeTopVuModalFromBack, true);
 
     document.addEventListener("backbutton", (ev) => {
       if (getOpenVuModals().length > 0) {
         ev.preventDefault();
-        if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
-        closeTopVuModal();
+        closeTopVuModalFromBack(ev);
       }
     }, true);
 
@@ -2959,12 +3007,11 @@
       const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
       if (capApp && typeof capApp.addListener === "function") {
         capApp.addListener("backButton", () => {
-          if (getOpenVuModals().length > 0) closeTopVuModal();
+          if (getOpenVuModals().length > 0) closeTopVuModalFromBack();
         });
       }
     } catch (_) {}
   };
-
   const boot = () => {
     injectStyles();
     hookSoftDelete();
