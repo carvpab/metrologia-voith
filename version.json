@@ -1,10 +1,15 @@
 {
-  "version": "16.0.0",
-  "releaseName": "Release 4 — Cursor Pagination, OTA Changelog/Rollback & ERP/Webhook Connectors",
-  "minSupported": "13.0.0",
+  "webVersion": "6.2.0",
+  "nativeVersion": "1.0.0",
+  "minNativeVersion": "1.0.0",
+  "forceNativeUpdate": false,
+  "releasedAt": "2026-12-02",
   "changelog": [
-    "Paginação por cursor (query_instruments_page) no PostgreSQL para consultas escaláveis",
-    "Verificação OTA com exibição de changelog e canal de rollback seguro (app_releases)",
-    "Conectores de eventos de domínio e webhooks prontos para integração ERP/SAP/CMMS"
-  ]
+    "Sistema de atualização automática OTA (Web + App)",
+    "Página dedicada de atualização com detecção Android/Windows",
+    "Assistente Voith IA Executivo e melhoria na aba Perdidos"
+  ],
+  "apkUrl": "",
+  "exeUrl": "",
+  "updatePageUrl": "https://carvpab.github.io/metrologia-voith/atualizar.html"
 }

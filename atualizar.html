@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>Atualização — Voith Turbo Metrologia</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: linear-gradient(140deg, #00152e 0%, #002b5c 52%, #004899 100%);
+      color: #f8fafc; display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .card {
+      width: min(560px, 100%); background: #ffffff; color: #0f172a; border-radius: 20px;
+      overflow: hidden; box-shadow: 0 30px 80px rgba(0, 10, 30, 0.55);
+    }
+    .hdr {
+      background: linear-gradient(110deg, #001833 0%, #003575 60%, #0068b8 100%);
+      color: #fff; padding: 20px 24px; border-bottom: 3px solid #009fe3;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .logo {
+      background: #fff; color: #002466; font-weight: 900; font-size: 12px;
+      letter-spacing: .1em; padding: 7px 11px; border-radius: 10px;
+    }
+    .body { padding: 22px 24px; display: grid; gap: 16px; }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: #e0f2fe; color: #0369a1;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .box {
+      padding: 14px 16px; border-radius: 13px; border: 1px solid #dce4f0; background: #f8fafc;
+      font-size: 13px; line-height: 1.55;
+    }
+    .box ul { margin: 8px 0 0; padding-left: 18px; }
+    .box li { margin: 4px 0; }
+    .countdown {
+      padding: 11px 14px; border-radius: 11px; background: #eff6ff; border: 1px solid #93c5fd;
+      color: #1e3a8a; font-size: 12.5px; font-weight: 700; display: none;
+      justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px 16px; border-radius: 12px; border: none;
+      font-size: 14px; font-weight: 800; cursor: pointer; text-decoration: none;
+      transition: transform .12s, opacity .12s;
+    }
+    .btn:active { transform: scale(.99); }
+    .btn-primary { background: linear-gradient(90deg, #002466, #004899); color: #fff; }
+    .btn-android { background: linear-gradient(90deg, #047857, #059669); color: #fff; }
+    .btn-sec {
+      background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-size: 12.5px; padding: 10px 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .muted { font-size: 12px; color: #64748b; line-height: 1.45; }
+    .ftr {
+      padding: 13px 24px; background: #f4f7fb; border-top: 1px solid #dce4f0;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <div class="logo">VOITH</div>
+      <div>
+        <div style="font-size:17px;font-weight:800;">Central de Atualização</div>
+        <div style="font-size:12px;color:#cbd5e1;">Voith Turbo — Precision Metrology OS</div>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="badge-row">
+        <span id="platBadge" class="badge">Detectando dispositivo...</span>
+        <span id="verBadge" class="badge ok">Verificando versão...</span>
+      </div>
+
+      <div id="cdBar" class="countdown">
+        <span id="cdText">Iniciando download automático...</span>
+        <button type="button" id="cdCancel" style="border:none;background:transparent;color:#1d4ed8;font-weight:800;cursor:pointer;">Cancelar</button>
+      </div>
+
+      <div id="primaryArea"></div>
+
+      <div class="box">
+        <strong>O que há de novo nesta versão:</strong>
+        <ul id="chgList"><li>Carregando notas da atualização...</li></ul>
+      </div>
+
+      <div id="altArea" class="grid-2"></div>
+
+      <div class="muted" id="installHint">
+        Seus instrumentos, cautelas e histórico ficam salvos no Supabase e não são apagados ao atualizar.
+      </div>
+    </div>
+
+    <div class="ftr">
+      <button type="button" id="doneBtn" class="btn btn-sec" style="width:auto;">Já atualizei &rarr; Abrir Sistema</button>
+      <button type="button" id="clearWebBtn" class="btn btn-sec" style="width:auto;">Limpar Cache Web</button>
+    </div>
+  </div>
+
+  <script>
+    (async () => {
+      const REPO = "carvpab/metrologia-voith";
+      const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
+      const params = new URLSearchParams(location.search);
+      const autoStart = params.get("auto") === "1";
+      const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
+      const isWindows = /Windows/i.test(ua);
+
+      const platBadge = document.getElementById("platBadge");
+      const verBadge = document.getElementById("verBadge");
+      const chgList = document.getElementById("chgList");
+      const primaryArea = document.getElementById("primaryArea");
+      const altArea = document.getElementById("altArea");
+      const installHint = document.getElementById("installHint");
+      const cdBar = document.getElementById("cdBar");
+      const cdText = document.getElementById("cdText");
+      const cdCancel = document.getElementById("cdCancel");
+
+      platBadge.textContent = isAndroid ? "Dispositivo: Android (.APK)" : (isWindows ? "Dispositivo: Windows (.EXE)" : "Navegador Web");
+
+      let manifest = { webVersion: "6.2.0", nativeVersion: "1.0.0", changelog: [], apkUrl: "", exeUrl: "" };
+      try {
+        const r = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
+        if (r.ok) manifest = Object.assign(manifest, await r.json());
+      } catch (_) {}
+
+      let apkUrl = (manifest.apkUrl || "").trim();
+      let exeUrl = (manifest.exeUrl || "").trim();
+      let apkName = "Voith-Metrologia.apk";
+      let exeName = "Voith-Metrologia.exe";
+
+      if (!apkUrl || !exeUrl) {
+        try {
+          const r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=5`);
+          if (r.ok) {
+            const rels = await r.json();
+            for (const rel of (Array.isArray(rels) ? rels : [])) {
+              for (const a of (rel.assets || [])) {
+                if (!apkUrl && /\.apk$/i.test(a.name || "")) { apkUrl = a.browser_download_url; apkName = a.name; }
+                if (!exeUrl && /\.(exe|msi)$/i.test(a.name || "")) { exeUrl = a.browser_download_url; exeName = a.name; }
+              }
+              if (apkUrl && exeUrl) break;
+            }
+          }
+        } catch (_) {}
+      }
+
+      verBadge.textContent = `App v${manifest.nativeVersion} • Web v${manifest.webVersion}`;
+      const notes = Array.isArray(manifest.changelog) && manifest.changelog.length
+        ? manifest.changelog
+        : ["Melhorias de desempenho, estabilidade e sincronização com a nuvem."];
+      chgList.innerHTML = notes.map((n) => `<li>${String(n).replace(/</g, "&lt;")}</li>`).join("");
+
+      const markInstalled = () => {
+        try {
+          localStorage.setItem("voith_installed_native_ver", manifest.nativeVersion || "1.0.0");
+          localStorage.setItem("voith_web_version_v6", manifest.webVersion || "6.2.0");
+        } catch (_) {}
+      };
+
+      const triggerDownload = (url, filename) => {
+        if (!url) return;
+        markInstalled();
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename || "";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+
+      const mainUrl = isAndroid ? apkUrl : (isWindows ? exeUrl : (apkUrl || exeUrl));
+      const mainName = isAndroid ? apkName : (isWindows ? exeName : (apkUrl ? apkName : exeName));
+      const mainLabel = isAndroid ? `Baixar Atualização Android (${apkName})` : (isWindows ? `Baixar Atualização Windows (${exeName})` : "Baixar Instalador Mais Recente");
+
+      if (mainUrl) {
+        const cls = isAndroid ? "btn btn-android" : "btn btn-primary";
+        primaryArea.innerHTML = `<a id="mainDlBtn" href="${mainUrl}" download="${mainName}" class="${cls}">${mainLabel}</a>`;
+        document.getElementById("mainDlBtn").addEventListener("click", markInstalled);
+        installHint.textContent = isAndroid
+          ? "Após concluir o download, toque no arquivo .APK na barra de notificações e confirme em Atualizar. Seus dados na nuvem permanecem intactos."
+          : "Após concluir o download, execute o instalador .EXE para concluir a atualização. Seus dados na nuvem permanecem intactos.";
+      } else {
+        primaryArea.innerHTML = `<a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Abrir Página de Releases no GitHub</a>`;
+        installHint.textContent = "Nenhum instalador (.APK/.EXE) publicado ainda nas Releases ou no version.json.";
+      }
+
+      const alts = [];
+      if (apkUrl && !isAndroid) alts.push(`<a href="${apkUrl}" download="${apkName}" class="btn btn-sec">Baixar Android (.APK)</a>`);
+      if (exeUrl && !isWindows) alts.push(`<a href="${exeUrl}" download="${exeName}" class="btn btn-sec">Baixar Windows (.EXE)</a>`);
+      altArea.innerHTML = alts.join("");
+
+      if (autoStart && mainUrl) {
+        let secs = 3;
+        cdBar.style.display = "flex";
+        cdText.textContent = `Download automático em ${secs}s...`;
+        const timer = setInterval(() => {
+          secs--;
+          if (secs <= 0) {
+            clearInterval(timer);
+            cdText.textContent = "Download iniciado! Toque no arquivo baixado para instalar.";
+            cdCancel.style.display = "none";
+            triggerDownload(mainUrl, mainName);
+          } else {
+            cdText.textContent = `Download automático em ${secs}s...`;
+          }
+        }, 1000);
+        cdCancel.onclick = () => { clearInterval(timer); cdBar.style.display = "none"; };
+      }
+
+      const goBackToApp = async () => {
+        markInstalled();
+        try {
+          if ("caches" in window) {
+            const ks = await caches.keys();
+            await Promise.all(ks.map((k) => caches.delete(k)));
+          }
+          if ("serviceWorker" in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update()));
+          }
+        } catch (_) {}
+        location.replace("./index.html?v=" + encodeURIComponent(manifest.webVersion || Date.now()));
+      };
+
+      document.getElementById("doneBtn").onclick = goBackToApp;
+      document.getElementById("clearWebBtn").onclick = goBackToApp;
+    })();
+  </script>
+</body>
+</html>
