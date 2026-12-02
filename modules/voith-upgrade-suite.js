@@ -1378,7 +1378,7 @@
       otaPane.prepend(card);
     }
     card.innerHTML =
-      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong style="font-size:13px;color:#0284c7;">Sa\u00fade do Sistema (Tempo Real)</strong><div style="display:flex;gap:6px;"><button type="button" id="vu-hc-ref" class="vu-btn-sm">Atualizar</button><button type="button" id="vu-hc-clear" class="vu-btn-sm" style="color:#dc2626;border-color:#fca5a5;">Limpar Cache Local</button></div></div>` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong style="font-size:13px;color:#0284c7;">Sa\u00fade do Sistema (Tempo Real)</strong><div style="display:flex;gap:6px;"><button type="button" id="vu-hc-ref" class="vu-btn-sm">Atualizar</button><button type="button" id="vu-hc-ota" class="vu-btn-sm">Checar Vers\u00e3o</button><button type="button" id="vu-hc-clear" class="vu-btn-sm" style="color:#dc2626;border-color:#fca5a5;">Limpar Cache Local</button></div></div>` +
       `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-size:11.5px;">` +
         `<div class="vu-modal-card" style="padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);"><div style="font-size:10px;color:var(--voith-muted);font-weight:700;">CACHE INDEXEDDB</div><strong class="vu-num" style="font-size:14px;">${stats.swrKb} KB</strong> <span style="opacity:.7;">(${stats.swrCount} reg.)</span></div>` +
         `<div class="vu-modal-card" style="padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);"><div style="font-size:10px;color:var(--voith-muted);font-weight:700;">FILA OFFLINE</div><strong class="vu-num" style="font-size:14px;color:${outboxCnt ? "#d97706" : "#16a34a"};">${outboxCnt} pend.</strong></div>` +
@@ -1386,6 +1386,7 @@
         `<div class="vu-modal-card" style="padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);"><div style="font-size:10px;color:var(--voith-muted);font-weight:700;">FROTA EM RAM</div><strong class="vu-num" style="font-size:14px;">${db?.instruments?.length || 0} ativos</strong></div>` +
       `</div>`;
     card.querySelector("#vu-hc-ref").onclick = () => renderSystemHealthCard(true);
+    const otaChkBtn = card.querySelector("#vu-hc-ota"); if (otaChkBtn) otaChkBtn.onclick = () => checkAppUpdates(true);
     card.querySelector("#vu-hc-clear").onclick = clearLocalCacheSafely;
   };
 
@@ -1656,7 +1657,7 @@
               const faixaDisp = parseRange(r.min, r.max, "").display;
               const respClean = String(r.resp || "").trim();
               if (respClean || faixaDisp) meta[r.code] = { resp: respClean, faixa: faixaDisp, min: r.min || "", max: r.max || "" };
-              const obsParts = [];
+              const obsParts = []; if (r.obs && !/^Resp\.?:/i.test(String(r.obs).trim())) obsParts.push(String(r.obs).trim());
               if (respClean) obsParts.push(`Resp.: ${respClean}`);
               if (faixaDisp) obsParts.push(`Faixa: ${faixaDisp}`);
               const obsTxt = obsParts.length ? obsParts.join(" | ") : "Importado";
@@ -1847,6 +1848,16 @@
     let apk = DIRECT_APK_URL ? { name: "Voith-Metrologia.apk", url: DIRECT_APK_URL, tag: "Download direto", size: 0, date: "" } : null;
     let exe = DIRECT_EXE_URL ? { name: "Voith-Metrologia.exe", url: DIRECT_EXE_URL, tag: "Download direto", size: 0, date: "" } : null;
 
+    // 0. Le links diretos configurados no version.json (central de atualizacoes)
+    if (!apk || !exe) {
+      try {
+        const mf = await fetchUpdateManifest();
+        if (mf) {
+          if (!apk && mf.apkUrl) apk = { name: decodeURIComponent(mf.apkUrl.split("/").pop().split("?")[0] || "Voith-Metrologia.apk"), url: mf.apkUrl, tag: mf.nativeVersion ? "v" + mf.nativeVersion : "Oficial", size: 0, date: mf.releasedAt || "" };
+          if (!exe && mf.exeUrl) exe = { name: decodeURIComponent(mf.exeUrl.split("/").pop().split("?")[0] || "Voith-Metrologia.exe"), url: mf.exeUrl, tag: mf.nativeVersion ? "v" + mf.nativeVersion : "Oficial", size: 0, date: mf.releasedAt || "" };
+        }
+      } catch (_) {}
+    }
     // 1. Varre recursivamente VoithDB.state e VOITH_CONFIG em busca de links diretos .apk / .exe (OTA)
     if (!apk || !exe) {
       const seen = new WeakSet();
@@ -1994,11 +2005,13 @@
     try { meta = JSON.parse(localStorage.getItem(LOST_META_KEY) || "{}"); } catch (_) { meta = {}; }
     const lostByCode = new Map(lostArr.map((x) => [String(x.code || "").trim().toUpperCase(), x]));
 
+    // Remove colunas extras antigas caso tenham sido criadas antes
+    document.querySelectorAll(".vu-lost-col, .vu-lost-td-resp, .vu-lost-td-faixa").forEach((el) => el.remove());
+
     const tables = Array.from(document.querySelectorAll("#view-lab table, [id*='lost'] table")).filter((t) => isVisible(t) && !t.querySelector("#labHistoryTbody"));
     tables.forEach((table) => {
-      const theadRow = table.querySelector("thead tr");
       const tbody = table.querySelector("tbody");
-      if (!theadRow || !tbody) return;
+      if (!tbody) return;
       const rows = Array.from(tbody.querySelectorAll("tr"));
       if (!rows.length) return;
 
@@ -2008,24 +2021,6 @@
           return m && lostByCode.has(m[1].toUpperCase());
         });
       if (!looksLikeLost) return;
-
-      const ths = Array.from(theadRow.children);
-      const hasRespCol = ths.some((th) => /respons/i.test(norm(th.textContent)));
-      const hasFaixaCol = ths.some((th) => /faixa/i.test(norm(th.textContent)));
-      const refTh = ths.length > 1 ? ths[ths.length - 1] : null;
-
-      if (!hasRespCol) {
-        const th = document.createElement("th");
-        th.className = "vu-lost-col px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider";
-        th.textContent = "Respons\u00e1vel";
-        if (refTh) theadRow.insertBefore(th, refTh); else theadRow.appendChild(th);
-      }
-      if (!hasFaixaCol) {
-        const th = document.createElement("th");
-        th.className = "vu-lost-col px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider";
-        th.textContent = "Faixa";
-        if (refTh) theadRow.insertBefore(th, refTh); else theadRow.appendChild(th);
-      }
 
       rows.forEach((tr) => {
         const tds = Array.from(tr.children);
@@ -2038,25 +2033,33 @@
         const obsResp = (obsStr.match(/Resp\.?:\s*([^|;\n]+)/i) || [])[1] || "";
         const obsFaixa = (obsStr.match(/Faixa:\s*([^|;\n]+)/i) || [])[1] || "";
 
-        const respVal = String(rec?.resp || mInfo.resp || obsResp || "").trim() || "-";
-        const faixaVal = String(parseRange(rec?.min || mInfo.min, rec?.max || mInfo.max, rec?.faixa || mInfo.faixa || obsFaixa).display || "").trim() || "-";
-        const refTd = tds[tds.length - 1];
+        const respVal = String(rec?.resp || mInfo.resp || obsResp || "").trim();
+        const faixaVal = String(parseRange(rec?.min || mInfo.min, rec?.max || mInfo.max, rec?.faixa || mInfo.faixa || obsFaixa).display || "").trim();
 
-        let tdResp = tr.querySelector(".vu-lost-td-resp");
-        if (!tdResp && !hasRespCol) {
-          tdResp = document.createElement("td");
-          tdResp.className = "vu-lost-td-resp px-3 py-2.5 text-xs font-medium";
-          if (refTd) tr.insertBefore(tdResp, refTd); else tr.appendChild(tdResp);
+        // Limpa "Resp.: ... | Faixa: ..." da coluna Motivo/Observacao se tiver ficado salvo la
+        const lastTd = tds[tds.length - 1];
+        if (lastTd && /^Resp\.?:\s*.*\|\s*Faixa:/i.test(String(lastTd.textContent || "").trim())) {
+          lastTd.textContent = "-";
+          if (rec && /^Resp\.?:\s*.*\|\s*Faixa:/i.test(String(rec.obs || "").trim())) rec.obs = "-";
         }
-        if (tdResp) tdResp.textContent = respVal;
 
-        let tdFaixa = tr.querySelector(".vu-lost-td-faixa");
-        if (!tdFaixa && !hasFaixaCol) {
-          tdFaixa = document.createElement("td");
-          tdFaixa.className = "vu-lost-td-faixa px-3 py-2.5 text-xs font-mono whitespace-nowrap";
-          if (refTd) tr.insertBefore(tdFaixa, refTd); else tr.appendChild(tdFaixa);
+        // Responsavel embaixo do Codigo (igual ao Inventario)
+        if (respVal && !tds[0].querySelector(".vu-lost-sub-resp")) {
+          const subR = document.createElement("div");
+          subR.className = "vu-lost-sub-resp";
+          subR.style.cssText = "font-size:11px;font-weight:500;color:var(--voith-muted);margin-top:2px;line-height:1.25;";
+          subR.textContent = respVal;
+          tds[0].appendChild(subR);
         }
-        if (tdFaixa) tdFaixa.textContent = faixaVal;
+
+        // Faixa embaixo da Descricao (igual ao Inventario)
+        if (faixaVal && tds[1] && !tds[1].querySelector(".vu-lost-sub-faixa")) {
+          const subF = document.createElement("div");
+          subF.className = "vu-lost-sub-faixa";
+          subF.style.cssText = "font-size:11px;font-weight:600;color:var(--voith-muted);font-family:monospace;margin-top:2px;line-height:1.25;";
+          subF.textContent = `Faixa: ${faixaVal}`;
+          tds[1].appendChild(subF);
+        }
       });
     });
   };
@@ -2271,6 +2274,156 @@
     requestAnimationFrame(runPass);
   };
 
+  /* ==================== 12B. MOTOR AUTO-UPDATER (OTA WEB + REDIRECIONAMENTO NATIVO) ==================== */
+  const WEB_VER_KEY = "voith_web_version_v6";
+  const NATIVE_VER_KEY = "voith_installed_native_ver";
+  const MANIFEST_URL = "https://carvpab.github.io/metrologia-voith/version.json";
+  const UPDATE_PAGE_FALLBACK = "https://carvpab.github.io/metrologia-voith/atualizar.html";
+  let lastUpdateCheckAt = 0;
+
+  const compareSemver = (a, b) => {
+    const pa = String(a || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const pb = String(b || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length, 3); i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) return diff > 0 ? 1 : -1;
+    }
+    return 0;
+  };
+
+  const detectNativeShell = () => {
+    try {
+      const ua = navigator.userAgent || "";
+      const standalone = (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) || window.navigator.standalone === true;
+      const androidApp = Boolean(window.Capacitor || window.cordova || (document.referrer && document.referrer.startsWith("android-app://")) || /;\s*wv\)/i.test(ua));
+      const desktopApp = Boolean(/Electron/i.test(ua) || window.__TAURI__ || window.pywebview || (window.chrome && window.chrome.webview) || location.protocol === "file:" || location.protocol === "capacitor:");
+      return Boolean(standalone || androidApp || desktopApp);
+    } catch (_) { return false; }
+  };
+
+  const fetchUpdateManifest = async () => {
+    const urls = [MANIFEST_URL + "?t=" + Date.now(), "./version.json?t=" + Date.now()];
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const res = await nativeFetch(urls[i], { cache: "no-store" });
+        if (res && res.ok) return await res.json();
+      } catch (_) {}
+    }
+    return null;
+  };
+
+  const applyWebHotUpdate = async (newVer) => {
+    try { localStorage.setItem(WEB_VER_KEY, String(newVer)); } catch (_) {}
+    try { await idbOp(STORE_SWR, "readwrite", (s) => s.clear()); } catch (_) {}
+    try {
+      if ("caches" in window) {
+        const ks = await caches.keys();
+        await Promise.all(ks.map((k) => caches.delete(k)));
+      }
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+    } catch (_) {}
+    const u = new URL(window.location.href);
+    u.searchParams.set("v", String(newVer));
+    window.location.replace(u.toString());
+  };
+
+  const showUpdateBanner = (opts) => {
+    const old = document.getElementById("vu-ota-banner");
+    if (old) old.remove();
+    const div = document.createElement("div");
+    div.id = "vu-ota-banner";
+    div.style.cssText = "position:fixed;bottom:18px;right:18px;z-index:2147483350;width:min(360px,92vw);background:#001d4a;color:#f8fafc;border:1px solid #38bdf8;border-radius:14px;padding:13px 15px;box-shadow:0 18px 46px rgba(0,0,0,.48);font-family:Inter,system-ui,sans-serif;display:grid;gap:8px;animation:vuPopIn .2s ease-out;";
+    div.innerHTML =
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">` +
+        `<strong style="font-size:13px;color:#7dd3fc;">${escHtml(opts.title)}</strong>` +
+        (opts.dismissible ? `<button type="button" id="vu-ota-x" style="border:none;background:transparent;color:#94a3b8;font-size:18px;line-height:1;cursor:pointer;">&times;</button>` : "") +
+      `</div>` +
+      `<div style="font-size:12px;color:#dbeafe;line-height:1.45;">${escHtml(opts.desc)}</div>` +
+      `<div style="display:flex;justify-content:flex-end;gap:8px;">` +
+        `<button type="button" id="vu-ota-go" style="padding:7px 13px;border-radius:9px;border:none;background:#0ea5e9;color:#082f49;font-weight:800;font-size:12px;cursor:pointer;">${escHtml(opts.btnLabel)}</button>` +
+      `</div>`;
+    document.body.appendChild(div);
+    const xBtn = div.querySelector("#vu-ota-x");
+    if (xBtn) xBtn.onclick = () => div.remove();
+    div.querySelector("#vu-ota-go").onclick = () => { div.remove(); opts.onAction(); };
+  };
+
+  const checkAppUpdates = async (manual = false) => {
+    const now = Date.now();
+    if (!manual && now - lastUpdateCheckAt < 180000) return;
+    lastUpdateCheckAt = now;
+    if (!navigator.onLine) { if (manual) toast("Sem conex\u00e3o para verificar atualiza\u00e7\u00f5es.", "warn"); return; }
+
+    const remote = await fetchUpdateManifest();
+    if (!remote) { if (manual) toast("Manifesto version.json ainda n\u00e3o publicado no GitHub.", "warn"); return; }
+
+    const inNative = detectNativeShell();
+    const updatePage = (remote.updatePageUrl || UPDATE_PAGE_FALLBACK) + "?auto=1&v=" + encodeURIComponent(remote.nativeVersion || "");
+
+    // 1. Atualizacao de instalador (APK/EXE) dentro do app instalado
+    if (inNative && remote.nativeVersion) {
+      const urlVer = new URLSearchParams(window.location.search).get("appVersion");
+      const currentNative = window.VOITH_NATIVE_VERSION || urlVer || localStorage.getItem(NATIVE_VER_KEY);
+      if (!currentNative) {
+        try { localStorage.setItem(NATIVE_VER_KEY, String(remote.nativeVersion)); } catch (_) {}
+      } else if (compareSemver(remote.nativeVersion, currentNative) > 0) {
+        const mustForce = Boolean(remote.forceNativeUpdate) || (remote.minNativeVersion && compareSemver(remote.minNativeVersion, currentNative) > 0);
+        const summary = Array.isArray(remote.changelog) && remote.changelog[0] ? remote.changelog[0] : "Nova vers\u00e3o do aplicativo dispon\u00edvel.";
+        if (mustForce) {
+          toast(`Atualiza\u00e7\u00e3o obrigat\u00f3ria v${remote.nativeVersion} detectada. Redirecionando...`, "info", 4000);
+          setTimeout(() => { window.location.href = updatePage; }, 2200);
+        } else {
+          showUpdateBanner({
+            title: `Nova vers\u00e3o do App (v${remote.nativeVersion})`,
+            desc: summary,
+            btnLabel: "Ir para Atualiza\u00e7\u00e3o",
+            dismissible: true,
+            onAction: () => { window.location.href = updatePage; }
+          });
+        }
+        return;
+      }
+    }
+
+    // 2. Atualizacao Web automatica (Hot OTA sem precisar baixar APK/EXE)
+    if (remote.webVersion) {
+      const localWeb = localStorage.getItem(WEB_VER_KEY);
+      if (!localWeb) {
+        try { localStorage.setItem(WEB_VER_KEY, String(remote.webVersion)); } catch (_) {}
+        if (manual) toast(`Sistema j\u00e1 est\u00e1 na vers\u00e3o mais recente (v${remote.webVersion}).`, "success");
+        return;
+      }
+      if (compareSemver(remote.webVersion, localWeb) > 0) {
+        const busyModal = Boolean(document.querySelector("#inspectorOverlay:not(.hidden), #custodyModal:not(.hidden), #externalModal:not(.hidden)"));
+        if (inFlightWrites === 0 && !busyModal) {
+          toast(`Nova vers\u00e3o v${remote.webVersion} encontrada! Atualizando automaticamente...`, "info", 3200);
+          setTimeout(() => applyWebHotUpdate(remote.webVersion), 1400);
+        } else {
+          showUpdateBanner({
+            title: `Atualiza\u00e7\u00e3o pronta (v${remote.webVersion})`,
+            desc: "H\u00e1 uma nova vers\u00e3o do Voith Metrologia. Termine sua edi\u00e7\u00e3o e clique para aplicar.",
+            btnLabel: "Atualizar Agora",
+            dismissible: true,
+            onAction: () => applyWebHotUpdate(remote.webVersion)
+          });
+        }
+        return;
+      }
+    }
+
+    if (manual) toast(`Tudo atualizado! (Web v${remote.webVersion || "-"} / App v${remote.nativeVersion || "-"})`, "success");
+  };
+
+  const initAutoUpdater = () => {
+    setTimeout(() => checkAppUpdates(false), 2600);
+    setInterval(() => { if (!document.hidden) checkAppUpdates(false); }, 10 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkAppUpdates(false);
+    });
+  };
   const boot = () => {
     injectStyles();
     hookSoftDelete();
@@ -2278,6 +2431,7 @@
     FleetStore.sync(true);
     schedulePass();
     setTimeout(() => syncExtraMetaWithCloud(false), 1500);
+    initAutoUpdater();
 
     const obs = new MutationObserver((muts) => {
       for (let i = 0; i < muts.length; i++) {
@@ -2338,6 +2492,7 @@
     openRbacAdminModal: () => toast("Perfis gerenciados na aba Usu\u00e1rios & Logins.", "info"),
     openAiCopilotModal,
     openAppDownloadModal,
+    checkForUpdates: checkAppUpdates,
     openImageImportModal: openImporterModal,
     openSanitationModal,
     openTrashModal,
