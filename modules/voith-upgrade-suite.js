@@ -1,22 +1,20 @@
 /* ============================================================================
- * VOITH TURBO — UPGRADE SUITE v6.0 (CLEAN CORE + VOITH IA COPILOT)
+ * VOITH TURBO — UPGRADE SUITE v6.1 (CLEAN CORE + EXECUTIVE VOITH IA)
  * - 1 único MutationObserver + 1 único FleetStore direto do VoithDB
- * - Botão Clonar na ficha + Busca Fuzzy (Inventário e Ctrl+K)
- * - Painel de Saúde do Sistema (Admin -> OTA & Telemetria)
- * - Assistente IA: Consulta em Linguagem Natural, Cautela por Frase/Voz
- *   (com confirmação obrigatória) e Gerador de Resumos / Cobrança Lab
- * - Mantém: Tema Executivo/Dark, Diff Excel, Gemini Vision/OCR, Edição em
- *   Massa, Validade na volta da Cautela (só Aguardando Calibração), Lixeira
- *   30d, Saneamento, Substituto, Famílias, Busca por Medida e Atalhos.
+ * - Voith IA Executivo conectado à Edge Function Supabase (voith-ai-proxy)
+ *   com respostas em tabela estruturada, Cautela por Frase/Voz, Resumos/Lab
+ *   e aba + botões "Ler Imagem" restaurados (sem autofill de senha)
+ * - Mantém: Clonar, Busca Fuzzy (Inventário + Ctrl+K), Painel de Saúde do
+ *   Sistema, Validade na volta da Cautela (só Aguardando Calibração), Diff
+ *   Excel, Edição em Massa, Lixeira 30d, Saneamento, Substituto e Atalhos.
  * ============================================================================ */
 (() => {
   "use strict";
 
-  if (window.VoithCore && window.VoithCore.__v60) return;
+  if (window.VoithCore && window.VoithCore.__v61) return;
 
-  /* ==================== 1. UTILITÁRIOS ÚNICOS (SEM DUPLICAÇÃO) ==================== */
+  /* ==================== 1. UTILITÁRIOS ÚNICOS ==================== */
   const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const compact = (s) => norm(s).replace(/[^a-z0-9]/g, "");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const escHtml = (s) => String(s || "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -72,11 +70,6 @@
       const tmp = prev; prev = curr; curr = tmp;
     }
     return prev[n];
-  };
-
-  const similarity = (a, b) => {
-    const maxL = Math.max(a.length, b.length);
-    return maxL ? 1 - levenshtein(a, b) / maxL : 1;
   };
 
   const fuzzyWordMatch = (queryToken, haystackWords) => {
@@ -188,7 +181,7 @@
     setTimeout(() => { if (item && item.isConnected) item.remove(); }, duration);
   };
 
-  /* ==================== 2. INDEXEDDB (SWR 24H + FILA OFFLINE) & STATS ==================== */
+  /* ==================== 2. INDEXEDDB (SWR 24H + STATS) ==================== */
   const IDB_NAME = "voith_metrologia_engine_v6";
   const STORE_SWR = "swr_cache";
   const STORE_QUEUE = "offline_queue";
@@ -245,7 +238,7 @@
       localStorage.removeItem("voith_state_cache_v16");
       localStorage.removeItem("voith_cached_release_v16");
     } catch (_) {}
-    toast("Cache local limpo com segurança! Recarregando dados do Supabase...", "success");
+    toast("Cache local limpo com seguran\u00e7a! Recarregando do Supabase...", "success");
     if (window.VoithCloud && typeof window.VoithCloud.loadState === "function") {
       await window.VoithCloud.loadState(true, false);
     }
@@ -267,7 +260,7 @@
   const TYPE_RULES = [
     { id: "paquimetro", label: "Paqu\u00edmetro", re: /paquim/i },
     { id: "micrometro", label: "Micr\u00f4metro", re: /microm/i },
-    { id: "torquimetro", label: "Torqu\u00edmetro", re: /torquim/i },
+    { id: "torquimetro", label: "Torqu\u00edmetro", re: /torquim|torquead/i },
     { id: "relogio", label: "Rel\u00f3gio", re: /relogio/i },
     { id: "subito", label: "S\u00fabito", re: /subito/i },
     { id: "imicro", label: "Imicro", re: /imicro/i },
@@ -372,7 +365,7 @@
     }
   };
 
-  /* ==================== 4. FETCH UNIFICADO + SYNC METADADOS SUPABASE ==================== */
+  /* ==================== 4. FETCH UNIFICADO + SYNC METADADOS ==================== */
   const TIMELINE_KEY = "voith_instrument_timeline_v1";
   const TRASH_KEY = "voith_trash_bin_v1";
   const GEMINI_KEY_STORAGE = "voith_gemini_api_key_v1";
@@ -381,6 +374,12 @@
   let inFlightWrites = 0;
   let hostPendingMutations = 0;
   let metaSyncDisabled = false;
+
+  // Limpa qualquer senha preenchida acidentalmente pelo autofill no localStorage
+  try {
+    const savedK = String(localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+    if (savedK && !/^(AIza|AQ\.)/.test(savedK)) localStorage.removeItem(GEMINI_KEY_STORAGE);
+  } catch (_) {}
 
   const updateCloudPill = (justFinished = false) => {
     let pill = document.getElementById("vu-cloud-sync-pill");
@@ -424,11 +423,11 @@
         if (res.status === 404) { metaSyncDisabled = true; return; }
         if (!res.ok) return;
         const rows = await res.json();
-        if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+        if (Array.isArray(rows) && rows[0]?.payload) {
           keys.forEach((k) => {
-            if (!rows[0].payload[k]) return;
-            const cur = localStorage.getItem(k);
-            if (!cur) localStorage.setItem(k, JSON.stringify(rows[0].payload[k]));
+            if (rows[0].payload[k] && !localStorage.getItem(k)) {
+              localStorage.setItem(k, JSON.stringify(rows[0].payload[k]));
+            }
           });
         }
       } else {
@@ -496,7 +495,7 @@
     }
   });
 
-  /* ==================== 5. MOTOR DE IA GEMINI (CONSULTA, VOZ/FRASE, RESUMOS, VISÃO) ==================== */
+  /* ==================== 5. MOTOR VOITH IA (EDGE FUNCTION SUPABASE + FALLBACK) ==================== */
   const hasAiBackend = () => Boolean((window.VOITH_CONFIG && window.VOITH_CONFIG.SUPABASE_URL) || localStorage.getItem(GEMINI_KEY_STORAGE));
 
   const callGeminiApi = async (parts, opts = {}) => {
@@ -504,7 +503,6 @@
     const localKey = String(localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
     let proxyErr = "";
 
-    // 1. Prioridade: Supabase Edge Function (chave protegida nos Secrets do servidor para toda a equipe)
     if (cfg.SUPABASE_URL) {
       const proxyUrl = `${String(cfg.SUPABASE_URL).replace(/\/+$/, "")}/functions/v1/voith-ai-proxy`;
       const hdrs = { "Content-Type": "application/json" };
@@ -530,22 +528,13 @@
       }
     }
 
-    // 2. Fallback opcional: chave pessoal salva localmente no aparelho
-    if (!localKey) {
-      throw new Error(proxyErr || "NO_KEY");
-    }
+    if (!localKey) throw new Error(proxyErr || "NO_KEY");
 
-    const isAQ = /^AQ\./i.test(localKey);
-    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
-    const endpoints = models.map((m) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(localKey)}`);
-    if (isAQ) {
-      models.forEach((m) => endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(localKey)}`));
-    }
-
-    let lastErr = proxyErr || "Erro ao chamar API Gemini.";
-    for (let i = 0; i < endpoints.length; i++) {
+    const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+    let lastErr = proxyErr || "Erro ao chamar Gemini API.";
+    for (let i = 0; i < models.length; i++) {
       try {
-        const res = await nativeFetch(endpoints[i], {
+        const res = await nativeFetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[i]}:generateContent?key=${encodeURIComponent(localKey)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -565,12 +554,11 @@
         const json = await res.json();
         const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "";
         if (text.trim()) return text.trim();
-      } catch (netErr) {
-        lastErr = netErr && netErr.message ? netErr.message : "Erro de rede.";
-      }
+      } catch (e) { lastErr = e?.message || "Erro de rede."; }
     }
     throw new Error(lastErr);
   };
+
   const buildCompactFleetContext = () => {
     FleetStore.sync();
     const db = window.VoithDB && window.VoithDB.state;
@@ -592,7 +580,6 @@
     };
   };
 
-  /* -------------------- 5A. CONSULTA INTELIGENTE + 5B. CAUTELA POR FRASE/VOZ + 5C. RESUMOS -------------------- */
   const resolveInstrumentByHint = (hint) => {
     FleetStore.sync();
     const clean = String(hint || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -601,8 +588,7 @@
     const byEnd = FleetStore.list.filter((it) => it.code.endsWith(clean));
     if (byEnd.length === 1) return byEnd[0];
     const byInc = FleetStore.list.filter((it) => it.code.includes(clean));
-    if (byInc.length) return byInc[0];
-    return null;
+    return byInc[0] || null;
   };
 
   const localParseCustodyPhrase = (phrase) => {
@@ -610,7 +596,7 @@
     const codeM = raw.match(/\b([A-Z]{2,4}[-]?\d{4,7}|\d{4,6})\b/i);
     const holderM = raw.match(/\b(?:pro|para o|para a|para|com o|com a|com|p\/)\s+([A-Z\u00c0-\u00dd][a-z\u00e0-\u00ff]+(?:\s+[A-Z\u00c0-\u00dd][a-z\u00e0-\u00ff]+)?)/i);
     const retM = raw.match(/\b(?:devolver(?:\s+no|\s+na|\s+em|\s+para|\s+p\/)?|origem)\s+([^,.;]+)/i);
-    const motM = raw.match(/\b(?:motivo|para)\s+([^,.;]+)/i);
+    const motM = raw.match(/\b(?:motivo)\s+([^,.;]+)/i);
     const n = norm(raw);
     let status = "__KEEP__";
     if (/calibr/.test(n)) status = "AGUARDANDO CALIBRA\u00c7\u00c3O";
@@ -625,14 +611,14 @@
   };
 
   const applyParsedCustodyToModal = async (parsed) => {
-    if (!window.VoithDB || !window.VoithDB.isEditor()) {
+    if (!window.VoithDB?.isEditor()) {
       toast("Entre no Modo Editor para lan\u00e7ar cautelas.", "warn");
       if (typeof window.openLoginModal === "function") window.openLoginModal();
       return false;
     }
     const found = resolveInstrumentByHint(parsed.codeHint);
     if (!found) {
-      toast(`Instrumento "${parsed.codeHint || "?"}" n\u00e3o localizado na base. Confira o c\u00f3digo.`, "error");
+      toast(`Instrumento "${parsed.codeHint || "?"}" n\u00e3o localizado na base.`, "error");
       return false;
     }
     if (typeof window.openCustodyForItem !== "function") return false;
@@ -642,7 +628,7 @@
     if (parsed.returnTo) setControlValue(document.getElementById("custReturnInp"), parsed.returnTo);
     if (parsed.reason) setControlValue(document.getElementById("custReasonInp"), parsed.reason);
     if (parsed.status && parsed.status !== "__KEEP__") setControlValue(document.getElementById("custStatusSel"), parsed.status);
-    toast(`\u2713 Cautela de ${found.code} preenchida! Confira os campos e clique em Salvar Cautela.`, "success", 5000);
+    toast(`\u2713 Cautela de ${found.code} preenchida! Confira e clique em Salvar Cautela.`, "success", 5000);
     return true;
   };
 
@@ -659,31 +645,25 @@
       const d = new Date(ref.getFullYear(), ref.getMonth() + i, 1);
       next2m.set(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, { lbl: `${mNames[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`, cnt: 0 });
     }
-
     FleetStore.list.forEach((it) => {
       const ef = it.effStatus;
       if (ef === "EM DIA") ok++;
       else if (ef === "PR\u00d3XIMA DO VENCIMENTO") soon++;
-      else if (ef === "VENCIDA") {
-        over++;
-        const s = it.setor || "Sem Setor";
-        overBySec.set(s, (overBySec.get(s) || 0) + 1);
-      } else if (ef === "AGUARDANDO CALIBRA\u00c7\u00c3O") wait++;
+      else if (ef === "VENCIDA") { over++; const s = it.setor || "Sem Setor"; overBySec.set(s, (overBySec.get(s) || 0) + 1); }
+      else if (ef === "AGUARDANDO CALIBRA\u00c7\u00c3O") wait++;
       else if (ef === "EM REPARO") rep++;
       if (String(it.raw.custodyHolder || "").trim()) inCust++;
       if (it.dateInfo.valid && next2m.has(it.dateInfo.ym)) next2m.get(it.dateInfo.ym).cnt++;
     });
-
     const denom = ok + soon + over;
     const pct = denom ? ((ok / denom) * 100).toFixed(1) : "0.0";
     const labOpen = (db?.history || []).filter((h) => h.status !== "CONCLU\u00cdDO").length;
     const topSecs = Array.from(overBySec.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const monthsTxt = Array.from(next2m.values()).map((x) => `${x.lbl}: ${x.cnt}`).join(" | ");
-
     return [
-      `*VOITH TURBO \u2014 RESUMO EXECUTIVO DE METROLOGIA (${new Date().toLocaleDateString("pt-BR")})*`,
-      `\u2022 Frota Ativa: *${total}* instrumentos | Conformidade Global: *${pct}%*`,
-      `\u2022 Em Dia: ${ok} | Pr\u00f3x. 30 dias: ${soon} | *Vencidos: ${over}* | Aguardando Cal.: ${wait} | Em Reparo: ${rep}`,
+      `VOITH TURBO \u2014 RESUMO EXECUTIVO DE METROLOGIA (${new Date().toLocaleDateString("pt-BR")})`,
+      `\u2022 Frota Ativa: ${total} instrumentos | Conformidade Global: ${pct}%`,
+      `\u2022 Em Dia: ${ok} | Pr\u00f3x. 30 dias: ${soon} | Vencidos: ${over} | Aguardando Cal.: ${wait} | Em Reparo: ${rep}`,
       `\u2022 Em Cautela (campo): ${inCust} | Em Laborat\u00f3rio Externo: ${labOpen}`,
       `\u2022 Previs\u00e3o de vencimentos (pr\u00f3x. 2 meses): ${monthsTxt}`,
       topSecs.length ? `\u2022 Vencidos por setor: ${topSecs.map(([s, c]) => `${s} (${c})`).join(", ")}` : `\u2022 Nenhum setor com vencidos cr\u00edticos.`
@@ -709,54 +689,84 @@
     return Array.from(groups.values());
   };
 
+  const statusBadgeHtml = (st) => {
+    const n = norm(st);
+    let bg = "#e2e8f0", col = "#334155";
+    if (n.includes("em dia")) { bg = "rgba(16,185,129,.15)"; col = "#047857"; }
+    else if (n.includes("vencid")) { bg = "rgba(225,29,72,.14)"; col = "#be123c"; }
+    else if (n.includes("proxim")) { bg = "rgba(245,158,11,.16)"; col = "#b45309"; }
+    else if (n.includes("aguard")) { bg = "rgba(2,132,199,.15)"; col = "#0369a1"; }
+    else if (n.includes("reparo")) { bg = "rgba(147,51,234,.15)"; col = "#7e22ce"; }
+    return `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap;background:${bg};color:${col};">${escHtml(st || "-")}</span>`;
+  };
+
+  /* -------------------- MODAL EXECUTIVO VOITH IA (SEM AUTOFILL DE SENHA + RESPOSTA EM TABELA) -------------------- */
+  const ICONS = {
+    spark: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>`,
+    search: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+    mic: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`,
+    doc: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>`,
+    cam: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+    gear: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+  };
+
   const openAiCopilotModal = (initialTab = "ask") => {
     const old = document.getElementById("vu-ai-modal");
     if (old) old.remove();
 
-    let tab = initialTab; // "ask" | "custody" | "summary"
+    FleetStore.sync();
+    let tab = initialTab;
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     let activeRec = null;
+    const cloudConnected = Boolean(window.VOITH_CONFIG && window.VOITH_CONFIG.SUPABASE_URL);
 
     const ov = document.createElement("div");
     ov.id = "vu-ai-modal";
-    ov.style.cssText = "position:fixed;inset:0;z-index:2147482940;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,system-ui,sans-serif;";
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147482940;background:rgba(6,15,32,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,system-ui,sans-serif;";
     ov.innerHTML =
-      `<div class="vu-modal-card" style="width:min(820px,96vw);max-height:90vh;background:#ffffff;color:#0f172a;border-radius:18px;overflow:hidden;box-shadow:0 28px 75px rgba(0,0,0,.52);display:flex;flex-direction:column;">` +
-        `<div style="background:linear-gradient(100deg,#001833 0%,#004899 65%,#009fe3 100%);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;">` +
-          `<div>` +
-            `<div style="font-size:15.5px;font-weight:800;">Assistente Voith IA (Gemini)</div>` +
-            `<div style="font-size:11.5px;color:#dbeafe;">Consulta real nos dados da frota, lan\u00e7amento de cautela por frase/voz e resumos prontos.</div>` +
+      `<div class="vu-modal-card vu-ai-shell" style="width:min(940px,97vw);max-height:91vh;background:#ffffff;color:#0f172a;border-radius:20px;overflow:hidden;box-shadow:0 32px 84px rgba(2,10,28,.58);display:flex;flex-direction:column;">` +
+        `<div style="background:linear-gradient(110deg,#001833 0%,#003575 56%,#0068b8 100%);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #009fe3;">` +
+          `<div style="display:flex;align-items:center;gap:13px;min-width:0;">` +
+            `<div style="background:#ffffff;color:#002466;font-weight:900;font-size:11px;letter-spacing:.09em;padding:6px 10px;border-radius:9px;box-shadow:0 4px 12px rgba(0,0,0,.22);flex-shrink:0;">VOITH</div>` +
+            `<div style="min-width:0;">` +
+              `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                `<span style="font-size:16px;font-weight:800;letter-spacing:-.01em;">Voith IA</span>` +
+                `<span style="padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(125,211,252,.35);color:#bae6fd;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;">Precision Copilot</span>` +
+              `</div>` +
+              `<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Frota ativa: <strong style="color:#fff;">${FleetStore.list.length}</strong> instrumentos &bull; Consulta real, Cautela por voz, Resumos &amp; Leitura de Imagem</div>` +
+            `</div>` +
           `</div>` +
-          `<button type="button" id="vu-ai-x" style="width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.15);color:#fff;font-size:18px;cursor:pointer;">&times;</button>` +
+          `<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">` +
+            `<span title="Chave protegida no servidor Supabase para toda a equipe" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(16,185,129,.16);border:1px solid rgba(52,211,153,.38);color:#a7f3d0;font-size:11px;font-weight:700;white-space:nowrap;">` +
+              `<span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;"></span>` +
+              `${cloudConnected ? "Nuvem Ativa" : "Chave Local"}` +
+            `</span>` +
+            `<button type="button" id="vu-ai-cfg" title="Configurar chave reserva local (opcional)" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">${ICONS.gear}</button>` +
+            `<button type="button" id="vu-ai-x" title="Fechar (Esc)" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:19px;line-height:1;cursor:pointer;">&times;</button>` +
+          `</div>` +
         `</div>` +
-        `<div class="vu-modal-sub" style="padding:9px 18px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-          `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
-            `<button type="button" data-atab="ask" class="vu-pill ${tab === "ask" ? "active" : ""}">1. Consultar Frota</button>` +
-            `<button type="button" data-atab="custody" class="vu-pill ${tab === "custody" ? "active" : ""}">2. Cautela por Frase / Voz</button>` +
-            `<button type="button" data-atab="summary" class="vu-pill ${tab === "summary" ? "active" : ""}">3. Resumos &amp; Cobran\u00e7a Lab</button>` +
-          `</div>` +
-          `<div style="display:flex;gap:5px;align-items:center;">` +
-            `<input id="vu-ai-key-inp" type="password" value="${escHtml(localStorage.getItem(GEMINI_KEY_STORAGE) || "")}" placeholder="Chave reserva (opcional)" style="width:175px;padding:4px 8px;border-radius:7px;border:1px solid #94a3b8;font-size:11px;">` +
-            `<button type="button" id="vu-ai-key-save" class="vu-btn-sm" style="padding:4px 8px;font-size:11px;">Salvar</button>` +
-          `</div>` +
+        `<div class="vu-modal-sub" style="padding:10px 22px;background:#f4f7fb;border-bottom:1px solid #dce4f0;display:flex;gap:8px;overflow-x:auto;flex-shrink:0;">` +
+          `<button type="button" data-atab="ask" class="vu-ai-tab">${ICONS.search}<span>Consultar Frota</span></button>` +
+          `<button type="button" data-atab="custody" class="vu-ai-tab">${ICONS.mic}<span>Cautela (Frase / Voz)</span></button>` +
+          `<button type="button" data-atab="summary" class="vu-ai-tab">${ICONS.doc}<span>Resumos &amp; Cobran\u00e7a Lab</span></button>` +
+          `<button type="button" data-atab="vision" class="vu-ai-tab">${ICONS.cam}<span>Ler Imagem / Excel</span></button>` +
         `</div>` +
-        `<div id="vu-ai-body" style="padding:16px 20px;overflow-y:auto;display:grid;gap:12px;flex:1;"></div>` +
+        `<div id="vu-ai-body" style="padding:18px 22px 22px;overflow-y:auto;display:grid;gap:14px;flex:1;align-content:start;"></div>` +
       `</div>`;
 
     document.body.appendChild(ov);
-    const close = () => {
-      if (activeRec) { try { activeRec.stop(); } catch (_) {} }
-      ov.remove();
-    };
+    const close = () => { if (activeRec) { try { activeRec.stop(); } catch (_) {} } ov.remove(); };
     ov.querySelector("#vu-ai-x").onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };
 
-    const keyInp = ov.querySelector("#vu-ai-key-inp");
-    keyInp.addEventListener("paste", (e) => e.stopPropagation());
-    ov.querySelector("#vu-ai-key-save").onclick = () => {
-      const k = keyInp.value.trim();
-      if (k) { localStorage.setItem(GEMINI_KEY_STORAGE, k); toast("Chave Gemini salva neste aparelho!", "success"); }
-      else { localStorage.removeItem(GEMINI_KEY_STORAGE); toast("Chave removida.", "info"); }
+    ov.querySelector("#vu-ai-cfg").onclick = () => {
+      const cur = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+      const val = window.prompt("Chave reserva local Gemini (OPCIONAL \u2014 deixe vazio para usar apenas a Nuvem Voith no Supabase):", cur);
+      if (val === null) return;
+      const clean = val.trim();
+      if (!clean) { localStorage.removeItem(GEMINI_KEY_STORAGE); toast("Usando exclusivamente a Nuvem Voith (Supabase).", "success"); }
+      else if (!/^(AIza|AQ\.)/.test(clean)) { toast("Chave inv\u00e1lida (deve come\u00e7ar com AIza ou AQ.).", "warn"); }
+      else { localStorage.setItem(GEMINI_KEY_STORAGE, clean); toast("Chave reserva salva neste aparelho.", "success"); }
     };
 
     const bodyEl = ov.querySelector("#vu-ai-body");
@@ -765,32 +775,124 @@
       if (!btn || !targetInput) return;
       btn.onclick = () => {
         if (!SpeechRec) {
-          toast("Ditado nativo indispon\u00edvel neste navegador. Use o microfone do teclado do celular ou Win+H no Windows.", "info", 4500);
+          toast("Use o microfone do teclado do celular ou Win+H no Windows para ditar.", "info", 4200);
           return;
         }
-        if (activeRec) { try { activeRec.stop(); } catch (_) {} activeRec = null; btn.textContent = "Ditar"; return; }
+        if (activeRec) { try { activeRec.stop(); } catch (_) {} activeRec = null; btn.innerHTML = `${ICONS.mic}<span>Ditar</span>`; return; }
         activeRec = new SpeechRec();
         activeRec.lang = "pt-BR";
         activeRec.interimResults = false;
-        btn.textContent = "Ouvindo...";
+        btn.innerHTML = `<span style="color:#e11d48;">&#9679; Ouvindo...</span>`;
         activeRec.onresult = (ev) => {
           const transcript = ev.results?.[0]?.[0]?.transcript || "";
           if (transcript) setControlValue(targetInput, transcript);
         };
-        activeRec.onend = () => { activeRec = null; btn.textContent = "Ditar"; };
-        activeRec.onerror = () => { activeRec = null; btn.textContent = "Ditar"; toast("N\u00e3o foi poss\u00edvel captar o \u00e1udio.", "warn"); };
+        activeRec.onend = () => { activeRec = null; btn.innerHTML = `${ICONS.mic}<span>Ditar</span>`; };
+        activeRec.onerror = () => { activeRec = null; btn.innerHTML = `${ICONS.mic}<span>Ditar</span>`; toast("N\u00e3o foi poss\u00edvel captar o \u00e1udio.", "warn"); };
         activeRec.start();
       };
     };
 
-    const linkifyCodesHtml = (rawText) => {
+    const linkifyPlainHtml = (rawText) => {
       FleetStore.sync();
       const escaped = escHtml(rawText).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
       return escaped.replace(/\b([A-Z]{2,4}[-]?\d{4,7}[A-Z0-9-]*)\b/g, (m) => {
         const hit = FleetStore.map.get(m.toUpperCase());
         if (!hit) return `<strong>${m}</strong>`;
-        return `<button type="button" data-ai-open="${hit.id}" style="display:inline-flex;align-items:center;padding:1px 7px;margin:1px 2px;border-radius:6px;border:1px solid #38bdf8;background:rgba(2,132,199,.14);color:#0284c7;font-family:monospace;font-weight:800;font-size:11.5px;cursor:pointer;">${m}</button>`;
+        return `<button type="button" data-ai-open="${hit.id}" class="vu-ai-code-btn">${m}</button>`;
       });
+    };
+
+    const renderStructuredAnswer = (ansEl, dataObj) => {
+      FleetStore.sync();
+      const seen = new Set();
+      const matched = [];
+      (Array.isArray(dataObj.codes) ? dataObj.codes : []).forEach((c) => {
+        const up = String(c || "").trim().toUpperCase();
+        if (!up || seen.has(up)) return;
+        const hit = FleetStore.map.get(up);
+        if (hit) { seen.add(up); matched.push(hit); }
+      });
+
+      const headline = String(dataObj.headline || "Resultado da Consulta Metrol\u00f3gica").trim();
+      const analysis = String(dataObj.analysis || "").trim();
+      const notes = String(dataObj.notes || "").trim();
+
+      const rowsHtml = matched.map((it) => {
+        const posse = String(it.raw.custodyHolder || "").trim();
+        const locTxt = posse
+          ? `<span style="color:#b45309;font-weight:700;">Posse: ${escHtml(posse)}</span>`
+          : escHtml(it.local || "Sem local");
+        return (
+          `<tr class="vu-ai-tr">` +
+            `<td style="padding:9px 10px;white-space:nowrap;"><button type="button" data-ai-open="${it.id}" class="vu-ai-code-btn">${escHtml(it.code)}</button></td>` +
+            `<td style="padding:9px 10px;"><div style="font-weight:700;font-size:12.5px;">${escHtml(it.desc || "-")}</div><div style="font-size:11px;color:var(--voith-muted);margin-top:1px;">${escHtml(it.setor || "-")}</div></td>` +
+            `<td style="padding:9px 10px;font-family:monospace;font-size:12px;white-space:nowrap;">${escHtml(it.faixa || "-")}</td>` +
+            `<td style="padding:9px 10px;font-size:12px;">${locTxt}</td>` +
+            `<td style="padding:9px 10px;font-family:monospace;font-size:12px;white-space:nowrap;">${escHtml(it.validade || "-")}</td>` +
+            `<td style="padding:9px 10px;text-align:right;">${statusBadgeHtml(it.effStatus)}</td>` +
+          `</tr>`
+        );
+      }).join("");
+
+      ansEl.innerHTML =
+        `<div style="display:grid;gap:12px;">` +
+          `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--voith-border);">` +
+            `<div style="display:grid;gap:4px;">` +
+              `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                `<strong style="font-size:14.5px;color:var(--voith-text);">${escHtml(headline)}</strong>` +
+                (matched.length ? `<span style="padding:2px 9px;border-radius:999px;background:rgba(0,72,153,.12);color:#004899;font-size:11px;font-weight:800;" class="vu-num">${matched.length} instrumento${matched.length > 1 ? "s" : ""}</span>` : "") +
+              `</div>` +
+              (analysis ? `<div style="font-size:12.5px;color:var(--voith-muted);line-height:1.5;">${linkifyPlainHtml(analysis)}</div>` : "") +
+            `</div>` +
+            (matched.length
+              ? `<div style="display:flex;gap:6px;flex-shrink:0;">` +
+                  `<button type="button" id="vu-ai-copy-res" class="vu-btn-sm">Copiar Lista</button>` +
+                  `<button type="button" id="vu-ai-csv-res" class="vu-btn-sm">CSV</button>` +
+                `</div>`
+              : "") +
+          `</div>` +
+          (matched.length
+            ? `<div style="overflow-x:auto;border:1px solid var(--voith-border);border-radius:12px;max-height:340px;overflow-y:auto;">` +
+                `<table style="width:100%;border-collapse:collapse;text-align:left;min-width:640px;">` +
+                  `<thead><tr style="background:var(--voith-surface-2);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--voith-muted);border-bottom:1px solid var(--voith-border);">` +
+                    `<th style="padding:8px 10px;">C\u00f3digo</th><th style="padding:8px 10px;">Instrumento / Setor</th><th style="padding:8px 10px;">Faixa</th><th style="padding:8px 10px;">Local / Posse</th><th style="padding:8px 10px;">Validade</th><th style="padding:8px 10px;text-align:right;">Status</th>` +
+                  `</tr></thead>` +
+                  `<tbody>${rowsHtml}</tbody>` +
+                `</table>` +
+              `</div>`
+            : "") +
+          (notes ? `<div style="padding:9px 12px;border-radius:10px;background:rgba(2,132,199,.07);border-left:3px solid #0284c7;font-size:12px;color:var(--voith-text);">${linkifyPlainHtml(notes)}</div>` : "") +
+        `</div>`;
+
+      ansEl.querySelectorAll("[data-ai-open]").forEach((b) => {
+        b.onclick = () => {
+          close();
+          if (typeof window.openInspectorModal === "function") window.openInspectorModal(Number(b.getAttribute("data-ai-open")));
+        };
+      });
+
+      const copyBtn = ansEl.querySelector("#vu-ai-copy-res");
+      if (copyBtn) {
+        copyBtn.onclick = async () => {
+          const txt = `${headline} (${matched.length} itens)\n` + matched.map((it, i) => `${i + 1}. ${it.code} | ${it.desc} | Faixa: ${it.faixa || "-"} | Local: ${it.local || "-"} | Validade: ${it.validade || "-"} | ${it.effStatus}`).join("\n");
+          await copyText(txt);
+          toast(`Lista com ${matched.length} item(ns) copiada!`, "success");
+        };
+      }
+      const csvBtn = ansEl.querySelector("#vu-ai-csv-res");
+      if (csvBtn) {
+        csvBtn.onclick = () => {
+          const hdr = ["C\u00f3digo", "Instrumento", "Setor", "Faixa", "Local", "Posse", "Validade", "Status"];
+          const rows = matched.map((it) => [it.code, it.desc, it.setor, it.faixa, it.local, it.raw.custodyHolder || "", it.validade, it.effStatus]);
+          const csv = "\uFEFF" + [hdr, ...rows].map((r) => r.map((v) => `"${String(v || "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+          a.download = `voith-ia-consulta-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
+          toast("CSV da consulta exportado!", "success");
+        };
+      }
     };
 
     const renderTab = () => {
@@ -798,17 +900,24 @@
 
       if (tab === "ask") {
         bodyEl.innerHTML =
-          `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
-            `<button type="button" data-qex="Quais torqu\u00edmetros vencem nos pr\u00f3ximos 45 dias e n\u00e3o est\u00e3o em cautela?" class="vu-pill">Torqu\u00edmetros vencendo (45d)</button>` +
+          `<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">` +
+            `<span style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--voith-muted);">Consultas r\u00e1pidas:</span>` +
+            `<button type="button" data-qex="Quais torqu\u00edmetros est\u00e3o vencidos?" class="vu-pill">Torqu\u00edmetros vencidos</button>` +
+            `<button type="button" data-qex="Quais torqu\u00edmetros vencem nos pr\u00f3ximos 45 dias e n\u00e3o est\u00e3o em cautela?" class="vu-pill">Torqu\u00edmetros (45d livres)</button>` +
             `<button type="button" data-qex="Preciso medir 240 mm, quais instrumentos livres e em dia eu tenho?" class="vu-pill">Medir 240 mm (livres)</button>` +
             `<button type="button" data-qex="Quais itens est\u00e3o no laborat\u00f3rio h\u00e1 mais de 15 dias?" class="vu-pill">Lab atrasados (&gt;15d)</button>` +
           `</div>` +
           `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-            `<input id="vu-ai-q" type="text" placeholder="Pergunte qualquer coisa sobre os ${FleetStore.list.length} instrumentos..." style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:13px;">` +
-            `<button type="button" id="vu-ai-mic" class="vu-btn-sm">Ditar</button>` +
-            `<button type="button" id="vu-ai-send" style="padding:9px 16px;border-radius:10px;border:none;background:#004899;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">Consultar</button>` +
+            `<input id="vu-ai-q" type="text" autocomplete="off" placeholder="Pergunte sobre vencimentos, faixas, setores, cautelas ou laborat\u00f3rio..." style="flex:1;min-width:240px;padding:11px 14px;border-radius:12px;border:1px solid var(--voith-border-strong);font-size:13.5px;box-shadow:inset 0 1px 2px rgba(0,0,0,.04);">` +
+            `<button type="button" id="vu-ai-mic" class="vu-btn-sm" style="padding:0 13px;border-radius:12px;">${ICONS.mic}<span>Ditar</span></button>` +
+            `<button type="button" id="vu-ai-send" style="padding:10px 20px;border-radius:12px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 6px 18px rgba(0,72,153,.28);">Consultar</button>` +
           `</div>` +
-          `<div id="vu-ai-ans" class="vu-modal-box" style="padding:14px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12.5px;line-height:1.55;min-height:110px;">Digite ou dite uma pergunta acima. A IA consulta somente os dados reais carregados no VoithDB e devolve c\u00f3digos clic\u00e1veis.</div>`;
+          `<div id="vu-ai-ans" class="vu-modal-box" style="padding:16px 18px;border-radius:14px;border:1px solid var(--voith-border);background:var(--voith-surface-2);font-size:13px;line-height:1.6;min-height:150px;">` +
+            `<div style="display:grid;gap:6px;color:var(--voith-muted);">` +
+              `<strong style="color:var(--voith-text);font-size:13.5px;">Pronto para consultar a frota Voith em tempo real</strong>` +
+              `<span>Selecione uma consulta r\u00e1pida acima ou digite sua pergunta. Os resultados voltam em <strong>tabela executiva</strong> com contagem exata conferida direto no banco e c\u00f3digos clic\u00e1veis para abrir a ficha.</span>` +
+            `</div>` +
+          `</div>`;
 
         const qInp = bodyEl.querySelector("#vu-ai-q");
         const ansEl = bodyEl.querySelector("#vu-ai-ans");
@@ -817,28 +926,34 @@
         const runQuery = async () => {
           const q = qInp.value.trim();
           if (!q) return;
-          ansEl.innerHTML = `<span style="color:#0284c7;font-weight:700;">Analisando a frota Voith em tempo real...</span>`;
+          ansEl.innerHTML =
+            `<div style="display:grid;gap:10px;">` +
+              `<div style="display:flex;align-items:center;gap:9px;color:#0284c7;font-weight:700;font-size:12.5px;"><span style="width:14px;height:14px;border-radius:50%;border:2px solid rgba(2,132,199,.25);border-top-color:#0284c7;display:inline-block;animation:vuSpin .7s linear infinite;"></span><span>Consultando ${FleetStore.list.length} instrumentos da frota...</span></div>` +
+              `<div class="vu-skel" style="height:26px;width:55%;"></div><div class="vu-skel" style="height:36px;"></div><div class="vu-skel" style="height:36px;"></div><div class="vu-skel" style="height:36px;"></div>` +
+            `</div>`;
           try {
             const ctx = buildCompactFleetContext();
             const prompt =
-              `Voc\u00ea \u00e9 o copiloto t\u00e9cnico de metrologia da Voith Turbo. Responda em portugu\u00eas de forma direta, precisa e objetiva usando APENAS os dados reais abaixo (NUNCA invente c\u00f3digos ou datas).\n` +
-              `Cite sempre os c\u00f3digos exatos (ex: AC420709), descri\u00e7\u00e3o, faixa, local e validade dos itens correspondentes.\n\n` +
-              `PERGUNTA DO USU\u00c1RIO: ${q}\n\n${ctx.instText}${ctx.labText}`;
-            const reply = await callGeminiApi([{ text: prompt }], { temperature: 0.1 });
-            ansEl.innerHTML = linkifyCodesHtml(reply);
-            ansEl.querySelectorAll("[data-ai-open]").forEach((b) => {
-              b.onclick = () => {
-                const id = Number(b.getAttribute("data-ai-open"));
-                close();
-                if (typeof window.openInspectorModal === "function") window.openInspectorModal(id);
-              };
-            });
-          } catch (err) {
-            if (err && err.message === "NO_KEY") {
-              ansEl.innerHTML = `<strong style="color:#b45309;">Chave da API Gemini n\u00e3o configurada.</strong> Gere uma chave gratuita em <code>aistudio.google.com/apikey</code>, cole no campo acima e clique em <strong>Salvar</strong>.`;
-            } else {
-              ansEl.innerHTML = `<strong style="color:#dc2626;">Erro na consulta:</strong> ${escHtml(err.message || err)}`;
+              `Voc\u00ea \u00e9 o copiloto executivo de metrologia da Voith Turbo. Analise APENAS os dados reais abaixo (NUNCA invente c\u00f3digos, datas ou itens).\n` +
+              `Retorne EXCLUSIVAMENTE um JSON v\u00e1lido (sem markdown) no formato:\n` +
+              `{"headline":"T\u00edtulo curto e executivo sem citar contagem num\u00e9rica aproximada","analysis":"S\u00edntese objetiva de 1 a 2 frases respondendo diretamente \u00e0 pergunta","codes":["AC409982"],"notes":"Observa\u00e7\u00e3o t\u00e9cnica relevante ou string vazia"}\n` +
+              `Regras:\n` +
+              `- Inclua em "codes" TODOS os c\u00f3digos exatos da frota que atendem integralmente ao crit\u00e9rio da pergunta (sem omitir nenhum).\n` +
+              `- Se a pergunta for sobre laborat\u00f3rio aberto, inclua os c\u00f3digos correspondentes em "codes" e detalhe laborat\u00f3rio/dias fora em "notes".\n\n` +
+              `PERGUNTA: ${q}\n\n${ctx.instText}${ctx.labText}`;
+            const rawReply = await callGeminiApi([{ text: prompt }], { temperature: 0.05, jsonMode: true });
+            const cleanJson = rawReply.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/i, "").trim();
+            try {
+              const parsed = JSON.parse(cleanJson);
+              renderStructuredAnswer(ansEl, parsed);
+            } catch (_) {
+              ansEl.innerHTML = `<div style="line-height:1.65;">${linkifyPlainHtml(rawReply)}</div>`;
+              ansEl.querySelectorAll("[data-ai-open]").forEach((b) => {
+                b.onclick = () => { close(); if (typeof window.openInspectorModal === "function") window.openInspectorModal(Number(b.getAttribute("data-ai-open"))); };
+              });
             }
+          } catch (err) {
+            ansEl.innerHTML = `<div style="padding:10px 12px;border-radius:10px;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.35);color:#be123c;font-weight:700;font-size:12.5px;">Erro na consulta: ${escHtml(err?.message || err)}</div>`;
           }
         };
 
@@ -847,15 +962,19 @@
         bodyEl.querySelectorAll("[data-qex]").forEach((b) => {
           b.onclick = () => { qInp.value = b.getAttribute("data-qex"); runQuery(); };
         });
+        setTimeout(() => qInp.focus(), 60);
+
       } else if (tab === "custody") {
         bodyEl.innerHTML =
-          `<div style="font-size:12.5px;color:var(--voith-muted);">Digite ou dite uma frase natural. A IA extrai os campos, encontra o c\u00f3digo completo e abre a <strong>Cautela R\u00e1pida</strong> j\u00e1 preenchida para voc\u00ea conferir e salvar (nunca grava sem sua confirma\u00e7\u00e3o).</div>` +
-          `<textarea id="vu-ai-cphrase" rows="3" placeholder='Ex: "Cautela do 20709 pro Lucas, bancada P1, devolver no Arm\u00e1rio T1, motivo empr\u00e9stimo"' style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:13px;box-sizing:border-box;"></textarea>` +
-          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-            `<button type="button" id="vu-ai-cmic" class="vu-btn-sm">Ditar pelo Microfone</button>` +
-            `<button type="button" id="vu-ai-cgo" style="padding:9px 16px;border-radius:10px;border:none;background:#f59e0b;color:#0f172a;font-weight:800;font-size:12.5px;cursor:pointer;">Preencher Cautela R\u00e1pida</button>` +
-          `</div>` +
-          `<div id="vu-ai-cstatus" style="font-size:12px;font-weight:700;color:#0284c7;"></div>`;
+          `<div class="vu-modal-box" style="padding:14px 16px;border-radius:13px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:10px;">` +
+            `<div style="font-size:12.5px;color:var(--voith-muted);">Digite ou dite em linguagem natural. A IA identifica o instrumento completo e abre a <strong>Cautela R\u00e1pida</strong> j\u00e1 preenchida para sua revis\u00e3o (nunca grava sem o seu clique em Salvar).</div>` +
+            `<textarea id="vu-ai-cphrase" rows="3" placeholder='Ex: "Cautela do 20709 pro Lucas, bancada P1, devolver no Arm\u00e1rio T1, motivo empr\u00e9stimo"' style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--voith-border-strong);font-size:13px;box-sizing:border-box;"></textarea>` +
+            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+              `<button type="button" id="vu-ai-cmic" class="vu-btn-sm">${ICONS.mic}<span>Ditar pelo Microfone</span></button>` +
+              `<button type="button" id="vu-ai-cgo" style="padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(90deg,#d97706,#f59e0b);color:#0f172a;font-weight:800;font-size:12.5px;cursor:pointer;">Preencher Cautela R\u00e1pida</button>` +
+            `</div>` +
+            `<div id="vu-ai-cstatus" style="font-size:12px;font-weight:700;color:#0284c7;"></div>` +
+          `</div>`;
 
         const inp = bodyEl.querySelector("#vu-ai-cphrase");
         const stEl = bodyEl.querySelector("#vu-ai-cstatus");
@@ -864,51 +983,42 @@
         bodyEl.querySelector("#vu-ai-cgo").onclick = async () => {
           const phrase = inp.value.trim();
           if (!phrase) { toast("Digite ou dite a frase da cautela.", "warn"); return; }
-          stEl.textContent = "Interpretando frase...";
+          stEl.textContent = "Interpretando frase com Voith IA...";
           let parsed = null;
           if (hasAiBackend()) {
             try {
-              const p =
-                `Extraia os campos desta frase de cautela de instrumento de metrologia e retorne APENAS JSON v\u00e1lido com as chaves: ` +
-                `{"codeHint":"somente codigo ou digitos","holder":"quem pegou","returnTo":"onde devolver","reason":"motivo","status":"__KEEP__ ou AGUARDANDO CALIBRA\u00c7\u00c3O ou EM REPARO"}.\n` +
-                `Frase: "${phrase}"`;
+              const p = `Extraia os campos desta frase de cautela de instrumento e retorne APENAS JSON v\u00e1lido: {"codeHint":"codigo ou digitos","holder":"quem pegou","returnTo":"onde devolver","reason":"motivo","status":"__KEEP__ ou AGUARDANDO CALIBRA\u00c7\u00c3O ou EM REPARO"}.\nFrase: "${phrase}"`;
               const raw = await callGeminiApi([{ text: p }], { temperature: 0, jsonMode: true });
               parsed = JSON.parse(raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
-            } catch (_) {
-              parsed = localParseCustodyPhrase(phrase);
-            }
-          } else {
-            parsed = localParseCustodyPhrase(phrase);
-          }
-
+            } catch (_) { parsed = localParseCustodyPhrase(phrase); }
+          } else { parsed = localParseCustodyPhrase(phrase); }
           close();
           await applyParsedCustodyToModal(parsed);
         };
-      } else {
+
+      } else if (tab === "summary") {
         const labGroups = getOverdueLabGroups();
         bodyEl.innerHTML =
-          `<div class="vu-modal-box" style="padding:13px;border-radius:12px;border:1px solid #cbd5e1;display:grid;gap:8px;">` +
-            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-              `<strong style="font-size:13px;">Resumo Executivo para Reuni\u00e3o / Teams</strong>` +
-              `<div style="display:flex;gap:6px;"><button type="button" id="vu-sum-fast" class="vu-btn-sm">Gerar R\u00e1pido</button><button type="button" id="vu-sum-ai" style="padding:5px 11px;border-radius:8px;border:none;background:#004899;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Refinar com IA</button></div>` +
-            `</div>` +
-            `<textarea id="vu-sum-out" rows="6" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-family:monospace;box-sizing:border-box;">${escHtml(buildExecutiveSummaryLocal())}</textarea>` +
-            `<div style="display:flex;justify-content:flex-end;"><button type="button" id="vu-sum-copy" class="vu-btn-sm">Copiar p/ Teams / E-mail</button></div>` +
-          `</div>` +
-          `<div class="vu-modal-box" style="padding:13px;border-radius:12px;border:1px solid #cbd5e1;display:grid;gap:8px;">` +
-            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-              `<strong style="font-size:13px;">Cobran\u00e7a Formal de Laborat\u00f3rio Externo</strong>` +
-              `<div style="display:flex;gap:6px;align-items:center;">` +
-                `<select id="vu-lab-pick" style="padding:5px 8px;border-radius:7px;border:1px solid #cbd5e1;font-size:12px;">` +
-                  (labGroups.length
-                    ? labGroups.map((g, i) => `<option value="${i}">${escHtml(g.lab)} (${g.late.length} atrasado(s) / ${g.all.length} aberto(s))</option>`).join("")
-                    : `<option value="">Nenhum envio aberto no laborat\u00f3rio</option>`) +
-                `</select>` +
-                `<button type="button" id="vu-lab-draft" style="padding:5px 11px;border-radius:8px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Redigir Cobran\u00e7a</button>` +
+          `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;">` +
+            `<div class="vu-modal-box" style="padding:14px 16px;border-radius:14px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:9px;">` +
+              `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                `<strong style="font-size:13px;">Resumo Executivo (Teams / Reuni\u00e3o)</strong>` +
+                `<div style="display:flex;gap:6px;"><button type="button" id="vu-sum-fast" class="vu-btn-sm">Padr\u00e3o</button><button type="button" id="vu-sum-ai" style="padding:5px 11px;border-radius:8px;border:none;background:#004899;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Refinar com IA</button></div>` +
               `</div>` +
+              `<textarea id="vu-sum-out" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--voith-border-strong);font-size:12px;line-height:1.5;box-sizing:border-box;">${escHtml(buildExecutiveSummaryLocal())}</textarea>` +
+              `<div style="display:flex;justify-content:flex-end;"><button type="button" id="vu-sum-copy" class="vu-btn-sm">Copiar Resumo</button></div>` +
             `</div>` +
-            `<textarea id="vu-lab-out" rows="6" placeholder="Clique em Redigir Cobran\u00e7a para montar o e-mail formal apenas com os lotes atrasados do laborat\u00f3rio escolhido..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;"></textarea>` +
-            `<div style="display:flex;justify-content:flex-end;"><button type="button" id="vu-lab-copy" class="vu-btn-sm">Copiar E-mail</button></div>` +
+            `<div class="vu-modal-box" style="padding:14px 16px;border-radius:14px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:9px;">` +
+              `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                `<strong style="font-size:13px;">Cobran\u00e7a de Laborat\u00f3rio Externo</strong>` +
+                `<button type="button" id="vu-lab-draft" style="padding:5px 11px;border-radius:8px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Redigir E-mail</button>` +
+              `</div>` +
+              `<select id="vu-lab-pick" style="padding:7px 9px;border-radius:9px;border:1px solid var(--voith-border-strong);font-size:12px;">` +
+                (labGroups.length ? labGroups.map((g, i) => `<option value="${i}">${escHtml(g.lab)} (${g.late.length} atrasado(s) / ${g.all.length} aberto(s))</option>`).join("") : `<option value="">Nenhum envio aberto no laborat\u00f3rio</option>`) +
+              `</select>` +
+              `<textarea id="vu-lab-out" rows="6" placeholder="Clique em Redigir E-mail para gerar a cobran\u00e7a apenas com os lotes atrasados..." style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--voith-border-strong);font-size:12px;line-height:1.5;box-sizing:border-box;"></textarea>` +
+              `<div style="display:flex;justify-content:flex-end;"><button type="button" id="vu-lab-copy" class="vu-btn-sm">Copiar E-mail</button></div>` +
+            `</div>` +
           `</div>`;
 
         const sumOut = bodyEl.querySelector("#vu-sum-out");
@@ -916,45 +1026,41 @@
         bodyEl.querySelector("#vu-sum-copy").onclick = async () => { await copyText(sumOut.value); toast("Resumo copiado!", "success"); };
         bodyEl.querySelector("#vu-sum-ai").onclick = async () => {
           const base = buildExecutiveSummaryLocal();
-          sumOut.value = "Refinando resumo executivo com Gemini IA...";
+          sumOut.value = "Refinando resumo executivo com Voith IA...";
           try {
-            const txt = await callGeminiApi([{
-              text: `Reescreva os dados reais abaixo como um informe executivo conciso e profissional da Metrologia Voith Turbo para enviar por Teams ou e-mail \u00e0 supervis\u00e3o. N\u00e3o invente nenhum n\u00famero:\n\n${base}`
-            }], { temperature: 0.25 });
-            sumOut.value = txt;
-          } catch (e) {
-            sumOut.value = base;
-            toast(e.message === "NO_KEY" ? "Salve sua chave Gemini acima para refinar com IA (resumo padr\u00e3o j\u00e1 gerado)." : e.message, "warn");
-          }
+            sumOut.value = await callGeminiApi([{ text: `Reescreva os dados reais abaixo como um informe executivo conciso e elegante da Metrologia Voith Turbo para Teams ou e-mail \u00e0 supervis\u00e3o. Preserve exatamente todos os n\u00fameros:\n\n${base}` }], { temperature: 0.25 });
+          } catch (e) { sumOut.value = base; toast(e?.message || "Erro na IA", "warn"); }
         };
 
         const labOut = bodyEl.querySelector("#vu-lab-out");
         bodyEl.querySelector("#vu-lab-copy").onclick = async () => { if (labOut.value) { await copyText(labOut.value); toast("E-mail de cobran\u00e7a copiado!", "success"); } };
         bodyEl.querySelector("#vu-lab-draft").onclick = async () => {
-          const idx = bodyEl.querySelector("#vu-lab-pick").value;
-          const grp = labGroups[Number(idx)];
+          const grp = labGroups[Number(bodyEl.querySelector("#vu-lab-pick").value)];
           if (!grp) { toast("N\u00e3o h\u00e1 envios abertos para cobrar.", "warn"); return; }
           const targetList = grp.late.length ? grp.late : grp.all;
-          const lines = targetList.map((x) => `- ${x.code} (${x.desc || "Instrumento"}) | Enviado em: ${x.dateEnvio || "-"} (${x.daysOut} dias fora) | Prev.: ${x.datePrev || "-"} | Ref/RPS: ${x.obs || "-"}`).join("\n");
-          const fallbackEmail =
-            `Assunto: Posicionamento de Calibra\u00e7\u00e3o \u2014 Voith Turbo (${targetList.length} instrumento(s))\n\n` +
-            `Prezados (${grp.lab}),\n\n` +
-            `Solicitamos atualiza\u00e7\u00e3o urgente sobre o andamento e previs\u00e3o de entrega dos instrumentos abaixo, que se encontram fora do prazo acordado (SLA 15 dias):\n\n` +
-            `${lines}\n\nAgradecemos o retorno breve.\nAtenciosamente,\nMetrologia \u2014 Voith Turbo Brasil`;
-
-          if (!hasAiBackend()) {
-            labOut.value = fallbackEmail;
-            return;
-          }
-          labOut.value = "Redigindo cobran\u00e7a formal com IA...";
+          const lines = targetList.map((x) => `- ${x.code} (${x.desc || "Instrumento"}) | Enviado: ${x.dateEnvio || "-"} (${x.daysOut}d fora) | Prev.: ${x.datePrev || "-"} | Ref/RPS: ${x.obs || "-"}`).join("\n");
+          const fallbackEmail = `Assunto: Posicionamento de Calibra\u00e7\u00e3o \u2014 Voith Turbo (${targetList.length} instrumento(s))\n\nPrezados (${grp.lab}),\n\nSolicitamos posicionamento urgente sobre o status e previs\u00e3o de entrega dos instrumentos abaixo:\n\n${lines}\n\nAtenciosamente,\nMetrologia \u2014 Voith Turbo Brasil`;
+          if (!hasAiBackend()) { labOut.value = fallbackEmail; return; }
+          labOut.value = "Redigindo cobran\u00e7a formal com Voith IA...";
           try {
-            labOut.value = await callGeminiApi([{
-              text: `Redija um e-mail formal, cordial e objetivo da Metrologia Voith Turbo cobrando o laborat\u00f3rio "${grp.lab}" pelos itens abaixo (preserve todos os c\u00f3digos, datas e RPS exatos):\n\n${lines}`
-            }], { temperature: 0.25 });
-          } catch (_) {
-            labOut.value = fallbackEmail;
-          }
+            labOut.value = await callGeminiApi([{ text: `Redija um e-mail formal, cordial e objetivo da Metrologia Voith Turbo cobrando o laborat\u00f3rio "${grp.lab}" pelos itens abaixo (preserve exatamente todos os c\u00f3digos, datas e RPS):\n\n${lines}` }], { temperature: 0.25 });
+          } catch (_) { labOut.value = fallbackEmail; }
         };
+
+      } else {
+        bodyEl.innerHTML =
+          `<div class="vu-modal-box" style="padding:18px;border-radius:14px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:12px;text-align:center;">` +
+            `<div style="font-size:14px;font-weight:800;">Leitor Inteligente de Imagem &amp; Planilha (Excel Diff)</div>` +
+            `<div style="font-size:12.5px;color:var(--voith-muted);">Extraia tabelas de prints ou fotos de celular via <strong>Voith IA</strong> na nuvem para cadastrar novos itens, atualizar validades existentes (Modo Diff) ou lan\u00e7ar Perdidos.</div>` +
+            `<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:4px;">` +
+              `<button type="button" id="vu-v-new" style="padding:10px 18px;border-radius:11px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">Abrir Ler Imagem (Cadastrar Novos)</button>` +
+              `<button type="button" id="vu-v-diff" class="vu-btn-sm" style="padding:10px 16px;border-radius:11px;">Abrir Atualizador Excel (Modo Diff)</button>` +
+              `<button type="button" id="vu-v-lost" class="vu-btn-sm" style="padding:10px 16px;border-radius:11px;color:#be123c;border-color:#fda4af;">Importar Perdidos</button>` +
+            `</div>` +
+          `</div>`;
+        bodyEl.querySelector("#vu-v-new").onclick = () => { close(); openImporterModal("inventory"); };
+        bodyEl.querySelector("#vu-v-diff").onclick = () => { close(); openImporterModal("diff"); };
+        bodyEl.querySelector("#vu-v-lost").onclick = () => { close(); openImporterModal("lost"); };
       }
     };
 
@@ -975,7 +1081,6 @@
         const qRaw = st && st.filters && String(st.filters.search || "").trim();
         if (res.length > 0 || !qRaw || qRaw.length < 3) return res;
 
-        // Mantém todos os outros filtros (status, setor, local, mês, família) e aplica Fuzzy no termo de busca
         const savedSearch = st.filters.search;
         st.filters.search = "";
         let pool = [];
@@ -1028,11 +1133,10 @@
     }
   };
 
-  /* ==================== 7. BOTÃO CLONAR + RENOVAÇÃO RÁPIDA + SUBSTITUTO + TIMELINE (INSPECTOR) ==================== */
+  /* ==================== 7. BOTÃO CLONAR + RENOVAÇÃO RÁPIDA + SUBSTITUTO + LER IMAGEM NO INSPECTOR ==================== */
   const cloneCurrentInspectorItem = async () => {
     const idVal = Number((document.getElementById("inspId") || {}).value || -1);
     if (idVal === -1 || typeof window.openInspectorModal !== "function") return;
-
     const snap = {
       cc: (document.getElementById("inspCC") || {}).value || "",
       desc: (document.getElementById("inspDesc") || {}).value || "",
@@ -1047,10 +1151,8 @@
       cycleCustom: (document.getElementById("inspCycleCustom") || {}).value || "",
       obs: (document.getElementById("inspObs") || {}).value || ""
     };
-
     window.openInspectorModal(-1);
     await sleep(60);
-
     setControlValue(document.getElementById("inspCC"), snap.cc);
     setControlValue(document.getElementById("inspDesc"), snap.desc);
     setControlValue(document.getElementById("inspMin"), snap.min);
@@ -1063,10 +1165,9 @@
     setControlValue(document.getElementById("inspCycle"), snap.cycle);
     if (snap.cycle === "CUSTOM") setControlValue(document.getElementById("inspCycleCustom"), snap.cycleCustom);
     setControlValue(document.getElementById("inspObs"), snap.obs);
-
     const codeEl = document.getElementById("inspCode");
     if (codeEl) { setControlValue(codeEl, ""); codeEl.focus(); }
-    toast("Instrumento clonado! Digite apenas o novo C\u00f3digo e clique em Salvar.", "success", 4200);
+    toast("Instrumento clonado! Digite apenas o novo C\u00f3digo e salve.", "success", 4200);
   };
 
   const pushTimelineEvent = (code, kind, title, detail) => {
@@ -1092,7 +1193,6 @@
       !FleetStore.custodyCodes.has(c.code) && !FleetStore.labCodes.has(c.code) &&
       (target.min === null || c.min === null || (c.min <= target.min && c.max >= target.max))
     );
-
     const old = document.getElementById("vu-sub-modal");
     if (old) old.remove();
     const ov = document.createElement("div");
@@ -1100,10 +1200,7 @@
     ov.style.cssText = "position:fixed;inset:0;z-index:2147482920;background:rgba(15,23,42,.66);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Inter,sans-serif;";
     ov.innerHTML =
       `<div class="vu-modal-card" style="width:min(680px,95vw);max-height:86vh;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;">` +
-        `<div style="background:linear-gradient(90deg,#002466,#0284c7);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">` +
-          `<strong style="font-size:15px;">Substitutos Livres para ${escHtml(target.code)} (${cands.length})</strong>` +
-          `<button type="button" id="vu-sub-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button>` +
-        `</div>` +
+        `<div style="background:linear-gradient(90deg,#002466,#0284c7);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:15px;">Substitutos Livres para ${escHtml(target.code)} (${cands.length})</strong><button type="button" id="vu-sub-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button></div>` +
         `<div style="padding:14px 18px;overflow-y:auto;display:grid;gap:8px;font-size:12px;">` +
           (cands.length
             ? cands.slice(0, 25).map((c) => `<div class="vu-modal-box" style="padding:10px 12px;border-radius:10px;border:1px solid #bbf7d0;background:#f0fdf4;display:flex;justify-content:space-between;align-items:center;"><span><strong>${escHtml(c.code)}</strong> \u2014 ${escHtml(c.desc)}<br><small>Faixa: ${escHtml(c.faixa || "-")} &bull; Local: <strong>${escHtml(c.local || "Sem local")}</strong> &bull; Val: ${escHtml(c.validade)}</small></span><button type="button" data-sub-open="${c.id}" style="padding:4px 9px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:11px;cursor:pointer;">Abrir</button></div>`).join("")
@@ -1128,12 +1225,8 @@
       let cloneBtn = document.getElementById("vu-clone-item-btn");
       if (!cloneBtn) {
         cloneBtn = document.createElement("button");
-        cloneBtn.id = "vu-clone-item-btn";
-        cloneBtn.type = "button";
-        cloneBtn.className = "editor-only vu-btn-sm";
-        cloneBtn.style.padding = "4px 9px";
-        cloneBtn.textContent = "Clonar";
-        cloneBtn.title = "Criar novo instrumento id\u00eantico deixando s\u00f3 o C\u00f3digo vazio";
+        cloneBtn.id = "vu-clone-item-btn"; cloneBtn.type = "button"; cloneBtn.className = "editor-only vu-btn-sm";
+        cloneBtn.style.padding = "4px 9px"; cloneBtn.textContent = "Clonar";
         cloneBtn.onclick = cloneCurrentInspectorItem;
         custBtn.insertAdjacentElement("beforebegin", cloneBtn);
       }
@@ -1142,25 +1235,38 @@
       let subBtn = document.getElementById("vu-find-sub-btn");
       if (!subBtn) {
         subBtn = document.createElement("button");
-        subBtn.id = "vu-find-sub-btn";
-        subBtn.type = "button";
-        subBtn.className = "vu-btn-sm";
-        subBtn.style.padding = "4px 9px";
-        subBtn.textContent = "Substituto";
-        subBtn.onclick = () => {
-          const c = String((document.getElementById("inspCode") || {}).value || "").trim().toUpperCase();
-          if (c) openSubstituteModal(c);
-        };
+        subBtn.id = "vu-find-sub-btn"; subBtn.type = "button"; subBtn.className = "vu-btn-sm";
+        subBtn.style.padding = "4px 9px"; subBtn.textContent = "Substituto";
+        subBtn.onclick = () => { const c = String((document.getElementById("inspCode") || {}).value || "").trim().toUpperCase(); if (c) openSubstituteModal(c); };
         custBtn.insertAdjacentElement("afterend", subBtn);
       }
       subBtn.style.display = isNew ? "none" : "inline-flex";
     }
 
+    // Atalho "Ler Imagem / Excel" dentro do "+ Novo Item"
+    const codeEl = document.getElementById("inspCode");
+    const formWrap = codeEl && codeEl.closest("form, .space-y-4, .p-5, .p-6");
+    let imgNewBtn = document.getElementById("vu-insp-img-shortcut");
+    if (isNew && formWrap && !imgNewBtn) {
+      imgNewBtn = document.createElement("button");
+      imgNewBtn.id = "vu-insp-img-shortcut";
+      imgNewBtn.type = "button";
+      imgNewBtn.className = "editor-only";
+      imgNewBtn.style.cssText = "width:100%;margin-bottom:10px;padding:9px 12px;border-radius:10px;border:1px dashed #0284c7;background:rgba(2,132,199,.08);color:#0284c7;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;";
+      imgNewBtn.innerHTML = `${ICONS.cam}<span>Importar v\u00e1rios por Imagem (IA) ou Excel</span>`;
+      imgNewBtn.onclick = () => {
+        if (typeof window.closeInspectorModal === "function") window.closeInspectorModal();
+        setTimeout(() => openImporterModal("inventory"), 100);
+      };
+      formWrap.prepend(imgNewBtn);
+    } else if (imgNewBtn) {
+      imgNewBtn.style.display = isNew ? "flex" : "none";
+    }
+
     const dateInp = document.getElementById("inspDate");
     if (dateInp && dateInp.parentElement && !document.getElementById("vu-quick-cal-bar")) {
       const bar = document.createElement("div");
-      bar.id = "vu-quick-cal-bar";
-      bar.className = "editor-only";
+      bar.id = "vu-quick-cal-bar"; bar.className = "editor-only";
       bar.style.cssText = "display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px;";
       bar.innerHTML =
         `<span style="font-size:10.5px;font-weight:800;color:var(--voith-muted);">Renovar:</span>` +
@@ -1181,7 +1287,7 @@
     }
   };
 
-  /* ==================== 8. CAUTELA: ATUALIZAR VALIDADE (EXCLUSIVO AGUARDANDO CALIBRAÇÃO) ==================== */
+  /* ==================== 8. CAUTELA: ATUALIZAR VALIDADE (SÓ AGUARDANDO CALIBRAÇÃO) ==================== */
   const getCustodyTargetItems = () => {
     const db = window.VoithDB && window.VoithDB.state;
     const ids = Array.isArray(window._custTargetIds) ? window._custTargetIds : [];
@@ -1190,8 +1296,7 @@
   };
 
   const isWaitingCalibrationMode = (items) => {
-    const selVal = norm((document.getElementById("custStatusSel") || {}).value);
-    if (selVal.includes("aguardando calibr")) return true;
+    if (norm((document.getElementById("custStatusSel") || {}).value).includes("aguardando calibr")) return true;
     return items.some((it) => {
       const eff = typeof window.getEffectiveStatus === "function" ? window.getEffectiveStatus(it) : (it.status || "");
       return norm(eff).includes("aguardando calibr") || norm(it.status).includes("aguardando calibr");
@@ -1202,12 +1307,10 @@
     const modal = document.getElementById("custodyModal");
     const banner = document.getElementById("custReturnBanner");
     const existingBox = document.getElementById("vu-ret-val-box");
-
     if (!modal || modal.classList.contains("hidden") || !banner || banner.classList.contains("hidden")) {
       if (existingBox) existingBox.remove();
       return;
     }
-
     const items = getCustodyTargetItems();
     if (!items.length || !isWaitingCalibrationMode(items)) {
       if (existingBox) existingBox.remove();
@@ -1225,13 +1328,9 @@
     box.innerHTML =
       `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
         `<label for="vu-ret-new-valid" style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#065f46;">Atualizar Validade na Volta (Aguardando Calibra\u00e7\u00e3o)</label>` +
-        `<div style="display:flex;gap:4px;">` +
-          `<button type="button" data-rm="6" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+6m</button>` +
-          `<button type="button" data-rm="12" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+1a</button>` +
-          `<button type="button" data-rm="24" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+2a</button>` +
-        `</div>` +
+        `<div style="display:flex;gap:4px;"><button type="button" data-rm="6" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+6m</button><button type="button" data-rm="12" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+1a</button><button type="button" data-rm="24" style="padding:2px 7px;border-radius:6px;border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46;font-size:10.5px;font-weight:800;cursor:pointer;">+2a</button></div>` +
       `</div>` +
-      `<input id="vu-ret-new-valid" type="text" maxlength="10" value="${escHtml(sugDate)}" placeholder="DD/MM/AAAA (deixe vazio p/ manter)" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid #34d399;background:#ffffff;color:#0f172a;font-family:monospace;font-size:12.5px;font-weight:700;box-sizing:border-box;">`;
+      `<input id="vu-ret-new-valid" type="text" maxlength="10" value="${escHtml(sugDate)}" placeholder="DD/MM/AAAA" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid #34d399;background:#ffffff;color:#0f172a;font-family:monospace;font-size:12.5px;font-weight:700;box-sizing:border-box;">`;
 
     const retBtn = Array.from(banner.querySelectorAll("button")).find((b) => /confirmar devolu/i.test(norm(b.textContent)));
     if (retBtn) banner.insertBefore(box, retBtn);
@@ -1250,8 +1349,7 @@
         const resetChk = document.getElementById("custResetStatusChk");
         if (resetChk) resetChk.checked = true;
         getCustodyTargetItems().forEach((it) => {
-          it.proxCal = newVal;
-          it.status = "AUTO";
+          it.proxCal = newVal; it.status = "AUTO";
           pushTimelineEvent(it.code, "lab", "Validade atualizada na devolu\u00e7\u00e3o", `Nova validade: ${newVal}`);
         });
       }, true);
@@ -1263,7 +1361,6 @@
     const otaPane = document.getElementById("admPaneOta");
     const admModal = document.getElementById("adminUsersModal");
     if (!otaPane || !admModal || admModal.classList.contains("hidden") || otaPane.classList.contains("hidden")) return;
-
     let card = document.getElementById("vu-health-card");
     if (card && !force) return;
 
@@ -1275,80 +1372,59 @@
 
     if (!card) {
       card = document.createElement("div");
-      card.id = "vu-health-card";
-      card.className = "vu-modal-box";
+      card.id = "vu-health-card"; card.className = "vu-modal-box";
       card.style.cssText = "padding:13px 15px;border-radius:12px;border:1px solid #bae6fd;background:rgba(2,132,199,.07);display:grid;gap:10px;";
       otaPane.prepend(card);
     }
-
     card.innerHTML =
-      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-        `<strong style="font-size:13px;color:#0284c7;">Sa\u00fade do Sistema (Tempo Real)</strong>` +
-        `<div style="display:flex;gap:6px;">` +
-          `<button type="button" id="vu-hc-ref" class="vu-btn-sm">Atualizar</button>` +
-          `<button type="button" id="vu-hc-clear" class="vu-btn-sm" style="color:#dc2626;border-color:#fca5a5;">Limpar Cache Local</button>` +
-        `</div>` +
-      `</div>` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong style="font-size:13px;color:#0284c7;">Sa\u00fade do Sistema (Tempo Real)</strong><div style="display:flex;gap:6px;"><button type="button" id="vu-hc-ref" class="vu-btn-sm">Atualizar</button><button type="button" id="vu-hc-clear" class="vu-btn-sm" style="color:#dc2626;border-color:#fca5a5;">Limpar Cache Local</button></div></div>` +
       `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-size:11.5px;">` +
         `<div class="vu-modal-card" style="padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);"><div style="font-size:10px;color:var(--voith-muted);font-weight:700;">CACHE INDEXEDDB</div><strong class="vu-num" style="font-size:14px;">${stats.swrKb} KB</strong> <span style="opacity:.7;">(${stats.swrCount} reg.)</span></div>` +
         `<div class="vu-modal-card" style="padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);"><div style="font-size:10px;color:var(--voith-muted);font-weight:700;">FILA OFFLINE</div><strong class="vu-num" style="font-size:14px;color:${outboxCnt ? "#d97706" : "#16a34a"};">${outboxCnt} pend.</strong></div>` +
         `<div class="vu-modal-card" style="padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);"><div style="font-size:10px;color:var(--voith-muted);font-weight:700;">LAT\u00caNCIA SUPABASE</div><strong class="vu-num" style="font-size:14px;">${avgMs ? avgMs + " ms" : "OK"}</strong></div>` +
         `<div class="vu-modal-card" style="padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);"><div style="font-size:10px;color:var(--voith-muted);font-weight:700;">FROTA EM RAM</div><strong class="vu-num" style="font-size:14px;">${db?.instruments?.length || 0} ativos</strong></div>` +
       `</div>`;
-
     card.querySelector("#vu-hc-ref").onclick = () => renderSystemHealthCard(true);
     card.querySelector("#vu-hc-clear").onclick = clearLocalCacheSafely;
   };
 
-  /* ==================== 10. LIXEIRA 30 DIAS, SANEAMENTO, EDIÇÃO EM MASSA, IMPORTADOR DIFF+IA ==================== */
+  /* ==================== 10. LIXEIRA 30D, SANEAMENTO, EDIÇÃO EM MASSA, IMPORTADOR LER IMAGEM / DIFF ==================== */
   const loadTrash = () => {
-    try {
-      const arr = JSON.parse(localStorage.getItem(TRASH_KEY) || "[]");
-      const now = Date.now();
-      return Array.isArray(arr) ? arr.filter((x) => x && x.code && (!x.expiresAt || x.expiresAt > now)) : [];
-    } catch (_) { return []; }
+    try { const a = JSON.parse(localStorage.getItem(TRASH_KEY) || "[]"); return Array.isArray(a) ? a.filter((x) => x && x.code && (!x.expiresAt || x.expiresAt > Date.now())) : []; }
+    catch (_) { return []; }
   };
-  const saveTrash = (arr) => { try { localStorage.setItem(TRASH_KEY, JSON.stringify(arr.slice(0, 200))); syncExtraMetaWithCloud(true); } catch (_) {} };
+  const saveTrash = (a) => { try { localStorage.setItem(TRASH_KEY, JSON.stringify(a.slice(0, 200))); syncExtraMetaWithCloud(true); } catch (_) {} };
 
   const hookSoftDelete = () => {
-    if (window.__vuSoftDelV6) return;
-    window.__vuSoftDelV6 = true;
+    if (window.__vuSoftDelV61) return;
+    window.__vuSoftDelV61 = true;
     document.addEventListener("click", (ev) => {
-      if (!ev.target || !ev.target.closest || !ev.target.closest("#confirmProceedBtn")) return;
+      if (!ev.target?.closest?.("#confirmProceedBtn")) return;
       const title = norm((document.getElementById("confirmTitle") || {}).textContent);
       const msg = String((document.getElementById("confirmMessage") || {}).textContent || "");
       if (!title.includes("excluir")) return;
-      const db = window.VoithDB && window.VoithDB.state;
-      if (!db || !Array.isArray(db.instruments)) return;
+      const db = window.VoithDB?.state;
+      if (!db?.instruments) return;
       const archive = (it) => {
-        if (!it || !it.code) return;
+        if (!it?.code) return;
         const list = loadTrash().filter((x) => x.code !== it.code);
         list.unshift({ ...it, deletedAt: Date.now(), expiresAt: Date.now() + TRASH_DAYS * 86400000 });
         saveTrash(list);
       };
-      if (title.includes("em lote") && db.selectedIds?.size) {
-        db.selectedIds.forEach((id) => archive(db.instruments.find((x) => x.id === id)));
-      } else {
-        const cm = msg.match(/\b([A-Z]{2,4}[-]?\d{4,7}[A-Z0-9-]*)\b/);
-        if (cm) archive(db.instruments.find((x) => String(x.code || "").toUpperCase() === cm[1].toUpperCase()));
-      }
+      if (title.includes("em lote") && db.selectedIds?.size) db.selectedIds.forEach((id) => archive(db.instruments.find((x) => x.id === id)));
+      else { const cm = msg.match(/\b([A-Z]{2,4}[-]?\d{4,7}[A-Z0-9-]*)\b/); if (cm) archive(db.instruments.find((x) => String(x.code || "").toUpperCase() === cm[1].toUpperCase())); }
     }, true);
   };
 
   const openTrashModal = () => {
-    const old = document.getElementById("vu-trash-modal");
-    if (old) old.remove();
-    const ov = document.createElement("div");
-    ov.id = "vu-trash-modal";
+    const old = document.getElementById("vu-trash-modal"); if (old) old.remove();
+    const ov = document.createElement("div"); ov.id = "vu-trash-modal";
     ov.style.cssText = "position:fixed;inset:0;z-index:2147482920;background:rgba(15,23,42,.66);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Inter,sans-serif;";
     const draw = () => {
       const items = loadTrash();
       ov.innerHTML =
         `<div class="vu-modal-card" style="width:min(740px,96vw);max-height:86vh;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 26px 68px rgba(0,0,0,.48);display:flex;flex-direction:column;">` +
-          `<div style="background:linear-gradient(90deg,#7f1d1d,#b91c1c);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">` +
-            `<div><strong style="font-size:15px;">Lixeira de Instrumentos (${items.length})</strong><div style="font-size:11.5px;color:#fecaca;">Itens exclu\u00eddos protegidos por ${TRASH_DAYS} dias.</div></div>` +
-            `<button type="button" id="vu-tr-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button>` +
-          `</div>` +
+          `<div style="background:linear-gradient(90deg,#7f1d1d,#b91c1c);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;"><div><strong style="font-size:15px;">Lixeira (${items.length})</strong><div style="font-size:11.5px;color:#fecaca;">Protegidos por ${TRASH_DAYS} dias.</div></div><button type="button" id="vu-tr-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button></div>` +
           `<div style="padding:14px 18px;overflow-y:auto;display:grid;gap:8px;flex:1;">` +
             (items.length
               ? items.map((it) => `<div class="vu-modal-box" style="padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;"><span><strong style="color:#004899;">${escHtml(it.code)}</strong> \u2014 ${escHtml(it.desc || "")}<br><small style="color:#64748b;">Setor: ${escHtml(it.setor || "-")} &bull; Local: ${escHtml(it.local || "-")} &bull; Val: ${escHtml(it.proxCal || "-")}</small></span><div style="display:flex;gap:6px;"><button type="button" data-res="${escHtml(it.code)}" style="padding:5px 10px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Restaurar</button><button type="button" data-del="${escHtml(it.code)}" class="vu-btn-sm" style="color:#dc2626;">Apagar</button></div></div>`).join("")
@@ -1359,20 +1435,17 @@
       ov.querySelectorAll("[data-res]").forEach((b) => {
         b.onclick = async () => {
           const it = items.find((x) => x.code === b.getAttribute("data-res"));
-          if (!it || !window.VoithDB?.isEditor()) { toast("Entre no Modo Editor para restaurar.", "warn"); return; }
+          if (!it || !window.VoithDB?.isEditor()) { toast("Entre no Modo Editor.", "warn"); return; }
           const rec = Object.assign({ id: Date.now(), status: "AUTO", rev: 1 }, it);
           delete rec.deletedAt; delete rec.expiresAt;
           window.VoithDB.state.instruments.unshift(rec);
           saveTrash(items.filter((x) => x.code !== it.code));
           if (typeof window.renderAllViews === "function") window.renderAllViews();
           await window.VoithCloud.saveDelta({ instUpsert: [rec] }, [{ module: "Lixeira", action: "Restaura\u00e7\u00e3o", target: rec.code, field: "Status", before: "Lixeira", after: "Ativo", details: "Restaurado da Lixeira 30d" }]);
-          toast(`\u2713 ${rec.code} restaurado!`, "success");
-          draw();
+          toast(`\u2713 ${rec.code} restaurado!`, "success"); draw();
         };
       });
-      ov.querySelectorAll("[data-del]").forEach((b) => {
-        b.onclick = () => { saveTrash(items.filter((x) => x.code !== b.getAttribute("data-del"))); draw(); };
-      });
+      ov.querySelectorAll("[data-del]").forEach((b) => { b.onclick = () => { saveTrash(items.filter((x) => x.code !== b.getAttribute("data-del"))); draw(); }; });
     };
     document.body.appendChild(ov);
     ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
@@ -1381,53 +1454,36 @@
 
   const openSanitationModal = () => {
     FleetStore.sync(true);
-    const old = document.getElementById("vu-san-modal");
-    if (old) old.remove();
+    const old = document.getElementById("vu-san-modal"); if (old) old.remove();
     const dups = Array.from(FleetStore.dupGroups.entries()).filter(([, a]) => a.length > 1).map(([code, a]) => ({ id: a[0].id, code, desc: a[0].desc, info: `${a.length}x no cadastro`, tag: "Duplicado" }));
     const badDate = FleetStore.list.filter((x) => !x.dateInfo.valid).map((d) => ({ id: d.id, code: d.code, desc: d.desc, info: `Data: ${d.validade || "Vazia"}`, tag: "Data Inv\u00e1lida" }));
     const noLocal = FleetStore.list.filter((x) => !x.local || x.local === "-" || norm(x.local) === "sem local").map((d) => ({ id: d.id, code: d.code, desc: d.desc, info: "Sem local f\u00edsico", tag: "Sem Local" }));
-    const noRange = FleetStore.list.filter((x) => !x.hasFaixa).map((d) => ({ id: d.id, code: d.code, desc: d.desc, info: "Sem faixa cadastrada", tag: "Sem Faixa" }));
+    const noRange = FleetStore.list.filter((x) => !x.hasFaixa).map((d) => ({ id: d.id, code: d.code, desc: d.desc, info: "Sem faixa", tag: "Sem Faixa" }));
     const all = [...dups, ...badDate, ...noLocal.slice(0, 50), ...noRange.slice(0, 50)];
-
-    const ov = document.createElement("div");
-    ov.id = "vu-san-modal";
+    const ov = document.createElement("div"); ov.id = "vu-san-modal";
     ov.style.cssText = "position:fixed;inset:0;z-index:2147482920;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,sans-serif;";
     ov.innerHTML =
       `<div class="vu-modal-card" style="width:min(860px,96vw);max-height:88vh;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 26px 70px rgba(0,0,0,.48);display:flex;flex-direction:column;">` +
-        `<div style="background:linear-gradient(90deg,#1e1b4b,#4338ca);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;">` +
-          `<div><strong style="font-size:15.5px;">Painel de Saneamento (${FleetStore.list.length} instrumentos)</strong><div style="font-size:11.5px;color:#c7d2fe;">Duplicados: ${dups.length} &bull; Datas Inv\u00e1lidas: ${badDate.length} &bull; Sem Local: ${noLocal.length} &bull; Sem Faixa: ${noRange.length}</div></div>` +
-          `<button type="button" id="vu-san-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button>` +
-        `</div>` +
-        `<div style="padding:14px 18px;overflow-y:auto;display:grid;gap:7px;flex:1;">` +
-          (all.length
-            ? all.map((it) => `<div class="vu-modal-box" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;"><span><strong style="color:#004899;">${escHtml(it.code)}</strong> \u2014 ${escHtml(it.desc)} <small style="color:#64748b;">(${escHtml(it.info)})</small></span><div style="display:flex;gap:6px;align-items:center;"><span style="padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-weight:800;font-size:10.5px;">${it.tag}</span><button type="button" data-so="${it.id}" class="vu-btn-sm" style="padding:3px 8px;font-size:11px;">Abrir</button></div></div>`).join("")
-            : `<div style="padding:24px;text-align:center;color:#15803d;font-weight:700;">Cadastro 100% saneado!</div>`) +
-        `</div>` +
+        `<div style="background:linear-gradient(90deg,#1e1b4b,#4338ca);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;"><div><strong style="font-size:15.5px;">Painel de Saneamento (${FleetStore.list.length} instrumentos)</strong><div style="font-size:11.5px;color:#c7d2fe;">Duplicados: ${dups.length} &bull; Datas Inv\u00e1lidas: ${badDate.length} &bull; Sem Local: ${noLocal.length} &bull; Sem Faixa: ${noRange.length}</div></div><button type="button" id="vu-san-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button></div>` +
+        `<div style="padding:14px 18px;overflow-y:auto;display:grid;gap:7px;flex:1;">${all.length ? all.map((it) => `<div class="vu-modal-box" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;"><span><strong style="color:#004899;">${escHtml(it.code)}</strong> \u2014 ${escHtml(it.desc)} <small style="color:#64748b;">(${escHtml(it.info)})</small></span><div style="display:flex;gap:6px;align-items:center;"><span style="padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-weight:800;font-size:10.5px;">${it.tag}</span><button type="button" data-so="${it.id}" class="vu-btn-sm" style="padding:3px 8px;font-size:11px;">Abrir</button></div></div>`).join("") : `<div style="padding:24px;text-align:center;color:#15803d;font-weight:700;">Cadastro 100% saneado!</div>`}</div>` +
       `</div>`;
     document.body.appendChild(ov);
     ov.querySelector("#vu-san-x").onclick = () => ov.remove();
     ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
-    ov.querySelectorAll("[data-so]").forEach((b) => {
-      b.onclick = () => { ov.remove(); if (typeof window.openInspectorModal === "function") window.openInspectorModal(Number(b.getAttribute("data-so"))); };
-    });
+    ov.querySelectorAll("[data-so]").forEach((b) => { b.onclick = () => { ov.remove(); if (typeof window.openInspectorModal === "function") window.openInspectorModal(Number(b.getAttribute("data-so"))); }; });
   };
 
   const openBatchEditModal = () => {
-    const db = window.VoithDB && window.VoithDB.state;
+    const db = window.VoithDB?.state;
     if (!db?.selectedIds?.size) { toast("Selecione ao menos um item na tabela.", "warn"); return; }
     const ids = Array.from(db.selectedIds);
-    const old = document.getElementById("vu-bedit-modal");
-    if (old) old.remove();
-    const ov = document.createElement("div");
-    ov.id = "vu-bedit-modal";
+    const old = document.getElementById("vu-bedit-modal"); if (old) old.remove();
+    const ov = document.createElement("div"); ov.id = "vu-bedit-modal";
     ov.style.cssText = "position:fixed;inset:0;z-index:2147482920;background:rgba(15,23,42,.66);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Inter,sans-serif;";
     ov.innerHTML =
       `<div class="vu-modal-card" style="width:min(460px,95vw);background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);">` +
         `<div style="background:linear-gradient(90deg,#002466,#0284c7);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:15px;">Edi\u00e7\u00e3o em Massa (${ids.length} itens)</strong><button type="button" id="vu-be-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button></div>` +
-        `<div style="padding:16px 18px;display:grid;gap:11px;font-size:12.5px;">` +
-          `<label style="display:grid;gap:4px;font-weight:700;">Campo:<select id="vu-be-field" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;"><option value="proxCal">Pr\u00f3xima Calibra\u00e7\u00e3o (DD/MM/AAAA)</option><option value="local">Local F\u00edsico / Arm\u00e1rio</option><option value="setor">Setor Oficial</option><option value="resp">Respons\u00e1vel / T\u00e9cnico</option></select></label>` +
-          `<label style="display:grid;gap:4px;font-weight:700;">Novo valor:<input id="vu-be-val" type="text" placeholder="Ex: 30/11/2027 ou Armario T1" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;"></label>` +
-        `</div>` +
+        `<div style="padding:16px 18px;display:grid;gap:11px;font-size:12.5px;"><label style="display:grid;gap:4px;font-weight:700;">Campo:<select id="vu-be-field" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;"><option value="proxCal">Pr\u00f3xima Calibra\u00e7\u00e3o (DD/MM/AAAA)</option><option value="local">Local F\u00edsico / Arm\u00e1rio</option><option value="setor">Setor Oficial</option><option value="resp">Respons\u00e1vel / T\u00e9cnico</option></select></label><label style="display:grid;gap:4px;font-weight:700;">Novo valor:<input id="vu-be-val" type="text" placeholder="Ex: 30/11/2027 ou Armario T1" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;"></label></div>` +
         `<div class="vu-modal-sub" style="padding:12px 18px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:8px;"><button type="button" id="vu-be-c" class="vu-btn-sm">Cancelar</button><button type="button" id="vu-be-go" style="padding:8px 15px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:800;cursor:pointer;">Aplicar em Todos</button></div>` +
       `</div>`;
     document.body.appendChild(ov);
@@ -1444,10 +1500,8 @@
       ids.forEach((id) => {
         const it = db.instruments.find((x) => x.id === id);
         if (!it) return;
-        it._baseRev = it.rev || 1;
-        it._baseSnapshot = window.VoithDB.makeItemSnapshot(it);
-        it[field] = val;
-        if (field === "proxCal") it.status = "AUTO";
+        it._baseRev = it.rev || 1; it._baseSnapshot = window.VoithDB.makeItemSnapshot(it);
+        it[field] = val; if (field === "proxCal") it.status = "AUTO";
         upserts.push(it);
       });
       if (typeof window.clearBatchSelection === "function") window.clearBatchSelection();
@@ -1464,10 +1518,9 @@
     r.readAsDataURL(blob);
   });
 
-  const openImporterModal = (initialTab = "diff") => {
+  const openImporterModal = (initialTab = "inventory") => {
     FleetStore.sync(true);
-    const old = document.getElementById("vu-imp-modal");
-    if (old) old.remove();
+    const old = document.getElementById("vu-imp-modal"); if (old) old.remove();
     const ac = new AbortController();
     let activeTab = initialTab;
     let parsedRows = [];
@@ -1488,29 +1541,28 @@
       return out;
     };
 
-    const ov = document.createElement("div");
-    ov.id = "vu-imp-modal";
-    ov.style.cssText = "position:fixed;inset:0;z-index:2147482900;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,sans-serif;";
+    const ov = document.createElement("div"); ov.id = "vu-imp-modal";
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147482900;background:rgba(6,15,32,.72);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,sans-serif;";
     ov.innerHTML =
-      `<div class="vu-modal-card" style="width:min(1000px,97vw);max-height:92vh;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 28px 70px rgba(0,0,0,.48);display:flex;flex-direction:column;">` +
-        `<div style="background:linear-gradient(90deg,#002466,#004899);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;">` +
-          `<div><strong style="font-size:15.5px;">Importador &amp; Atualizador Excel Diff / Imagem IA</strong><div style="font-size:11.5px;color:#bfdbfe;">Atualize em lote (Diff), cadastre novos ou leia fotos/prints via Gemini Vision.</div></div>` +
+      `<div class="vu-modal-card" style="width:min(1000px,97vw);max-height:92vh;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 28px 70px rgba(0,0,0,.48);display:flex;flex-direction:column;">` +
+        `<div style="background:linear-gradient(100deg,#001833,#004899);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #009fe3;">` +
+          `<div><strong style="font-size:15.5px;">Ler Imagem (Voith IA) &amp; Atualizador Excel Diff</strong><div style="font-size:11.5px;color:#bfdbfe;">Envie print/foto (Ctrl+V) ou cole do Excel para cadastrar novos, atualizar existentes ou lan\u00e7ar Perdidos.</div></div>` +
           `<button type="button" id="vu-imp-x" style="border:none;background:transparent;color:#fff;font-size:20px;cursor:pointer;">&times;</button>` +
         `</div>` +
-        `<div class="vu-modal-sub" style="display:flex;gap:8px;padding:10px 20px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;flex-wrap:wrap;">` +
-          `<button type="button" data-it="diff" class="vu-pill ${activeTab === "diff" ? "active" : ""}">Atualizar Existentes (Diff)</button>` +
-          `<button type="button" data-it="inventory" class="vu-pill ${activeTab === "inventory" ? "active" : ""}">Cadastrar Novos</button>` +
-          `<button type="button" data-it="lost" class="vu-pill ${activeTab === "lost" ? "active" : ""}">Perdidos / Desativados</button>` +
+        `<div class="vu-modal-sub" style="display:flex;gap:8px;padding:10px 20px;background:#f4f7fb;border-bottom:1px solid #dce4f0;flex-wrap:wrap;">` +
+          `<button type="button" data-it="inventory" class="vu-pill ${activeTab === "inventory" ? "active" : ""}">1. Cadastrar Novos</button>` +
+          `<button type="button" data-it="diff" class="vu-pill ${activeTab === "diff" ? "active" : ""}">2. Atualizar Existentes (Diff)</button>` +
+          `<button type="button" data-it="lost" class="vu-pill ${activeTab === "lost" ? "active" : ""}">3. Perdidos / Desativados</button>` +
         `</div>` +
-        `<div style="padding:14px 20px;overflow-y:auto;display:grid;gap:12px;flex:1;">` +
+        `<div style="padding:15px 20px;overflow-y:auto;display:grid;gap:12px;flex:1;">` +
           `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">` +
-            `<div class="vu-modal-box" style="border:1px solid #cbd5e1;border-radius:11px;padding:10px;display:grid;gap:6px;"><div style="display:flex;justify-content:space-between;"><strong style="font-size:12px;">Colar linhas do Excel:</strong><button type="button" id="vu-imp-parse" class="vu-btn-sm">Analisar</button></div><textarea id="vu-imp-raw" rows="3" placeholder="Ctrl+C no Excel -> Ctrl+V aqui..." style="width:100%;padding:7px;border-radius:7px;border:1px solid #cbd5e1;font-size:12px;font-family:monospace;box-sizing:border-box;"></textarea></div>` +
-            `<label class="vu-modal-box" style="border:2px dashed #60a5fa;border-radius:11px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;cursor:pointer;"><input id="vu-imp-file" type="file" accept="image/*" style="display:none;"><strong style="font-size:13px;color:#004899;">Enviar Print ou Foto (Gemini IA)</strong><span style="font-size:11.5px;color:#64748b;">Tamb\u00e9m aceita Ctrl + V de imagem</span></label>` +
+            `<label class="vu-modal-box" style="border:2px dashed #0284c7;border-radius:13px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;cursor:pointer;background:rgba(2,132,199,.05);"><input id="vu-imp-file" type="file" accept="image/*" style="display:none;"><div style="color:#0284c7;">${ICONS.cam}</div><strong style="font-size:13px;color:#004899;">Enviar Print ou Foto (Voith IA)</strong><span style="font-size:11.5px;color:var(--voith-muted);">Clique para escolher ou pressione <strong>Ctrl + V</strong> com a imagem copiada</span></label>` +
+            `<div class="vu-modal-box" style="border:1px solid var(--voith-border-strong);border-radius:13px;padding:11px;display:grid;gap:6px;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:12px;">Colar linhas do Excel:</strong><button type="button" id="vu-imp-parse" class="vu-btn-sm">Analisar</button></div><textarea id="vu-imp-raw" rows="3" placeholder="Ctrl+C no Excel -> Ctrl+V aqui..." style="width:100%;padding:7px;border-radius:8px;border:1px solid var(--voith-border-strong);font-size:12px;font-family:monospace;box-sizing:border-box;"></textarea></div>` +
           `</div>` +
-          `<div id="vu-imp-st" style="font-size:12.5px;font-weight:700;color:#0369a1;"></div>` +
-          `<div id="vu-imp-wrap" style="display:none;overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:740px;"><thead id="vu-imp-th"></thead><tbody id="vu-imp-tb"></tbody></table></div>` +
+          `<div id="vu-imp-st" style="font-size:12.5px;font-weight:700;color:#0284c7;"></div>` +
+          `<div id="vu-imp-wrap" style="display:none;overflow-x:auto;border:1px solid var(--voith-border);border-radius:11px;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:740px;"><thead id="vu-imp-th"></thead><tbody id="vu-imp-tb"></tbody></table></div>` +
         `</div>` +
-        `<div class="vu-modal-sub" style="padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;"><button type="button" id="vu-imp-c" class="vu-btn-sm">Cancelar</button><button type="button" id="vu-imp-run" disabled style="padding:8px 16px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;opacity:.55;">Executar (0)</button></div>` +
+        `<div class="vu-modal-sub" style="padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;"><button type="button" id="vu-imp-c" class="vu-btn-sm">Cancelar</button><button type="button" id="vu-imp-run" disabled style="padding:8px 16px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;opacity:.55;">Executar (0)</button></div>` +
       `</div>`;
 
     document.body.appendChild(ov);
@@ -1529,7 +1581,6 @@
     const renderPreview = () => {
       wrapEl.style.display = parsedRows.length ? "block" : "none";
       if (!parsedRows.length) { runBtn.disabled = true; runBtn.style.opacity = ".55"; return; }
-
       if (activeTab === "diff") {
         const evals = parsedRows.map((r) => {
           const ex = FleetStore.map.get(r.code);
@@ -1545,13 +1596,12 @@
         });
         const act = evals.filter((x) => x.status === "changed").length;
         stEl.textContent = `Modo Diff: ${act} instrumento(s) com altera\u00e7\u00f5es detectadas.`;
-        thEl.innerHTML = `<tr style="background:#eff6ff;text-align:left;"><th style="padding:8px;width:30px;"></th><th style="padding:8px;">C\u00f3digo</th><th style="padding:8px;">Altera\u00e7\u00f5es (Antes &rarr; Depois)</th></tr>`;
+        thEl.innerHTML = `<tr style="background:rgba(2,132,199,.1);text-align:left;"><th style="padding:8px;width:30px;"></th><th style="padding:8px;">C\u00f3digo</th><th style="padding:8px;">Altera\u00e7\u00f5es (Antes &rarr; Depois)</th></tr>`;
         tbEl.innerHTML = evals.map((x) =>
-          `<tr style="border-top:1px solid #e2e8f0;"><td style="padding:7px 8px;"><input type="checkbox" class="vu-ichk" ${x.status === "changed" ? "checked" : "disabled"}></td><td style="padding:7px 8px;font-weight:800;color:#004899;">${escHtml(x.r.code)}</td><td style="padding:7px 8px;">${x.status === "changed" ? x.changes.map((c) => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:#dbeafe;color:#1e3a8a;font-size:11.5px;"><strong>${c.lbl}:</strong> ${escHtml(c.o)} &rarr; <strong>${escHtml(c.n)}</strong></span>`).join("") : (x.status === "new" ? "N\u00e3o cadastrado (use aba Cadastrar Novos)" : "Sem altera\u00e7\u00f5es")}</td></tr>`
+          `<tr style="border-top:1px solid var(--voith-border);"><td style="padding:7px 8px;"><input type="checkbox" class="vu-ichk" ${x.status === "changed" ? "checked" : "disabled"}></td><td style="padding:7px 8px;font-weight:800;color:#004899;">${escHtml(x.r.code)}</td><td style="padding:7px 8px;">${x.status === "changed" ? x.changes.map((c) => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:#dbeafe;color:#1e3a8a;font-size:11.5px;"><strong>${c.lbl}:</strong> ${escHtml(c.o)} &rarr; <strong>${escHtml(c.n)}</strong></span>`).join("") : (x.status === "new" ? "N\u00e3o cadastrado (use aba Cadastrar Novos)" : "Sem altera\u00e7\u00f5es")}</td></tr>`
         ).join("");
         runBtn.textContent = `Aplicar Atualiza\u00e7\u00f5es (${act})`;
-        runBtn.disabled = act === 0;
-        runBtn.style.opacity = act ? "1" : ".55";
+        runBtn.disabled = act === 0; runBtn.style.opacity = act ? "1" : ".55";
         runBtn.onclick = async () => {
           if (!window.VoithDB?.isEditor()) { toast("Entre no Modo Editor.", "warn"); return; }
           const chks = tbEl.querySelectorAll(".vu-ichk");
@@ -1560,11 +1610,8 @@
           window.VoithDB.pushUndo("Diff Excel");
           const upserts = [];
           chosen.forEach((x) => {
-            const it = x.ex.raw;
-            it._baseRev = it.rev || 1;
-            it._baseSnapshot = window.VoithDB.makeItemSnapshot(it);
-            x.changes.forEach((c) => { it[c.f] = c.n; });
-            upserts.push(it);
+            const it = x.ex.raw; it._baseRev = it.rev || 1; it._baseSnapshot = window.VoithDB.makeItemSnapshot(it);
+            x.changes.forEach((c) => { it[c.f] = c.n; }); upserts.push(it);
           });
           if (typeof window.renderAllViews === "function") window.renderAllViews();
           const res = await window.VoithCloud.saveDelta({ instUpsert: upserts }, [{ module: "Invent\u00e1rio", action: "Diff Excel", target: `${upserts.length} itens`, field: "Lote", before: "-", after: "Atualizado", details: "Atualizado em lote" }]);
@@ -1572,16 +1619,15 @@
         };
       } else {
         let ready = 0;
-        thEl.innerHTML = `<tr style="background:#f1f5f9;text-align:left;"><th style="padding:8px;width:30px;"></th><th style="padding:8px;">C\u00f3digo</th><th style="padding:8px;">Descri\u00e7\u00e3o</th><th style="padding:8px;">Validade</th><th style="padding:8px;">Setor</th></tr>`;
+        thEl.innerHTML = `<tr style="background:var(--voith-surface-2);text-align:left;"><th style="padding:8px;width:30px;"></th><th style="padding:8px;">C\u00f3digo</th><th style="padding:8px;">Descri\u00e7\u00e3o</th><th style="padding:8px;">Validade</th><th style="padding:8px;">Setor</th></tr>`;
         tbEl.innerHTML = parsedRows.map((r) => {
           const dup = activeTab === "inventory" && FleetStore.map.has(r.code);
           if (!dup) ready++;
-          return `<tr style="border-top:1px solid #e2e8f0;background:${dup ? "rgba(220,38,38,.08)" : "transparent"};"><td style="padding:7px 8px;"><input type="checkbox" class="vu-ichk" ${dup ? "disabled" : "checked"}></td><td style="padding:7px 8px;font-weight:800;">${escHtml(r.code)}${dup ? '<div style="font-size:10px;color:#dc2626;">J\u00e1 cadastrado</div>' : ""}</td><td style="padding:7px 8px;">${escHtml(r.desc)}</td><td style="padding:7px 8px;">${escHtml(r.validade)}</td><td style="padding:7px 8px;">${escHtml(r.setor)}</td></tr>`;
+          return `<tr style="border-top:1px solid var(--voith-border);background:${dup ? "rgba(220,38,38,.08)" : "transparent"};"><td style="padding:7px 8px;"><input type="checkbox" class="vu-ichk" ${dup ? "disabled" : "checked"}></td><td style="padding:7px 8px;font-weight:800;">${escHtml(r.code)}${dup ? '<div style="font-size:10px;color:#dc2626;">J\u00e1 cadastrado</div>' : ""}</td><td style="padding:7px 8px;">${escHtml(r.desc)}</td><td style="padding:7px 8px;">${escHtml(r.validade)}</td><td style="padding:7px 8px;">${escHtml(r.setor)}</td></tr>`;
         }).join("");
         stEl.textContent = `${ready} item(ns) pronto(s) para gravar.`;
         runBtn.textContent = `Gravar (${ready})`;
-        runBtn.disabled = ready === 0;
-        runBtn.style.opacity = ready ? "1" : ".55";
+        runBtn.disabled = ready === 0; runBtn.style.opacity = ready ? "1" : ".55";
         runBtn.onclick = async () => {
           if (!window.VoithDB?.isEditor()) { toast("Entre no Modo Editor.", "warn"); return; }
           const chks = tbEl.querySelectorAll(".vu-ichk");
@@ -1607,16 +1653,19 @@
     };
 
     const handleImg = async (blob) => {
-      stEl.textContent = "Lendo imagem com Gemini Vision IA...";
+      stEl.style.color = "#0284c7";
+      stEl.textContent = "Lendo imagem com Voith IA na nuvem...";
       try {
         const b64 = await blobToBase64(blob);
-        const prompt = "Extraia TODOS os instrumentos desta imagem em linhas separadas por TAB (TSV), sem cabe\u00e7alho e sem markdown, nesta ordem: CODIGO\tDESCRICAO\tVALIDADE_DD_MM_AAAA\tCENTRO_CUSTO\tSETOR\tRESPONSAVEL\tFAIXA_MIN\tFAIXA_MAX";
+        const prompt = "Extraia TODOS os instrumentos de metrologia desta imagem em linhas separadas por TAB (TSV), sem cabe\u00e7alho e sem markdown, exatamente nesta ordem de 8 colunas:\nCODIGO\tDESCRICAO\tVALIDADE_DD_MM_AAAA\tCENTRO_CUSTO\tSETOR\tRESPONSAVEL\tFAIXA_MIN\tFAIXA_MAX\nSe alguma coluna n\u00e3o existir, deixe vazia.";
         const tsv = await callGeminiApi([{ text: prompt }, { inlineData: { mimeType: blob.type || "image/jpeg", data: b64 } }], { temperature: 0.1 });
         rawInp.value = tsv.replace(/^```[a-z]*\s*/i, "").replace(/```\s*$/i, "").trim();
         parsedRows = parseText(rawInp.value);
+        stEl.style.color = "#15803d";
         renderPreview();
       } catch (err) {
-        stEl.textContent = err.message === "NO_KEY" ? "Configure sua chave gratuita da API Gemini no bot\u00e3o Voith IA para ler fotos." : ("Erro: " + err.message);
+        stEl.style.color = "#dc2626";
+        stEl.textContent = "Erro na leitura: " + (err?.message || err);
       }
     };
 
@@ -1632,10 +1681,14 @@
           if (items[i].type?.startsWith("image/")) { ev.preventDefault(); handleImg(items[i].getAsFile()); return; }
         }
       }
+      const txt = String(ev.clipboardData?.getData("text/plain") || "").trim();
+      if (txt && document.activeElement !== rawInp) {
+        ev.preventDefault(); rawInp.value = txt; parsedRows = parseText(txt); renderPreview();
+      }
     }, { signal: ac.signal });
   };
 
-  /* ==================== 11. BUSCA POR MEDIDA + BARRAS POR TELA ==================== */
+  /* ==================== 11. BUSCA POR MEDIDA + BARRA SUPERIOR + TELAS ==================== */
   let ddBox = null, ddAnchor = null;
   const closeDd = () => { if (ddBox) ddBox.style.display = "none"; ddAnchor = null; };
   const handleSmartRangeSearch = (inp) => {
@@ -1661,8 +1714,7 @@
     }).slice(0, 20);
 
     if (!ddBox || !ddBox.isConnected) {
-      ddBox = document.createElement("div");
-      ddBox.id = "vu-dd-box";
+      ddBox = document.createElement("div"); ddBox.id = "vu-dd-box";
       ddBox.style.cssText = "position:fixed;display:none;z-index:2147482700;background:#fff;border:1px solid #0284c7;border-radius:11px;box-shadow:0 18px 42px rgba(15,23,42,.26);max-height:240px;overflow-y:auto;font-family:Inter,sans-serif;color:#0f172a;";
       document.body.appendChild(ddBox);
     }
@@ -1675,9 +1727,7 @@
       `<div style="padding:7px 11px;background:rgba(2,132,199,.1);font-size:11.5px;font-weight:800;">Busca por Medida (${hits.length})</div>` +
       (hits.length ? hits.map((it) => `<button type="button" data-sc="${escHtml(it.code)}" style="display:flex;justify-content:space-between;width:100%;padding:8px 11px;border:none;border-bottom:1px solid #f1f5f9;background:#fff;text-align:left;cursor:pointer;font-size:12px;"><span><strong style="color:#004899;">${escHtml(it.code)}</strong> \u2014 ${escHtml(it.desc)}</span><span style="padding:2px 7px;border-radius:999px;background:#dcfce7;color:#166534;font-size:10.5px;font-weight:800;">${escHtml(it.faixa)}</span></button>`).join("") : `<div style="padding:10px;font-size:12px;color:#64748b;">Nenhum instrumento compat\u00edvel.</div>`);
     ddBox.style.display = "block";
-    ddBox.querySelectorAll("[data-sc]").forEach((b) => {
-      b.onmousedown = (e) => { e.preventDefault(); setControlValue(inp, b.getAttribute("data-sc")); closeDd(); };
-    });
+    ddBox.querySelectorAll("[data-sc]").forEach((b) => { b.onmousedown = (e) => { e.preventDefault(); setControlValue(inp, b.getAttribute("data-sc")); closeDd(); }; });
   };
 
   let activeFam = null, activeSub = null;
@@ -1688,17 +1738,166 @@
     { id: "el",  label: "El\u00e9trica", subs: ["Mult\u00edmetro", "Alicate", "Meg\u00f4hmetro", "Tac\u00f4metro"] }
   ];
 
-  const renderTopbarAiButton = () => {
+  let deferredPwaPrompt = null;
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    deferredPwaPrompt = ev;
+  });
+
+  const ICON_DL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`;
+
+  const openAppDownloadModal = async () => {
+    const old = document.getElementById("vu-app-dl-modal");
+    if (old) old.remove();
+
+    const REPO = "carvpab/metrologia-voith";
+    const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
+    const fmtMB = (bytes) => (Number(bytes) > 0 ? `${(Number(bytes) / 1048576).toFixed(1)} MB` : "");
+    const fmtDate = (iso) => {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR");
+    };
+
+    const ov = document.createElement("div");
+    ov.id = "vu-app-dl-modal";
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147482935;background:rgba(6,15,32,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,system-ui,sans-serif;";
+    ov.innerHTML =
+      `<div class="vu-modal-card" style="width:min(680px,96vw);max-height:90vh;background:#ffffff;color:#0f172a;border-radius:18px;overflow:hidden;box-shadow:0 28px 75px rgba(2,10,28,.55);display:flex;flex-direction:column;">` +
+        `<div style="background:linear-gradient(110deg,#001833 0%,#003575 58%,#0068b8 100%);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #009fe3;">` +
+          `<div>` +
+            `<div style="font-size:15.5px;font-weight:800;">Baixar Aplicativo Voith Metrologia</div>` +
+            `<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Instaladores oficiais para Android (.APK) e Windows (.EXE) sincronizados com o Supabase.</div>` +
+          `</div>` +
+          `<button type="button" id="vu-dl-x" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:19px;line-height:1;cursor:pointer;">&times;</button>` +
+        `</div>` +
+        `<div id="vu-dl-body" style="padding:18px 20px;overflow-y:auto;display:grid;gap:12px;">` +
+          `<div style="display:flex;align-items:center;gap:9px;color:#0284c7;font-size:12.5px;font-weight:700;"><span style="width:14px;height:14px;border-radius:50%;border:2px solid rgba(2,132,199,.25);border-top-color:#0284c7;display:inline-block;animation:vuSpin .7s linear infinite;"></span><span>Buscando vers\u00e3o mais recente no GitHub Releases...</span></div>` +
+        `</div>` +
+        `<div class="vu-modal-sub" style="padding:11px 20px;background:#f4f7fb;border-top:1px solid #dce4f0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;">` +
+          `<a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;font-weight:800;text-decoration:none;">Ver todas as vers\u00f5es no GitHub &nearr;</a>` +
+          `<div style="display:flex;gap:8px;">` +
+            (deferredPwaPrompt ? `<button type="button" id="vu-dl-pwa" class="vu-btn-sm">Instalar Web App (PWA)</button>` : "") +
+            `<button type="button" id="vu-dl-close" class="vu-btn-sm">Fechar</button>` +
+          `</div>` +
+        `</div>` +
+      `</div>`;
+
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.querySelector("#vu-dl-x").onclick = close;
+    ov.querySelector("#vu-dl-close").onclick = close;
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+    const pwaBtn = ov.querySelector("#vu-dl-pwa");
+    if (pwaBtn && deferredPwaPrompt) {
+      pwaBtn.onclick = async () => {
+        try { deferredPwaPrompt.prompt(); await deferredPwaPrompt.userChoice; deferredPwaPrompt = null; pwaBtn.remove(); } catch (_) {}
+      };
+    }
+
+    let apk = null, exe = null;
+
+    // 1. Verifica eventuais URLs configuradas no VoithDB/OTA ou VOITH_CONFIG
+    try {
+      const sources = [window.VOITH_CONFIG, window.VoithDB?.state?.ota, window.VoithDB?.state?.otaRelease, window.VoithDB?.state?.release];
+      sources.forEach((src) => {
+        if (!src || typeof src !== "object") return;
+        const ver = src.version || src.tag || "";
+        const apkU = src.apkUrl || src.apk_url || src.androidUrl || src.android_url || "";
+        const exeU = src.exeUrl || src.exe_url || src.windowsUrl || src.windows_url || "";
+        if (!apk && apkU) apk = { name: "Voith-Metrologia.apk", url: apkU, tag: ver, size: 0, date: "" };
+        if (!exe && exeU) exe = { name: "Voith-Metrologia.exe", url: exeU, tag: ver, size: 0, date: "" };
+      });
+    } catch (_) {}
+
+    // 2. Busca automaticamente as ultimas Releases publicadas no GitHub
+    try {
+      const res = await nativeFetch(`https://api.github.com/repos/${REPO}/releases?per_page=5`);
+      if (res && res.ok) {
+        const rels = await res.json();
+        if (Array.isArray(rels)) {
+          for (let i = 0; i < rels.length; i++) {
+            const rel = rels[i];
+            const assets = Array.isArray(rel?.assets) ? rel.assets : [];
+            if (!apk) {
+              const hit = assets.find((a) => /\.apk$/i.test(a.name || ""));
+              if (hit) apk = { name: hit.name, url: hit.browser_download_url, tag: rel.tag_name || rel.name || "", size: hit.size, date: rel.published_at };
+            }
+            if (!exe) {
+              const hit =
+                assets.find((a) => /\.exe$/i.test(a.name || "")) ||
+                assets.find((a) => /\.msi$/i.test(a.name || "")) ||
+                assets.find((a) => /(win|windows|setup|portable).*\.zip$/i.test(a.name || ""));
+              if (hit) exe = { name: hit.name, url: hit.browser_download_url, tag: rel.tag_name || rel.name || "", size: hit.size, date: rel.published_at };
+            }
+            if (apk && exe) break;
+          }
+        }
+      }
+    } catch (_) {}
+
+    const bodyEl = ov.querySelector("#vu-dl-body");
+    if (!bodyEl) return;
+
+    const cardHtml = (title, accent, bgTint, item, hint) => {
+      const meta = item
+        ? [item.tag, fmtMB(item.size), fmtDate(item.date)].filter(Boolean).join(" \u2022 ")
+        : "Acesse a p\u00e1gina de Releases para escolher a vers\u00e3o";
+      const btnHref = item ? item.url : RELEASES_PAGE;
+      const btnLabel = item ? `Baixar ${escHtml(item.name)}` : "Abrir Releases no GitHub";
+      return (
+        `<div class="vu-modal-box" style="padding:15px 16px;border-radius:14px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:10px;">` +
+          `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">` +
+            `<div>` +
+              `<div style="font-size:14px;font-weight:800;color:var(--voith-text);">${title}</div>` +
+              `<div style="font-size:11.5px;color:var(--voith-muted);margin-top:2px;">${escHtml(meta)}</div>` +
+            `</div>` +
+            `<span style="padding:2px 8px;border-radius:999px;background:${bgTint};color:${accent};font-size:10.5px;font-weight:800;">${item ? "Dispon\u00edvel" : "GitHub"}</span>` +
+          `</div>` +
+          `<div style="font-size:11.5px;color:var(--voith-muted);line-height:1.45;">${hint}</div>` +
+          `<a href="${escHtml(btnHref)}" target="_blank" rel="noopener noreferrer" ${item ? "download" : ""} style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:10px;background:${accent};color:#ffffff;font-weight:800;font-size:12.5px;text-decoration:none;word-break:break-all;">${ICON_DL}<span>${btnLabel}</span></a>` +
+        `</div>`
+      );
+    };
+
+    bodyEl.innerHTML =
+      `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;">` +
+        cardHtml("Android (.APK)", "#059669", "rgba(16,185,129,.15)", apk, "Ideal para uso no ch\u00e3o de f\u00e1brica (c\u00e2mera, ditado por voz e cautela r\u00e1pida). Se solicitado, permita instala\u00e7\u00e3o de fontes desconhecidas.") +
+        cardHtml("Windows (.EXE)", "#004899", "rgba(0,72,153,.14)", exe, "Aplicativo desktop dedicado para PCs da Metrologia. Caso o Windows SmartScreen exiba aviso, clique em <strong>Mais informa\u00e7\u00f5es &rarr; Executar assim mesmo</strong>.") +
+      `</div>`;
+  };
+  const renderTopbarButtons = () => {
     const newItemBtn = document.querySelector("header button[onclick*='openInspectorModal(-1)']");
-    if (!newItemBtn || !newItemBtn.parentElement || document.getElementById("vu-ai-top-btn")) return;
-    const btn = document.createElement("button");
-    btn.id = "vu-ai-top-btn";
-    btn.type = "button";
-    btn.title = "Assistente Voith IA (Alt+A)";
-    btn.style.cssText = "padding:6px 11px;border-radius:9px;border:1px solid #38bdf8;background:linear-gradient(90deg,#002466,#0284c7);color:#ffffff;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 4px 12px rgba(2,132,199,.25);";
-    btn.textContent = "Voith IA";
-    btn.onclick = () => openAiCopilotModal("ask");
-    newItemBtn.insertAdjacentElement("beforebegin", btn);
+    if (!newItemBtn || !newItemBtn.parentElement) return;
+
+    if (!document.getElementById("vu-ai-top-btn")) {
+      const btn = document.createElement("button");
+      btn.id = "vu-ai-top-btn"; btn.type = "button"; btn.title = "Assistente Voith IA (Alt+A)";
+      btn.style.cssText = "padding:6px 12px;border-radius:9px;border:1px solid #38bdf8;background:linear-gradient(90deg,#001d4a,#0052a3);color:#ffffff;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,72,153,.28);";
+      btn.innerHTML = `${ICONS.spark}<span>Voith IA</span>`;
+      btn.onclick = () => openAiCopilotModal("ask");
+      newItemBtn.insertAdjacentElement("beforebegin", btn);
+    }
+
+    if (!document.getElementById("vu-top-img-btn")) {
+      const ib = document.createElement("button");
+      ib.id = "vu-top-img-btn"; ib.type = "button"; ib.className = "editor-only";
+      ib.title = "Ler Imagem (Voith IA) / Importar Excel (Alt+I)";
+      ib.style.cssText = "padding:6px 11px;border-radius:9px;border:1px solid #0284c7;background:rgba(2,132,199,.1);color:#0369a1;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;";
+      ib.innerHTML = `${ICONS.cam}<span>Ler Imagem</span>`;
+      ib.onclick = () => openImporterModal("inventory");
+      newItemBtn.insertAdjacentElement("afterend", ib);
+    }
+    if (!document.getElementById("vu-top-app-btn")) {
+      const ab = document.createElement("button");
+      ab.id = "vu-top-app-btn"; ab.type = "button";
+      ab.title = "Baixar aplicativo Android (.APK) ou Windows (.EXE)";
+      ab.style.cssText = "padding:6px 11px;border-radius:9px;border:1px solid #059669;background:rgba(16,185,129,.1);color:#047857;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;";
+      ab.innerHTML = `${ICON_DL}<span>App APK/EXE</span>`;
+      ab.onclick = openAppDownloadModal;
+      const aiBtn = document.getElementById("vu-ai-top-btn");
+      (aiBtn || newItemBtn).insertAdjacentElement("beforebegin", ab);
+    }
   };
 
   const renderScreenExtras = () => {
@@ -1708,15 +1907,15 @@
     if (screen === "inventory") {
       const invSec = document.getElementById("view-inventory");
       const actionBar = invSec?.querySelector("button[onclick*='openRondaModal']")?.parentElement;
-      if (actionBar && !document.getElementById("vu-inv-tools-v6")) {
+      if (actionBar && !document.getElementById("vu-inv-tools-v61")) {
         const sp = document.createElement("span");
-        sp.id = "vu-inv-tools-v6"; sp.style.display = "contents";
+        sp.id = "vu-inv-tools-v61"; sp.style.display = "contents";
         sp.innerHTML =
-          `<button type="button" id="vu-open-img-import" class="editor-only vu-btn-sm">Excel Diff / IA</button>` +
+          `<button type="button" id="vu-open-img-import" class="editor-only vu-btn-sm">${ICONS.cam}<span>Ler Imagem / Diff</span></button>` +
           `<button type="button" id="vu-saneamento-btn" class="vu-btn-sm">Saneamento</button>` +
           `<button type="button" id="vu-trash-btn" class="editor-only vu-btn-sm">Lixeira (${loadTrash().length})</button>`;
         actionBar.appendChild(sp);
-        sp.querySelector("#vu-open-img-import").onclick = () => openImporterModal("diff");
+        sp.querySelector("#vu-open-img-import").onclick = () => openImporterModal("inventory");
         sp.querySelector("#vu-saneamento-btn").onclick = openSanitationModal;
         sp.querySelector("#vu-trash-btn").onclick = openTrashModal;
       } else {
@@ -1726,8 +1925,7 @@
 
       const qbar = invSec?.querySelector(".ck-hscroll");
       if (qbar && !document.getElementById("vu-family-bar")) {
-        const box = document.createElement("div");
-        box.id = "vu-family-bar"; box.style.cssText = "display:grid;gap:6px;";
+        const box = document.createElement("div"); box.id = "vu-family-bar"; box.style.cssText = "display:grid;gap:6px;";
         const draw = () => {
           const fam = FAMILIES.find((x) => x.id === activeFam);
           box.innerHTML =
@@ -1739,8 +1937,7 @@
           box.querySelectorAll("[data-fam]").forEach((b) => { b.onclick = () => { activeFam = activeFam === (b.getAttribute("data-fam") || null) ? null : (b.getAttribute("data-fam") || null); activeSub = null; if (inp) setControlValue(inp, ""); draw(); }; });
           box.querySelectorAll("[data-sub]").forEach((b) => { b.onclick = () => { const s = b.getAttribute("data-sub"); activeSub = activeSub === s ? null : s; if (inp) setControlValue(inp, activeSub || ""); draw(); }; });
         };
-        qbar.insertAdjacentElement("afterend", box);
-        draw();
+        qbar.insertAdjacentElement("afterend", box); draw();
       }
 
       const dock = document.getElementById("batchDock");
@@ -1760,8 +1957,8 @@
       if (newCustBtn && newCustBtn.parentElement && !document.getElementById("vu-cust-voice-btn")) {
         const vb = document.createElement("button");
         vb.id = "vu-cust-voice-btn"; vb.type = "button"; vb.className = "editor-only vu-btn-sm";
-        vb.style.cssText = "padding:7px 12px;border-radius:9px;border:1px solid #0284c7;background:rgba(2,132,199,.12);color:#0284c7;font-weight:800;font-size:12px;cursor:pointer;";
-        vb.textContent = "Lan\u00e7ar por Frase / Voz (IA)";
+        vb.style.cssText = "padding:7px 12px;border-radius:9px;border:1px solid #0284c7;background:rgba(2,132,199,.12);color:#0284c7;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;";
+        vb.innerHTML = `${ICONS.mic}<span>Lan\u00e7ar por Frase / Voz (IA)</span>`;
         vb.onclick = () => openAiCopilotModal("custody");
         newCustBtn.insertAdjacentElement("afterend", vb);
       }
@@ -1789,8 +1986,7 @@
           const late = daysOut > 15;
           const td = tr.querySelector("td:nth-child(2)") || tr.querySelector("td");
           if (td) {
-            const sp = document.createElement("span");
-            sp.className = "vu-lab-sla-pill";
+            const sp = document.createElement("span"); sp.className = "vu-lab-sla-pill";
             sp.style.cssText = `display:inline-block;margin-top:3px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:${late ? "#fee2e2" : "#e0f2fe"};color:${late ? "#b91c1c" : "#0369a1"};`;
             sp.textContent = late ? `${daysOut}d fora \u2022 SLA >15d` : `${daysOut}d fora`;
             td.appendChild(sp);
@@ -1825,57 +2021,63 @@
       const topRep = Array.from(repMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
       wrap.innerHTML =
-        `<div class="vu-cc-card">` +
-          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-            `<div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#0284c7;">Planejamento Metrol\u00f3gico</div><div style="font-size:15px;font-weight:800;">Previs\u00e3o (Pr\u00f3ximos 6 Meses)</div></div>` +
-            `<button type="button" id="vu-cc-sum-btn" class="vu-btn-sm">Resumo IA p/ Reuni\u00e3o</button>` +
-          `</div>` +
-          `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:130px;padding-top:10px;">` +
-            buckets.map((b, i) => `<button type="button" data-cc-ym="${b.ym}" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;border:none;background:transparent;cursor:pointer;padding:0;gap:5px;"><span class="vu-cc-bar-num vu-num">${b.count}</span><div style="width:100%;max-width:40px;height:${Math.max(8, Math.round((b.count / maxC) * 100))}%;border-radius:7px 7px 3px 3px;background:${i === 0 ? "linear-gradient(180deg,#009fe3,#004899)" : "linear-gradient(180deg,#38bdf8,#0284c7)"};"></div><span style="font-size:11px;font-weight:700;color:var(--voith-muted);">${b.lbl}</span></button>`).join("") +
-          `</div>` +
-        `</div>` +
-        `<div class="vu-cc-card">` +
-          `<div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#e11d48;">Confiabilidade</div><div style="font-size:15px;font-weight:800;">Ranking de Reparos Recorrentes</div></div>` +
-          (topRep.length
-            ? `<div style="display:grid;gap:6px;">${topRep.map(([code, cnt], i) => `<div class="vu-modal-box" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);font-size:12px;"><span><strong>#${i + 1} ${escHtml(code)}</strong> \u2014 ${escHtml(FleetStore.map.get(code)?.desc || "")}</span><span style="padding:2px 8px;border-radius:999px;background:rgba(225,29,72,.15);color:#e11d48;font-size:11px;font-weight:800;">${cnt}x</span></div>`).join("")}</div>`
-            : `<div style="padding:14px;border-radius:10px;border:1px dashed var(--voith-border-strong);font-size:12px;color:var(--voith-muted);">Nenhum reparo recorrente no momento.</div>`) +
+        `<div class="vu-cc-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#0284c7;">Planejamento Metrol\u00f3gico</div><div style="font-size:15px;font-weight:800;">Previs\u00e3o (Pr\u00f3ximos 6 Meses)</div></div><button type="button" id="vu-cc-sum-btn" class="vu-btn-sm">Resumo IA p/ Reuni\u00e3o</button></div>` +
+        `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:130px;padding-top:10px;">${buckets.map((b, i) => `<button type="button" data-cc-ym="${b.ym}" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;border:none;background:transparent;cursor:pointer;padding:0;gap:5px;"><span class="vu-cc-bar-num vu-num">${b.count}</span><div style="width:100%;max-width:40px;height:${Math.max(8, Math.round((b.count / maxC) * 100))}%;border-radius:7px 7px 3px 3px;background:${i === 0 ? "linear-gradient(180deg,#009fe3,#004899)" : "linear-gradient(180deg,#38bdf8,#0284c7)"};"></div><span style="font-size:11px;font-weight:700;color:var(--voith-muted);">${b.lbl}</span></button>`).join("")}</div></div>` +
+        `<div class="vu-cc-card"><div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#e11d48;">Confiabilidade</div><div style="font-size:15px;font-weight:800;">Ranking de Reparos Recorrentes</div></div>` +
+        (topRep.length ? `<div style="display:grid;gap:6px;">${topRep.map(([code, cnt], i) => `<div class="vu-modal-box" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);font-size:12px;"><span><strong>#${i + 1} ${escHtml(code)}</strong> \u2014 ${escHtml(FleetStore.map.get(code)?.desc || "")}</span><span style="padding:2px 8px;border-radius:999px;background:rgba(225,29,72,.15);color:#e11d48;font-size:11px;font-weight:800;">${cnt}x</span></div>`).join("")}</div>` : `<div style="padding:14px;border-radius:10px;border:1px dashed var(--voith-border-strong);font-size:12px;color:var(--voith-muted);">Nenhum reparo recorrente no momento.</div>`) +
         `</div>`;
 
       wrap.querySelector("#vu-cc-sum-btn").onclick = () => openAiCopilotModal("summary");
-      wrap.querySelectorAll("[data-cc-ym]").forEach((b) => {
-        b.onclick = () => { if (typeof window.jumpToInventoryFilter === "function") window.jumpToInventoryFilter({ month: b.getAttribute("data-cc-ym") }); };
-      });
+      wrap.querySelectorAll("[data-cc-ym]").forEach((b) => { b.onclick = () => { if (typeof window.jumpToInventoryFilter === "function") window.jumpToInventoryFilter({ month: b.getAttribute("data-cc-ym") }); }; });
     }
   };
 
-  /* ==================== 12. CSS ÚNICO & MOTOR CENTRAL ==================== */
+  /* ==================== 12. CSS EXECUTIVO ÚNICO & MOTOR CENTRAL ==================== */
   const injectStyles = () => {
-    if (document.getElementById("vu-master-css-v6")) return;
-    const stripe = document.createElement("div");
-    stripe.id = "vu-exec-topstripe";
-    stripe.style.cssText = "position:fixed;top:0;left:0;right:0;height:3px;z-index:2147483400;pointer-events:none;background:linear-gradient(90deg,#001d52 0%,#004899 58%,#009fe3 100%);";
-    document.body.appendChild(stripe);
-
+    if (document.getElementById("vu-master-css-v61")) return;
+    if (!document.getElementById("vu-exec-topstripe")) {
+      const stripe = document.createElement("div"); stripe.id = "vu-exec-topstripe";
+      stripe.style.cssText = "position:fixed;top:0;left:0;right:0;height:3px;z-index:2147483400;pointer-events:none;background:linear-gradient(90deg,#001d52 0%,#004899 58%,#009fe3 100%);";
+      document.body.appendChild(stripe);
+    }
     const st = document.createElement("style");
-    st.id = "vu-master-css-v6";
+    st.id = "vu-master-css-v61";
     st.textContent = `
       @keyframes vuSpin { to { transform: rotate(360deg); } }
       @keyframes vuPopIn { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes vuShimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
       :root { --voith-blue: #004899; --voith-surface: #ffffff; --voith-surface-2: #f8fafc; --voith-border: #dce4f0; --voith-border-strong: #c3d1e6; --voith-text: #0f172a; --voith-muted: #52637a; }
       html.dark, html.vu-dark { --voith-surface: #0f1a2e; --voith-surface-2: #15233b; --voith-border: #1e2f4d; --voith-border-strong: #2c436b; --voith-text: #f1f5f9; --voith-muted: #94a3b8; }
       table, th, td, .vu-num { font-variant-numeric: tabular-nums !important; }
       table tbody tr { content-visibility: auto; contain-intrinsic-size: auto 54px; }
       #inventoryTableWrap table thead th, #subpanel-external table thead th { position: sticky !important; top: 0 !important; z-index: 4 !important; }
+      .vu-skel { background: linear-gradient(90deg,#e2e8f0 25%,#f1f5f9 50%,#e2e8f0 75%); background-size: 800px 100%; animation: vuShimmer 1.25s infinite linear; border-radius: 8px; }
+      html.dark .vu-skel { background: linear-gradient(90deg,#1e2f4d 25%,#283e63 50%,#1e2f4d 75%); background-size: 800px 100%; }
       .vu-strip { margin: 8px 0; padding: 7px 10px; border-radius: 11px; border: 1px solid var(--voith-border); background: var(--voith-surface); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-      .vu-pill { padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--voith-border-strong); background: var(--voith-surface-2); color: var(--voith-text); white-space: nowrap; }
+      .vu-pill { padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--voith-border-strong); background: var(--voith-surface); color: var(--voith-text); white-space: nowrap; transition: all .14s; }
+      .vu-pill:hover { border-color: #0284c7; color: #0284c7; }
       .vu-pill.active { background: var(--voith-blue) !important; border-color: var(--voith-blue) !important; color: #fff !important; }
-      .vu-btn-sm { padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 800; cursor: pointer; border: 1px solid var(--voith-border-strong); background: var(--voith-surface); color: var(--voith-blue); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+      .vu-btn-sm { padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 800; cursor: pointer; border: 1px solid var(--voith-border-strong); background: var(--voith-surface); color: var(--voith-blue); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; transition: all .14s; }
+      .vu-btn-sm:hover { border-color: #0284c7; }
       html.dark .vu-btn-sm { color: #7dd3fc; }
+      .vu-ai-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--voith-muted); white-space: nowrap; transition: all .14s; }
+      .vu-ai-tab:hover { background: rgba(0,72,153,.07); color: var(--voith-text); }
+      .vu-ai-tab.active { background: #004899; color: #ffffff !important; box-shadow: 0 4px 12px rgba(0,72,153,.24); }
+      html.dark .vu-ai-tab.active { background: #0284c7; }
+      .vu-ai-code-btn { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 7px; border: 1px solid rgba(2,132,199,.38); background: rgba(2,132,199,.1); color: #004899; font-family: monospace; font-weight: 800; font-size: 12px; cursor: pointer; transition: all .12s; }
+      .vu-ai-code-btn:hover { background: #004899; color: #ffffff; border-color: #004899; }
+      html.dark .vu-ai-code-btn { color: #7dd3fc; background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.4); }
+      html.dark .vu-ai-code-btn:hover { background: #0284c7; color: #ffffff; }
+      .vu-ai-tr { border-top: 1px solid var(--voith-border); transition: background .12s; }
+      .vu-ai-tr:hover { background: rgba(0,72,153,.04); }
+      html.dark .vu-ai-tr:hover { background: rgba(56,189,248,.07); }
       .vu-modal-card { animation: vuPopIn 0.16s ease-out; }
       html.dark .vu-modal-card { background: #0f172a !important; color: #f1f5f9 !important; border: 1px solid #334155 !important; }
       html.dark .vu-modal-sub { background: #0b1220 !important; color: #cbd5e1 !important; border-color: #1e293b !important; }
       html.dark .vu-modal-box { background: #15233b !important; color: #f1f5f9 !important; border-color: #243759 !important; }
-      html.dark .vu-modal-card input, html.dark .vu-modal-card select, html.dark .vu-modal-card textarea { background: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important; }
+      html.dark .vu-modal-card input, html.dark .vu-modal-card select, html.dark .vu-modal-card textarea { background: #0b1526 !important; color: #f8fafc !important; border-color: #334155 !important; }
+      html.dark #vu-top-img-btn { color: #7dd3fc !important; border-color: rgba(56,189,248,.45) !important; background: rgba(2,132,199,.16) !important; }
+      html.dark #vu-top-app-btn { color: #6ee7b7 !important; border-color: rgba(52,211,153,.45) !important; background: rgba(16,185,129,.16) !important; }
       html.dark #vu-dd-box { background: #0f172a !important; border-color: #38bdf8 !important; color: #f1f5f9 !important; }
       html.dark #vu-dd-box button { background: #0f172a !important; color: #f1f5f9 !important; border-bottom-color: #1e293b !important; }
       html.dark #vu-ret-val-box { background: rgba(6, 78, 59, 0.28) !important; border-color: rgba(52, 211, 153, 0.4) !important; }
@@ -1895,7 +2097,7 @@
   const runPass = () => {
     rafScheduled = false;
     document.documentElement.classList.toggle("vu-dark", document.documentElement.classList.contains("dark"));
-    renderTopbarAiButton();
+    renderTopbarButtons();
     renderScreenExtras();
     renderInspectorExtras();
     renderCustodyReturnValidityUI();
@@ -1956,10 +2158,10 @@
       const k = String(ev.key || "").toLowerCase();
       if (k === "a") { ev.preventDefault(); openAiCopilotModal("ask"); }
       else if (k === "n" && typeof window.openInspectorModal === "function") { ev.preventDefault(); window.openInspectorModal(-1); }
-      else if (k === "i") { ev.preventDefault(); openImporterModal("diff"); }
+      else if (k === "i") { ev.preventDefault(); openImporterModal("inventory"); }
       else if (k === "s") { ev.preventDefault(); openSanitationModal(); }
       else if (k === "c" && typeof window.openBatchCustody === "function") { ev.preventDefault(); window.openBatchCustody(); }
-      else if (k === "h") { ev.preventDefault(); toast("Atalhos: Alt+A (Voith IA) | Alt+N (Novo) | Alt+I (Excel Diff/IA) | Alt+S (Saneamento) | Esc (Fechar)", "info", 5500); }
+      else if (k === "h") { ev.preventDefault(); toast("Atalhos: Alt+A (Voith IA) | Alt+N (Novo) | Alt+I (Ler Imagem) | Alt+S (Saneamento) | Esc (Fechar)", "info", 5500); }
     }, true);
   };
 
@@ -1967,13 +2169,14 @@
   else boot();
 
   /* ==================== 13. API PÚBLICA COMPATÍVEL ==================== */
-  window.VoithCore = { __v60: true, fleet: FleetStore, clearLocalCacheSafely, getIdbStats };
+  window.VoithCore = { __v61: true, fleet: FleetStore, clearLocalCacheSafely, getIdbStats };
   window.VoithUpgrade = Object.assign({}, window.VoithUpgrade || {}, {
     init: () => { FleetStore.sync(true); installFuzzySearch(); schedulePass(); },
     loadSessionProfile: () => schedulePass(),
     setPendingMutations: (c) => { hostPendingMutations = Number(c || 0); updateCloudPill(false); },
     openRbacAdminModal: () => toast("Perfis gerenciados na aba Usu\u00e1rios & Logins.", "info"),
     openAiCopilotModal,
+    openAppDownloadModal,
     openImageImportModal: openImporterModal,
     openSanitationModal,
     openTrashModal,
