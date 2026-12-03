@@ -1407,7 +1407,7 @@ html body.vp-factory-mode .ck-topbar button.bg-\[\#004C97\] {
     z-index: 115 !important;
 }
 
-/* === CORREÇÃO LAYOUT MOBILE (v16.28: Topo 1 Linha c/ Ícones, Menu ⋮ Inteiro e Abas Admin) === */
+/* === CORREÇÃO LAYOUT MOBILE (v16.29: Sem Ctrl K sobrepondo ☰, Topo 1 Linha e Menu ⋮ Inteiro) === */
 html, body {
     max-width: 100%;
     overflow-x: hidden;
@@ -1574,7 +1574,7 @@ html, body {
     }
 }
 
-/* Celular: barra superior compacta em 1 linha apenas com ícones (PC intacto) */
+/* Celular: barra superior em 1 linha apenas com ícones mobile (sem Ctrl K nem botões ocultos) */
 @media (max-width: 767px) {
     .ck-topbar {
         height: 52px !important;
@@ -1587,25 +1587,30 @@ html, body {
         overflow: visible !important;
     }
 
-    .ck-topbar > div:first-child > :not(button):not(a) {
+    /* Oculta título da página e o atalho "Ctrl K" no celular */
+    .ck-topbar > div:first-child > :not(button):not(a),
+    .ck-topbar kbd {
         display: none !important;
     }
 
-    .ck-topbar > div:not(#systemMenuDropdown) {
-        display: flex !important;
+    /* Mantém os grupos da barra em 1 linha sem forçar elementos .hidden a aparecer */
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) {
+        display: flex;
         flex-wrap: nowrap !important;
         align-items: center !important;
         gap: 4px !important;
         min-width: 0;
     }
 
-    .ck-topbar > :is(button, a),
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a),
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a) {
+    /* Deixa os botões visíveis compactos (34x34) preservando .hidden e permissões */
+    .ck-topbar > :is(button, a):not(.hidden),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden) {
         position: relative !important;
         left: auto !important;
         right: auto !important;
         top: auto !important;
+        display: inline-flex;
         width: 34px !important;
         min-width: 34px !important;
         height: 34px !important;
@@ -1613,29 +1618,33 @@ html, body {
         padding: 0 !important;
         margin: 0 !important;
         gap: 0 !important;
-        display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         flex-shrink: 0 !important;
-        overflow: visible !important;
     }
 
-    .ck-topbar > :is(button, a):has(svg),
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg),
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) {
+    .ck-topbar > :is(button, a):not(.hidden):not(:has(.ck-undo-dot)),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):not(:has(.ck-undo-dot)),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):not(:has(.ck-undo-dot)) {
+        overflow: hidden !important;
+    }
+
+    .ck-topbar > :is(button, a):not(.hidden):has(svg),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) {
         font-size: 0 !important;
         line-height: 0 !important;
     }
 
-    .ck-topbar > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full),
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full),
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full) {
+    .ck-topbar > :is(button, a):not(.hidden):has(svg) > :not(svg):not(.ck-undo-dot):not(.rounded-full),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) > :not(svg):not(.ck-undo-dot):not(.rounded-full),
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) > :not(svg):not(.ck-undo-dot):not(.rounded-full) {
         display: none !important;
     }
 
-    .ck-topbar > :is(button, a):has(svg) svg,
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg) svg,
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) svg {
+    .ck-topbar > :is(button, a):not(.hidden):has(svg) svg,
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) svg,
+    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) svg {
         width: 16px !important;
         height: 16px !important;
         font-size: 16px !important;
