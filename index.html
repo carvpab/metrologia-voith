@@ -4660,7 +4660,7 @@ window.VoithCloud = (function () {
         var res = await callRpc({
             action: 'save_delta',
             delta: delta,
-            auditEvents: auditEvents || [],
+            auditEvents: (auditEvents || []).map(function (ev) { return Object.assign({ timestamp: new Date().toISOString() }, ev); }),
             force: Boolean(force)
         }, true);
         if (res && res.ok && !res.queuedOffline) {
@@ -4690,7 +4690,7 @@ window.VoithCloud = (function () {
             instrumentsData: VoithDB.state.instruments,
             calibrationHistory: VoithDB.state.history,
             lostInstrumentsData: VoithDB.state.lost,
-            auditEvents: auditEvents || [],
+            auditEvents: (auditEvents || []).map(function (ev) { return Object.assign({ timestamp: new Date().toISOString() }, ev); }),
             force: Boolean(force)
         }, false);
         if (res && res.ok) {
@@ -6836,7 +6836,7 @@ async function openItemRbcAndAudit() {
             ab.classList.remove('hidden');
             var evs = (ar && ar.ok && ar.events ? ar.events : []).filter(function (e) { return String(e.target || '').toUpperCase() === code; });
             al.innerHTML = evs.map(function (e) {
-                return '<div class="py-1 border-b border-[#DCE4EE] dark:border-[#172E4E]"><span class="font-mono text-slate-400">' + new Date(e.timestamp).toLocaleString('pt-BR') + '</span> • <strong>' + escHtml(e.displayName) + '</strong>: ' + escHtml(e.action) + ' (' + escHtml(e.details || e.after) + ')</div>';
+                return '<div class="py-1 border-b border-[#DCE4EE] dark:border-[#172E4E]"><span class="font-mono text-slate-400">' + escHtml(formatAuditDateBR(e)) + '</span> • <strong>' + escHtml(e.displayName || e.username || 'Sistema') + '</strong>: ' + escHtml(e.action) + ' (' + escHtml(e.details || e.after) + ')</div>';
             }).join('') || '<div class="text-slate-400">Sem histórico de auditoria para ' + code + '.</div>';
         }
     }
@@ -8347,19 +8347,52 @@ async function loadAuditVault() {
     }
 }
 
+function getAuditDateObj(ev) {
+    if (!ev) return null;
+    var raw = ev.timestamp || ev.createdAt || ev.created_at || ev.ts || ev.eventTime;
+    if (raw !== null && raw !== undefined && raw !== '' && raw !== 0 && raw !== '0') {
+        var d = new Date(raw);
+        if (!isNaN(d.getTime()) && d.getFullYear() >= 2000) return d;
+    }
+    var reqId = String(ev.requestId || '');
+    var m = reqId.match(/^req_([0-9a-z]+)_/i);
+    if (m) {
+        var ms = parseInt(m[1], 36);
+        if (!isNaN(ms) && ms > 946684800000) {
+            var d2 = new Date(ms);
+            if (!isNaN(d2.getTime()) && d2.getFullYear() >= 2000) return d2;
+        }
+    }
+    return null;
+}
+
+function formatAuditDateBR(ev) {
+    var d = getAuditDateObj(ev);
+    return d ? d.toLocaleString('pt-BR') : '—';
+}
+
 function renderAuditVaultTable() {
     var q = normStr(document.getElementById('auditSearchInp') ? document.getElementById('auditSearchInp').value : '');
     var rows = (VoithDB.state.auditLogs || []).filter(function (ev) {
+        if (!ev) return false;
+        var hasContent = Boolean(ev.displayName || ev.username || ev.target || ev.details || ev.before || ev.after);
+        if (!hasContent) return false;
         if (!q) return true;
         return normStr([ev.displayName, ev.username, ev.module, ev.action, ev.target, ev.details, ev.before, ev.after].join(' ')).indexOf(q) !== -1;
     });
     document.getElementById('auditVaultTbody').innerHTML = rows.map(function (ev) {
-        return '<tr><td class="p-3 font-mono whitespace-nowrap">' + new Date(ev.timestamp).toLocaleString('pt-BR') + '</td>' +
-            '<td class="p-3 font-bold">' + escHtml(ev.displayName || ev.username) + ' <span class="text-[10px] text-slate-400">(' + escHtml(ev.clientPlatform || 'WEB') + ')</span></td>' +
-            '<td class="p-3">' + escHtml(ev.module) + ' / <strong>' + escHtml(ev.action) + '</strong></td>' +
-            '<td class="p-3 font-mono font-bold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(ev.target) + '</td>' +
-            '<td class="p-3 text-slate-500">' + escHtml(ev.before) + ' → ' + escHtml(ev.after) + '</td>' +
-            '<td class="p-3 text-slate-500">' + escHtml(ev.details) + '</td></tr>';
+        var modAct = ev.module
+            ? (escHtml(ev.module) + ' / <strong>' + escHtml(ev.action || '-') + '</strong>')
+            : ('<strong>' + escHtml(ev.action || '-') + '</strong>');
+        var diffTxt = (ev.before || ev.after)
+            ? (escHtml(ev.before || '-') + ' → ' + escHtml(ev.after || '-'))
+            : '—';
+        return '<tr><td class="p-3 font-mono whitespace-nowrap">' + escHtml(formatAuditDateBR(ev)) + '</td>' +
+            '<td class="p-3 font-bold">' + escHtml(ev.displayName || ev.username || 'Sistema') + ' <span class="text-[10px] text-slate-400">(' + escHtml(ev.clientPlatform || 'WEB') + ')</span></td>' +
+            '<td class="p-3">' + modAct + '</td>' +
+            '<td class="p-3 font-mono font-bold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(ev.target || '—') + '</td>' +
+            '<td class="p-3 text-slate-500">' + diffTxt + '</td>' +
+            '<td class="p-3 text-slate-500">' + escHtml(ev.details || '—') + '</td></tr>';
     }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Nenhum evento encontrado.</td></tr>';
 }
 
