@@ -1648,6 +1648,14 @@ html, body {
         line-height: 1 !important;
     }
 }
+        /* === CORREÇÃO MOBILE: Ocultar Ctrl K e preservar botões .hidden no topo === */
+@media (max-width: 767px) {
+    .ck-topbar > button[onclick*="openCommandPalette"],
+    .ck-topbar .hidden,
+    .ck-topbar kbd {
+        display: none !important;
+    }
+}
     </style>
 </head>
 <body class="min-h-screen vp-readonly antialiased selection:bg-[#004C97] selection:text-white">
@@ -9371,5 +9379,130 @@ function applyRondaLab() {
         })();
     </script>
     <script src="./modules/voith-upgrade-suite.js"></script>
+    <script>
+    /* Correção Mobile: libera rolagem nas listas suspensas sem selecionar ao encostar */
+    (function () {
+        var EXCLUDED_IDS = {
+            inspectorPanel: 1, inspScrollBody: 1, vpSidebar: 1,
+            systemMenuDropdown: 1, heroQuickSearchResults: 1,
+            cmdResultsList: 1, cmdPaletteModal: 1, batchDock: 1, vpToastContainer: 1
+        };
+        var state = { active: false, moved: false, startX: 0, startY: 0, box: null, target: null, blockUntil: 0 };
+
+        function findComboDropdown(node) {
+            var cur = node && node.nodeType === 1 ? node : (node && node.parentElement);
+            var scroller = null;
+            var depth = 0;
+            while (cur && cur !== document.body && cur !== document.documentElement && depth < 8) {
+                if (cur.id && EXCLUDED_IDS[cur.id]) return null;
+                if (cur.classList && (cur.classList.contains('vp-modal-overlay') || cur.classList.contains('ck-topbar') || cur.classList.contains('ck-mob-nav') || cur.classList.contains('vp-view'))) return null;
+                var cs = window.getComputedStyle(cur);
+                if (!scroller && (cs.overflowY === 'auto' || cs.overflowY === 'scroll' || cur.scrollHeight > cur.clientHeight + 2)) {
+                    scroller = cur;
+                }
+                if (cs.position === 'absolute' || cs.position === 'fixed') {
+                    if (cur.querySelector('input, textarea, select, form')) return null;
+                    var rect = cur.getBoundingClientRect();
+                    if (rect.height >= 40 && rect.width >= 100 && cur.children.length >= 1) {
+                        return { box: cur, scroller: scroller || cur };
+                    }
+                    return null;
+                }
+                cur = cur.parentElement;
+                depth++;
+            }
+            return null;
+        }
+
+        function isBoxVisible(box) {
+            if (!box || !box.isConnected) return false;
+            var cs = window.getComputedStyle(box);
+            return cs.display !== 'none' && cs.visibility !== 'hidden' && box.offsetParent !== null;
+        }
+
+        document.addEventListener('touchstart', function (e) {
+            if (!e.touches || e.touches.length !== 1) return;
+            var hit = findComboDropdown(e.target);
+            if (!hit) { state.active = false; return; }
+
+            var t = e.touches[0];
+            state.active = true;
+            state.moved = false;
+            state.startX = t.clientX;
+            state.startY = t.clientY;
+            state.box = hit.box;
+            state.target = e.target;
+
+            hit.scroller.style.overflowY = 'auto';
+            hit.scroller.style.webkitOverflowScrolling = 'touch';
+            hit.scroller.style.touchAction = 'pan-y';
+            hit.scroller.style.overscrollBehavior = 'contain';
+
+            e.stopImmediatePropagation();
+        }, { capture: true, passive: true });
+
+        document.addEventListener('pointerdown', function (e) {
+            if (e.__vpAllowSelect) return;
+            if (e.pointerType !== 'touch' && !state.active) return;
+            if (!findComboDropdown(e.target)) return;
+            e.stopImmediatePropagation();
+        }, true);
+
+        document.addEventListener('touchmove', function (e) {
+            if (!state.active || !e.touches || !e.touches.length) return;
+            var t = e.touches[0];
+            if (Math.abs(t.clientX - state.startX) > 8 || Math.abs(t.clientY - state.startY) > 8) {
+                state.moved = true;
+            }
+        }, { capture: true, passive: true });
+
+        document.addEventListener('touchend', function (e) {
+            if (!state.active) return;
+            var moved = state.moved;
+            var box = state.box;
+            var target = state.target;
+            state.active = false;
+            state.box = null;
+            state.target = null;
+
+            if (moved) {
+                state.blockUntil = Date.now() + 450;
+                e.stopImmediatePropagation();
+                return;
+            }
+
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            state.blockUntil = Date.now() + 400;
+
+            if (!target || !isBoxVisible(box)) return;
+
+            var fire = function (Ctor, type, opts) {
+                if (!isBoxVisible(box)) return;
+                try {
+                    var ev = new Ctor(type, Object.assign({ bubbles: true, cancelable: true, view: window }, opts || {}));
+                    ev.__vpAllowSelect = true;
+                    target.dispatchEvent(ev);
+                } catch (err) {}
+            };
+
+            if (typeof PointerEvent === 'function') fire(PointerEvent, 'pointerdown', { pointerType: 'mouse', isPrimary: true });
+            fire(MouseEvent, 'mousedown', { button: 0, buttons: 1 });
+            if (typeof PointerEvent === 'function') fire(PointerEvent, 'pointerup', { pointerType: 'mouse', isPrimary: true });
+            fire(MouseEvent, 'mouseup', { button: 0, buttons: 0 });
+            fire(MouseEvent, 'click', { button: 0 });
+        }, { capture: true, passive: false });
+
+        ['mousedown', 'mouseup', 'click'].forEach(function (evtName) {
+            document.addEventListener(evtName, function (e) {
+                if (e.__vpAllowSelect) return;
+                if (Date.now() < state.blockUntil && findComboDropdown(e.target)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                }
+            }, true);
+        });
+    })();
+    </script>
 </body>
 </html>
