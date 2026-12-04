@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-04",
+  "version": "16.25.1",
+  "changelog": "- Atualização interna para garantir o carregamento automático da versão mais recente do sistema sem necessidade de limpar o histórico do navegador.",
+  "updatedAt": "2026-12-04T20:34:58.247Z"
+}
