@@ -667,37 +667,11 @@ a { color: inherit; text-decoration: inherit; }
 .z-\[76\] { z-index: 76; }
 
     </style>
-   <style id="voith-cockpit-css">
+    <style id="voith-cockpit-css">
 /* ============================================================================
-- VOITH TURBO — PRECISION METROLOGY OS v17.0 • Executive Cockpit Design System
-- Regra 90/8/2 • Topbar Ghost + 1 Ação Primária • Modais Padronizados • Mobile
-- ============================================================================ */
-
-:root {
-    --vp-bg: #F4F7FA;
-    --vp-surface: #FFFFFF;
-    --vp-surface-alt: #F8FAFC;
-    --vp-border: #E2E8F0;
-    --vp-navy: #002B5C;
-    --vp-navy-hover: #004C97;
-    --vp-accent: #00A8E8;
-    --vp-text: #0F172A;
-    --vp-muted: #64748B;
-}
-
-html.dark {
-    --vp-bg: #040C18;
-    --vp-surface: #0B172A;
-    --vp-surface-alt: #081222;
-    --vp-border: #1E293B;
-    --vp-text: #F1F5F9;
-    --vp-muted: #94A3B8;
-}
-
-body {
-    background-color: var(--vp-bg) !important;
-    color: var(--vp-text);
-}
+ * VOITH TURBO — PRECISION METROLOGY OS v16.25 • cockpit.css
+ * Design System Industrial Cockpit v12 (100% Fiel) + Modo Fábrica
+ * ============================================================================ */
 
 .vp-ico {
     display: inline-block;
@@ -732,7 +706,7 @@ body.vp-editor:not(.vp-admin) .admin-only { display: none !important; }
 /* Deep Voith Navy Sidebar */
 .ck-sidebar {
     width: 238px;
-    background: linear-gradient(180deg, #001833 0%, #001126 100%);
+    background: linear-gradient(180deg, #001833 0%, #001229 100%);
     color: #CBD5E1;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
@@ -766,7 +740,7 @@ body.ck-sb-collapsed .ck-sb-user { justify-content: center; }
     padding: 8px 11px;
     border-radius: 9px;
     font-size: 12.5px;
-    font-weight: 500;
+    font-weight: 600;
     color: #CBD5E1;
     border: 1px solid transparent;
     cursor: pointer;
@@ -775,14 +749,14 @@ body.ck-sb-collapsed .ck-sb-user { justify-content: center; }
 }
 .ck-sb-item:hover,
 .ck-sb-tool:hover {
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.08);
     color: #FFFFFF;
 }
 .ck-sb-item.is-active {
-    background: rgba(0, 168, 232, 0.14);
-    border-color: rgba(0, 168, 232, 0.35);
+    background: rgba(0, 168, 232, 0.18);
+    border-color: rgba(0, 168, 232, 0.42);
     color: #FFFFFF;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 /* Main Column */
@@ -793,136 +767,84 @@ body.ck-sb-collapsed .ck-sb-user { justify-content: center; }
     flex-direction: column;
 }
 
-/* ==================== TOPBAR EXECUTIVA (1 AÇÃO PRIMÁRIA + GHOST BUTTONS) ==================== */
+/* Slim Topbar */
 .ck-topbar {
     position: sticky;
     top: 0;
     z-index: 30;
-    height: 58px;
+    height: 60px;
     padding: 0 22px;
-    background: var(--vp-surface);
-    border-bottom: 1px solid var(--vp-border);
+    background: #FFFFFF;
+    border-bottom: 1px solid #DCE4EE;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
 }
-
-/* Botões secundários da topbar em estilo Ghost limpo */
-.ck-topbar button:not(.vp-topbar-primary),
-.ck-topbar a:not(.vp-topbar-primary) {
-    background: transparent !important;
-    border-color: transparent !important;
-    color: var(--vp-muted);
-    box-shadow: none !important;
-    font-weight: 600;
-}
-.ck-topbar button:not(.vp-topbar-primary):hover,
-.ck-topbar a:not(.vp-topbar-primary):hover {
-    background: #F1F5F9 !important;
-    color: var(--vp-navy) !important;
-}
-html.dark .ck-topbar button:not(.vp-topbar-primary):hover,
-html.dark .ck-topbar a:not(.vp-topbar-primary):hover {
-    background: #132846 !important;
-    color: #F1F5F9 !important;
+.dark .ck-topbar {
+    background: #061020;
+    border-bottom-color: #172E4E;
 }
 
-/* Única ação primária sólida na topbar */
-.ck-topbar .vp-topbar-primary {
-    background: var(--vp-navy) !important;
-    border: 1px solid var(--vp-navy) !important;
-    color: #FFFFFF !important;
-    font-weight: 600 !important;
-    box-shadow: 0 1px 2px rgba(0, 43, 92, 0.18) !important;
-}
-.ck-topbar .vp-topbar-primary:hover {
-    background: var(--vp-navy-hover) !important;
-}
-
-/* Oculta atalhos redundantes na topbar (movidos p/ menu ⋮ e Voith IA) */
-.ck-topbar [data-vp-moved-apk="1"],
-.ck-topbar [data-vp-hidden-img="1"] {
-    display: none !important;
-}
-
-/* ==================== SUPERFÍCIES & CARTÕES (REGRA 90/8/2) ==================== */
+/* Cards */
 .vp-card {
-    background: var(--vp-surface);
-    border: 1px solid var(--vp-border);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
-html.dark .vp-card {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+.dark .vp-card {
+    background: #091527;
+    border-color: #172E4E;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 .vp-card-hover {
-    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    transition: border-color 0.12s ease;
 }
 .vp-card-hover:hover {
-    border-color: #CBD5E1;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 10px 22px rgba(0, 76, 151, 0.09);
+    border-color: #93C5FD;
 }
-html.dark .vp-card-hover:hover {
-    border-color: #334155;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-}
-
-/* Tipografia Executiva mais calma */
-.vp-label-muted {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--vp-muted);
-    letter-spacing: 0.02em;
-}
-.vp-num-exec {
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
+.dark .vp-card-hover:hover {
+    border-color: #00A8E8;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
 }
 
-/* Slim Executive Hero Header */
-.voith-exec-hero {
-    background: linear-gradient(120deg, #001B3D 0%, #002B5C 60%, #003E80 100%);
+/* Hero Telemetry Banner */
+.voith-telemetry-hero {
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(125deg, #001630 0%, #002C64 56%, #004C97 100%);
+    background-size: 28px 28px, 28px 28px, 100% 100%;
     position: relative;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.voith-exec-hero::after {
+.voith-telemetry-hero::after {
     content: "";
     position: absolute;
-    right: -60px;
-    top: -60px;
-    width: 240px;
-    height: 240px;
+    right: -80px;
+    top: -80px;
+    width: 340px;
+    height: 340px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(0, 168, 232, 0.16) 0%, rgba(0, 168, 232, 0) 70%);
+    background: radial-gradient(circle, rgba(0, 168, 232, 0.22) 0%, rgba(0, 168, 232, 0) 70%);
     pointer-events: none;
 }
 .voith-slash {
     color: #00A8E8;
     margin: 0 6px;
-    font-weight: 700;
+    font-weight: 800;
 }
 
-/* Barra segmentada de Horizonte */
-.ck-seg-track {
-    display: inline-flex;
-    align-items: center;
-    background: rgba(0, 13, 29, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    padding: 3px;
-    gap: 2px;
-}
-
-/* KPI Icon Boxes (Sutis 90/8/2) */
+/* KPI Icon Boxes */
 .ck-kpi-ico-rose { background: #FFF1F2; color: #E11D48; }
 .ck-kpi-ico-amber { background: #FFFBEB; color: #D97706; }
-.ck-kpi-ico-cyan { background: #F0F9FF; color: #0284C7; }
-.ck-kpi-ico-blue { background: #F1F5F9; color: #002B5C; }
-.dark .ck-kpi-ico-rose { background: rgba(225, 29, 72, 0.15); color: #FB7185; }
-.dark .ck-kpi-ico-amber { background: rgba(245, 158, 11, 0.15); color: #FBBF24; }
-.dark .ck-kpi-ico-cyan { background: rgba(0, 168, 232, 0.15); color: #38BDF8; }
-.dark .ck-kpi-ico-blue { background: rgba(0, 76, 151, 0.25); color: #7DD3FC; }
+.ck-kpi-ico-cyan { background: #E0F2FE; color: #0284C7; }
+.ck-kpi-ico-blue { background: #EAF0F6; color: #004C97; }
+.dark .ck-kpi-ico-rose { background: rgba(225, 29, 72, 0.18); color: #FB7185; }
+.dark .ck-kpi-ico-amber { background: rgba(245, 158, 11, 0.18); color: #FBBF24; }
+.dark .ck-kpi-ico-cyan { background: rgba(0, 168, 232, 0.18); color: #38BDF8; }
+.dark .ck-kpi-ico-blue { background: rgba(0, 76, 151, 0.3); color: #7DD3FC; }
 
 /* Radar 12 Months Grid & Average Line */
 .ck-radar-scroll { overflow-x: auto; padding-bottom: 4px; }
@@ -938,7 +860,7 @@ html.dark .vp-card-hover:hover {
     z-index: 0;
 }
 .ck-radar-grid-line {
-    border-top: 1px dashed rgba(148, 163, 184, 0.25);
+    border-top: 1px dashed rgba(148, 163, 184, 0.28);
     width: 100%;
 }
 .ck-radar-avg {
@@ -956,11 +878,12 @@ html.dark .vp-card-hover:hover {
     color: #FFFFFF;
     font-family: 'JetBrains Mono', monospace;
     font-size: 9.5px;
-    font-weight: 600;
+    font-weight: 700;
     padding: 2px 7px;
     border-radius: 5px;
 }
 
+/* Date picker invisible overlay button */
 .ck-date-overlay {
     position: absolute;
     inset: 0;
@@ -970,22 +893,10 @@ html.dark .vp-card-hover:hover {
     height: 100%;
 }
 
-/* ==================== TABELAS COM RESPIRO EXECUTIVO (12px 14px) ==================== */
+/* Table Wrapper */
 .vp-table-wrap { overflow-x: auto; }
-.vp-table-wrap thead { background: var(--vp-surface-alt); }
-.vp-table-wrap table th {
-    padding: 11px 14px !important;
-    font-weight: 600 !important;
-    color: var(--vp-muted) !important;
-    border-bottom: 1px solid var(--vp-border);
-}
-.vp-table-wrap table tbody td {
-    padding: 12px 14px !important;
-    vertical-align: middle;
-}
-.vp-table-wrap table tbody tr {
-    border-bottom: 1px solid var(--vp-border);
-}
+.vp-table-wrap thead { background: #F7F9FC; }
+.dark .vp-table-wrap thead { background: #0D1D34; }
 
 /* Page Size Pills */
 .ps-btn-v {
@@ -993,26 +904,27 @@ html.dark .vp-card-hover:hover {
     border-radius: 6px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
-    font-weight: 600;
-    background: var(--vp-surface);
-    border: 1px solid var(--vp-border);
-    color: var(--vp-muted);
+    font-weight: 700;
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    color: #475569;
     cursor: pointer;
 }
-.ps-btn-v.is-on { background: var(--vp-navy); border-color: var(--vp-navy); color: #FFFFFF; }
+.dark .ps-btn-v { background: #091527; border-color: #23426B; color: #CBD5E1; }
+.ps-btn-v.is-on { background: #004C97; border-color: #004C97; color: #FFFFFF; }
 
 /* Undo Dot */
 .ck-undo-dot {
     position: absolute;
-    top: 2px; right: 2px;
-    min-width: 15px; height: 15px;
-    padding: 0 3px;
+    top: -4px; right: -4px;
+    min-width: 16px; height: 16px;
+    padding: 0 4px;
     border-radius: 999px;
-    background: var(--vp-navy);
+    background: #004C97;
     color: #FFFFFF;
     font-family: 'JetBrains Mono', monospace;
     font-size: 9px;
-    font-weight: 700;
+    font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1029,7 +941,7 @@ html.dark .vp-card-hover:hover {
     justify-content: space-between;
     gap: 12px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
 }
 .dark .ck-offline-banner { background: rgba(245, 158, 11, 0.14); border-bottom-color: rgba(245, 158, 11, 0.35); color: #FCD34D; }
 .ck-offline-inner { display: flex; align-items: center; gap: 8px; }
@@ -1039,7 +951,7 @@ html.dark .vp-card-hover:hover {
     border-radius: 7px;
     background: #F59E0B;
     color: #0F172A;
-    font-weight: 700;
+    font-weight: 800;
     font-size: 11px;
     cursor: pointer;
     display: inline-flex;
@@ -1047,6 +959,7 @@ html.dark .vp-card-hover:hover {
     gap: 5px;
 }
 
+/* Horizontal Scrollable Pills */
 .ck-hscroll {
     display: flex;
     gap: 6px;
@@ -1056,90 +969,15 @@ html.dark .vp-card-hover:hover {
 }
 .ck-hscroll::-webkit-scrollbar { display: none; }
 
-/* ==================== PADRONIZAÇÃO UNIFICADA DE TODOS OS MODAIS ==================== */
+/* Modal Overlay Blur */
 .vp-modal-overlay { backdrop-filter: none; }
-
-#whatsNewModal,
-#cmdPaletteModal,
-#confirmModal,
-#conflictModal,
-#auditVaultModal,
-#receiptShareModal {
-    z-index: 120 !important;
-}
-#custodyDetailModal { z-index: 125 !important; }
-#rondaModal { z-index: 115 !important; }
-
-/* Cabeçalho limpo unificado: fundo da superfície + divisor fino 1px */
-.vp-modal-overlay > div > div:first-child,
-#inspectorPanel > div:first-child {
-    background: var(--vp-surface) !important;
-    background-image: none !important;
-    color: var(--vp-text) !important;
-    border-bottom: 1px solid var(--vp-border) !important;
-}
-
-.vp-modal-overlay > div > div:first-child h3,
-.vp-modal-overlay > div > div:first-child h2,
-#inspectorPanel > div:first-child h3 {
-    color: var(--vp-text) !important;
-    font-weight: 700 !important;
-}
-
-.vp-modal-overlay > div > div:first-child > button:last-child,
-#inspectorPanel > div:first-child > button:last-child {
-    background: var(--vp-surface-alt) !important;
-    color: var(--vp-muted) !important;
-    border: 1px solid var(--vp-border) !important;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-.vp-modal-overlay > div > div:first-child > button:last-child:hover,
-#inspectorPanel > div:first-child > button:last-child:hover {
-    color: var(--vp-text) !important;
-    border-color: #CBD5E1 !important;
-}
-
-/* Barra Segmentada (Segmented Control) nas Abas do Painel Administrativo */
-.ck-admin-seg-bar {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 4px !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    background: #F1F5F9 !important;
-    padding: 6px 12px !important;
-    border-bottom: 1px solid var(--vp-border) !important;
-}
-html.dark .ck-admin-seg-bar {
-    background: #081222 !important;
-}
-.ck-admin-seg-bar::-webkit-scrollbar {
-    display: none;
-}
-.ck-admin-seg-bar > button {
-    flex: 0 0 auto !important;
-    white-space: nowrap !important;
-    border-radius: 8px !important;
-    padding: 6px 12px !important;
-    font-size: 12px !important;
-    line-height: 1.25 !important;
-    border: 1px solid transparent !important;
-    transition: all 0.14s ease;
-}
 
 /* Mobile Sidebar & Bottom Nav */
 .ck-backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0, 16, 36, 0.6);
+    background: rgba(0, 16, 36, 0.65);
     z-index: 45;
 }
 .ck-backdrop.is-open { display: block; }
@@ -1150,7 +988,7 @@ html.dark .ck-admin-seg-bar {
     left: 0; right: 0; bottom: 0;
     height: 58px;
     background: #001833;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
     z-index: 40;
     grid-template-columns: repeat(4, 1fr);
 }
@@ -1163,7 +1001,7 @@ html.dark .ck-admin-seg-bar {
     gap: 3px;
     color: #94A3B8;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
 }
 .ck-mob-tab.is-active { color: #00A8E8; }
@@ -1177,7 +1015,7 @@ html.dark .ck-admin-seg-bar {
     border-radius: 999px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 9px;
-    font-weight: 700;
+    font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1187,12 +1025,22 @@ html.dark .ck-admin-seg-bar {
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
-    background: var(--vp-surface-alt);
-    border-bottom: 1px solid var(--vp-border);
+    background: #EAF0F6;
+    border-bottom: 1px solid #DCE4EE;
 }
+.dark .ck-mob-strip { background: #091527; border-bottom-color: #172E4E; }
 
-@media (min-width: 1024px) {
-    .ck-mob-strip { display: none !important; }
+@media (max-width: 1023px) {
+    .ck-sidebar {
+        position: fixed;
+        left: 0; top: 0; bottom: 0;
+        transform: translateX(-100%);
+        z-index: 50;
+    }
+    .ck-sidebar.is-open { transform: translateX(0); }
+    .ck-mob-nav { display: grid; }
+    .ck-main { padding-bottom: 62px; }
+    .ck-topbar { padding: 0 12px; }
 }
 
 .vp-skel { opacity: 0.65; }
@@ -1206,15 +1054,140 @@ html.dark .ck-admin-seg-bar {
     border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
-/* Chips de Setor e Local */
+/* Garantia absoluta de camada superior para Modais (evita bug de sobreposição no Hero/Topbar) */
+#whatsNewModal,
+#cmdPaletteModal,
+#confirmModal,
+#conflictModal,
+#auditVaultModal,
+#receiptShareModal {
+    z-index: 120 !important;
+}
+
+/* Modo Fábrica (Alto Contraste Amarelo/Preto — Blindado contra classes utilitárias) */
+body.vp-factory-mode,
+html.dark body.vp-factory-mode {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+}
+body.vp-factory-mode .vp-card,
+body.vp-factory-mode .ck-topbar,
+body.vp-factory-mode .ck-sidebar,
+body.vp-factory-mode #systemMenuDropdown,
+body.vp-factory-mode #inspectorPanel,
+body.vp-factory-mode #cmdPaletteModal > div,
+body.vp-factory-mode .vp-modal-overlay > div,
+body.vp-factory-mode footer {
+    background: #0A0A0A !important;
+    background-color: #0A0A0A !important;
+    border-color: #FACC15 !important;
+    color: #FFFFFF !important;
+}
+body.vp-factory-mode .bg-white,
+body.vp-factory-mode .bg-\[\#F3F6FA\],
+body.vp-factory-mode .bg-\[\#F7F9FC\],
+body.vp-factory-mode .bg-\[\#EAF0F6\],
+body.vp-factory-mode .bg-amber-50,
+body.vp-factory-mode .bg-sky-50,
+body.vp-factory-mode .bg-emerald-50,
+body.vp-factory-mode .bg-rose-50,
+body.vp-factory-mode .bg-indigo-50,
+body.vp-factory-mode .bg-purple-100,
+body.vp-factory-mode .vp-table-wrap thead {
+    background: #121212 !important;
+    background-color: #121212 !important;
+    color: #FFFFFF !important;
+}
+#systemMenuDropdown,
+#systemMenuDropdown * {
+    color: inherit;
+}
+#systemMenuDropdown button,
+#systemMenuDropdown a {
+    color: #0F172A;
+}
+.dark #systemMenuDropdown button,
+.dark #systemMenuDropdown a {
+    color: #F1F5F9;
+}
+body.vp-factory-mode #systemMenuDropdown,
+body.vp-factory-mode #systemMenuDropdown * {
+    color: #FFFFFF !important;
+}
+body.vp-factory-mode #systemMenuDropdown button,
+body.vp-factory-mode #systemMenuDropdown a {
+    background: #0A0A0A !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+}
+body.vp-factory-mode #systemMenuDropdown button:hover {
+    background: #2A2400 !important;
+    color: #FDE047 !important;
+}
+body.vp-factory-mode .ck-topbar button:not(.bg-\[\#004C97\]),
+body.vp-factory-mode input:not([type="checkbox"]),
+body.vp-factory-mode select,
+body.vp-factory-mode textarea {
+    background: #141414 !important;
+    background-color: #141414 !important;
+    color: #FFFFFF !important;
+    border-color: #FACC15 !important;
+}
+body.vp-factory-mode .ck-kpi-ico-rose,
+body.vp-factory-mode .ck-kpi-ico-amber,
+body.vp-factory-mode .ck-kpi-ico-cyan,
+body.vp-factory-mode .ck-kpi-ico-blue,
+body.vp-factory-mode .ck-chip-sec,
+body.vp-factory-mode .ck-chip-loc,
+body.vp-factory-mode kbd {
+    background: #1E1E1E !important;
+    color: #FDE047 !important;
+    border: 1px solid #FACC15 !important;
+}
+body.vp-factory-mode .text-slate-950,
+body.vp-factory-mode .text-slate-700,
+body.vp-factory-mode .text-slate-600,
+body.vp-factory-mode .text-slate-500,
+body.vp-factory-mode .text-slate-400,
+body.vp-factory-mode .text-amber-800,
+body.vp-factory-mode .text-sky-800,
+body.vp-factory-mode .text-emerald-800,
+body.vp-factory-mode .text-rose-800 {
+    color: #FDE047 !important;
+}
+body.vp-factory-mode .text-\[\#004C97\],
+body.vp-factory-mode .text-sky-700,
+body.vp-factory-mode .text-sky-600 {
+    color: #38BDF8 !important;
+}
+
+@media print {
+    .ck-sidebar, .ck-topbar, .ck-mob-nav, #batchDock, #vpToastContainer { display: none !important; }
+    body { background: #FFFFFF !important; color: #000000 !important; }
+}
+
+/* Zero-lag Theme Switch (evita congelamento ao alternar Claro/Escuro com 441 linhas) */
+html.ck-theme-switching *,
+html.ck-theme-switching *::before,
+html.ck-theme-switching *::after {
+    transition: none !important;
+    animation: none !important;
+}
+
+/* Smooth 60fps Inventory Rows */
+.ck-inv-row {
+    contain: layout style;
+}
+
+/* Chips de Setor e Local no Inventário (Fiel ao Cockpit v12) */
 .ck-chip-sec {
     display: inline-block;
     padding: 3px 9px;
-    border-radius: 6px;
+    border-radius: 7px;
     background: #F1F5F9;
-    color: #475569;
+    color: #334155;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
 }
 .dark .ck-chip-sec {
@@ -1227,11 +1200,11 @@ html.dark .ck-admin-seg-bar {
     align-items: center;
     gap: 5px;
     padding: 3px 9px;
-    border-radius: 6px;
+    border-radius: 7px;
     background: #F1F5F9;
     color: #0F172A;
     font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 700;
     max-width: 155px;
 }
 .dark .ck-chip-loc {
@@ -1239,6 +1212,7 @@ html.dark .ck-admin-seg-bar {
     color: #E2E8F0;
 }
 
+/* Barra de Validade abaixo da Data na coluna Validade (image_d3e808.png) */
 .ck-val-track {
     width: 78px;
     height: 4px;
@@ -1247,49 +1221,213 @@ html.dark .ck-admin-seg-bar {
     overflow: hidden;
     margin-top: 4px;
 }
-.dark .ck-val-track { background: #1E3A5F; }
-.ck-val-fill { height: 100%; border-radius: 999px; }
+.dark .ck-val-track {
+    background: #1E3A5F;
+}
+.ck-val-fill {
+    height: 100%;
+    border-radius: 999px;
+}
 
-#heroManualDateBox { background: #001024; }
+#heroManualDateBox {
+    background: #001024;
+}
+body.vp-factory-mode #heroManualDateBox,
+body.vp-factory-mode #heroManualDateBox input,
+body.vp-factory-mode #heroManualDateToggleBtn {
+    background: #141414 !important;
+    color: #FFFFFF !important;
+    border-color: #FACC15 !important;
+}
+body.vp-factory-mode #heroManualDateOkBtn {
+    background: #FACC15 !important;
+    color: #000000 !important;
+}
+
+/* === CORREÇÕES v16.25: Strip Mobile, Input Data Manual e Modo Fábrica === */
+@media (min-width: 1024px) {
+    .ck-mob-strip { display: none !important; }
+}
+
 #heroCustomDateBR {
     background: transparent !important;
+    background-color: transparent !important;
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
+}
+
+html body.vp-factory-mode #systemMenuDropdown {
+    background: #0A0A0A !important;
+    background-color: #0A0A0A !important;
+    border: 1.5px solid #FACC15 !important;
+    color: #FFFFFF !important;
+}
+html body.vp-factory-mode #systemMenuDropdown button,
+html body.vp-factory-mode #systemMenuDropdown a {
+    background: #0A0A0A !important;
+    background-color: #0A0A0A !important;
+    color: #FFFFFF !important;
+}
+html body.vp-factory-mode #systemMenuDropdown button:hover,
+html body.vp-factory-mode #systemMenuDropdown a:hover {
+    background: #2A2400 !important;
+    background-color: #2A2400 !important;
+    color: #FDE047 !important;
+}
+html body.vp-factory-mode .ck-topbar button,
+html body.vp-factory-mode .ck-mob-strip,
+html body.vp-factory-mode .ck-mob-strip button {
+    background: #141414 !important;
+    background-color: #141414 !important;
+    color: #FFFFFF !important;
+    border-color: #FACC15 !important;
+}
+html body.vp-factory-mode .ck-topbar button.bg-\[\#004C97\] {
+    background: #004C97 !important;
+    background-color: #004C97 !important;
+    color: #FFFFFF !important;
+}
+
+/* === CORREÇÕES v16.25: Modal Detalhes Cautela, Busca Hero e Data Manual === */
+#custodyDetailModal {
+    z-index: 125 !important;
+}
+#heroQuickSearchResults {
+    max-height: 280px;
+    overflow-y: auto;
+    background: #001229;
+    border: 1px solid rgba(0, 168, 232, 0.55);
+}
+#heroCustomDateBR {
     width: 102px !important;
     min-width: 96px;
     letter-spacing: 0.03em;
 }
 
-/* Zero-lag Theme Switch */
-html.ck-theme-switching *,
-html.ck-theme-switching *::before,
-html.ck-theme-switching *::after {
-    transition: none !important;
-    animation: none !important;
+/* === CORREÇÕES v16.25: Toast acima da barra mobile === */
+@media (max-width: 1023px) {
+    #vpToastContainer {
+        bottom: 72px !important;
+        left: 12px !important;
+        right: 12px !important;
+        align-items: center;
+    }
 }
 
-.ck-inv-row, .ck-card-item { contain: layout style; }
-.ck-card-item { transition: border-color 0.14s ease, box-shadow 0.14s ease; }
-.ck-card-val-track { width: 100%; height: 4px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }
-.dark .ck-card-val-track { background: #1E3A5F; }
+/* === v16.25: GPU-Accelerated Smooth Transitions (zero layout reflow) === */
+@keyframes ckFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes ckModalPop {
+    from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.985); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes ckDrawerSlide {
+    from { opacity: 0; transform: translate3d(28px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 
-.ck-timeline-item { position: relative; padding-left: 16px; border-left: 2px solid #CBD5E1; }
-.dark .ck-timeline-item { border-left-color: #23426B; }
-.ck-timeline-dot { position: absolute; left: -5px; top: 4px; width: 8px; height: 8px; border-radius: 999px; }
+.vp-modal-overlay:not(.hidden) {
+    animation: ckFadeIn 0.14s ease-out;
+}
+.vp-modal-overlay:not(.hidden) > div {
+    animation: ckModalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+}
+#inspectorOverlay:not(.hidden) {
+    animation: ckFadeIn 0.14s ease-out;
+}
+#inspectorOverlay:not(.hidden) #inspectorPanel {
+    animation: ckDrawerSlide 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+}
+.vp-view[data-hidden="false"] {
+    animation: ckFadeIn 0.13s ease-out;
+}
 
-.ck-ronda-row.is-checked { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.45); }
-.dark .ck-ronda-row.is-checked { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.4); }
+@media (prefers-reduced-motion: reduce) {
+    .vp-modal-overlay:not(.hidden),
+    .vp-modal-overlay:not(.hidden) > div,
+    #inspectorOverlay:not(.hidden),
+    #inspectorOverlay:not(.hidden) #inspectorPanel,
+    .vp-view[data-hidden="false"] {
+        animation: none !important;
+    }
+}
 
-/* ==================== RESPONSIVIDADE MOBILE (SEM SOBREPOSIÇÃO E SEM ZOOM-OUT) ==================== */
+/* === v16.25: Prioridades do Dia, Ronda, Filtros Salvos, Cartões Evoluídos & Timeline === */
+.ck-card-item {
+    contain: layout style;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+.ck-card-item:hover {
+    box-shadow: 0 8px 18px rgba(0, 76, 151, 0.08);
+}
+.dark .ck-card-item:hover {
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.ck-card-val-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    overflow: hidden;
+}
+.dark .ck-card-val-track {
+    background: #1E3A5F;
+}
+
+.ck-timeline-item {
+    position: relative;
+    padding-left: 16px;
+    border-left: 2px solid #CBD5E1;
+}
+.dark .ck-timeline-item {
+    border-left-color: #23426B;
+}
+.ck-timeline-dot {
+    position: absolute;
+    left: -5px;
+    top: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+}
+
+.ck-ronda-row.is-checked {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.45);
+}
+.dark .ck-ronda-row.is-checked {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.4);
+}
+#rondaModal {
+    z-index: 115 !important;
+}
+
+/* === CORREÇÃO LAYOUT MOBILE (v16.28: Topo 1 Linha c/ Ícones, Menu ⋮ Inteiro e Abas Admin) === */
 html, body {
     max-width: 100%;
     overflow-x: hidden;
     overflow-x: clip;
 }
-.ck-shell, .ck-main, .vp-view { max-width: 100%; min-width: 0; }
+
+.ck-shell,
+.ck-main,
+.vp-view {
+    max-width: 100%;
+    min-width: 0;
+}
 
 @media (max-width: 1023px) {
-    .ck-shell { width: 100%; max-width: 100vw; overflow-x: clip; }
+    .ck-shell {
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: clip;
+    }
+
     .ck-main {
         width: 100%;
         max-width: 100vw;
@@ -1297,14 +1435,45 @@ html, body {
         overflow-x: clip;
         padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     }
-    .ck-main .grid > * { min-width: 0; }
-    .vp-view, .vp-card { width: 100%; max-width: 100%; min-width: 0; }
-    .ck-radar-scroll, .vp-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
-    .ck-topbar { width: 100%; max-width: 100vw; padding: 0 10px; gap: 6px; overflow: visible !important; }
-    .ck-mob-strip { width: 100%; max-width: 100vw; overflow-x: auto; scrollbar-width: none; }
-    .ck-mob-strip::-webkit-scrollbar { display: none; }
+    .ck-main .grid > * {
+        min-width: 0;
+    }
 
+    .vp-view,
+    .vp-card {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .ck-radar-scroll,
+    .vp-table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .ck-topbar {
+        width: 100%;
+        max-width: 100vw;
+        padding: 0 10px;
+        gap: 6px;
+        overflow: visible !important;
+    }
+
+    .ck-mob-strip {
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .ck-mob-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Menu dos três pontinhos (⋮) sempre dentro da tela, sem cortar na esquerda */
     #systemMenuDropdown {
         position: fixed !important;
         top: 56px !important;
@@ -1326,14 +1495,27 @@ html, body {
         gap: 8px !important;
         justify-content: flex-start !important;
     }
-    #systemMenuDropdown svg { width: 15px !important; height: 15px !important; }
+    #systemMenuDropdown svg {
+        width: 15px !important;
+        height: 15px !important;
+    }
 
-    .ck-backdrop { z-index: 58 !important; }
+    .voith-telemetry-hero {
+        padding: 16px !important;
+        border-radius: 14px !important;
+    }
+
+    /* Menu lateral cobrindo 100% da altura da tela e acima da barra inferior */
+    .ck-backdrop {
+        z-index: 58 !important;
+    }
+
     .ck-sidebar,
     body.ck-sb-collapsed .ck-sidebar {
         position: fixed !important;
-        left: 0; top: 0; bottom: 0;
-        transform: translateX(-100%);
+        left: 0;
+        top: 0;
+        bottom: 0;
         width: min(276px, 84vw) !important;
         height: 100% !important;
         height: 100dvh !important;
@@ -1344,12 +1526,18 @@ html, body {
         z-index: 65 !important;
         box-shadow: 12px 0 32px rgba(0, 0, 0, 0.45);
     }
-    .ck-sidebar.is-open { transform: translateX(0); }
-    .ck-sb-head { gap: 8px; }
-    .ck-sb-brand-sub { white-space: nowrap; font-size: 9.5px !important; letter-spacing: 0.08em !important; }
+
+    .ck-sb-head {
+        gap: 8px;
+    }
+
+    .ck-sb-brand-sub {
+        white-space: nowrap;
+        font-size: 9.5px !important;
+        letter-spacing: 0.08em !important;
+    }
 
     .ck-mob-nav {
-        display: grid;
         width: 100%;
         max-width: 100vw;
         height: calc(58px + env(safe-area-inset-bottom, 0px));
@@ -1357,22 +1545,36 @@ html, body {
         z-index: 40;
     }
 
-    .vp-modal-overlay { padding: 10px !important; }
+    /* Modais centralizados e abas do Painel Administrativo sem cortar na direita */
+    .vp-modal-overlay {
+        padding: 10px !important;
+    }
     .vp-modal-overlay > div {
         width: 100% !important;
         max-width: calc(100vw - 20px) !important;
         max-height: 90dvh !important;
     }
-
-    #vpToastContainer {
-        bottom: 72px !important;
-        left: 12px !important;
-        right: 12px !important;
-        align-items: center;
+    .vp-modal-overlay .flex:has(> button:nth-child(4)),
+    .vp-modal-overlay .inline-flex:has(> button:nth-child(4)),
+    .vp-modal-overlay [role="tablist"] {
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+        overflow-x: visible !important;
+    }
+    .vp-modal-overlay .flex:has(> button:nth-child(4)) > button,
+    .vp-modal-overlay .inline-flex:has(> button:nth-child(4)) > button,
+    .vp-modal-overlay [role="tablist"] > button {
+        flex: 1 1 calc(33% - 6px) !important;
+        min-width: 96px !important;
+        white-space: normal !important;
+        text-align: center !important;
+        padding: 6px 8px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
     }
 }
 
-/* Celular: topbar compacta em 1 linha apenas com ícones limpos */
+/* Celular: barra superior compacta em 1 linha apenas com ícones (PC intacto) */
 @media (max-width: 767px) {
     .ck-topbar {
         height: 52px !important;
@@ -1384,25 +1586,26 @@ html, body {
         justify-content: space-between !important;
         overflow: visible !important;
     }
-    .ck-topbar > div:first-child > :not(button):not(a),
-    .ck-topbar kbd { display: none !important; }
 
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) {
-        display: flex;
+    .ck-topbar > div:first-child > :not(button):not(a) {
+        display: none !important;
+    }
+
+    .ck-topbar > div:not(#systemMenuDropdown) {
+        display: flex !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
         gap: 4px !important;
         min-width: 0;
     }
 
-    .ck-topbar > :is(button, a):not(.hidden),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden) {
+    .ck-topbar > :is(button, a),
+    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a),
+    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a) {
         position: relative !important;
         left: auto !important;
         right: auto !important;
         top: auto !important;
-        display: inline-flex;
         width: 34px !important;
         min-width: 34px !important;
         height: 34px !important;
@@ -1410,33 +1613,29 @@ html, body {
         padding: 0 !important;
         margin: 0 !important;
         gap: 0 !important;
+        display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         flex-shrink: 0 !important;
+        overflow: visible !important;
     }
 
-    .ck-topbar > :is(button, a):not(.hidden):not(:has(.ck-undo-dot)),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):not(:has(.ck-undo-dot)),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):not(:has(.ck-undo-dot)) {
-        overflow: hidden !important;
-    }
-
-    .ck-topbar > :is(button, a):not(.hidden):has(svg),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) {
+    .ck-topbar > :is(button, a):has(svg),
+    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg),
+    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) {
         font-size: 0 !important;
         line-height: 0 !important;
     }
 
-    .ck-topbar > :is(button, a):not(.hidden):has(svg) > :not(svg):not(.ck-undo-dot):not(.rounded-full),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) > :not(svg):not(.ck-undo-dot):not(.rounded-full),
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) > :not(svg):not(.ck-undo-dot):not(.rounded-full) {
+    .ck-topbar > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full),
+    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full),
+    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full) {
         display: none !important;
     }
 
-    .ck-topbar > :is(button, a):not(.hidden):has(svg) svg,
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) svg,
-    .ck-topbar > div:not(#systemMenuDropdown):not(.hidden) > div:not(#systemMenuDropdown):not(.hidden) > :is(button, a):not(.hidden):has(svg) svg {
+    .ck-topbar > :is(button, a):has(svg) svg,
+    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg) svg,
+    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) svg {
         width: 16px !important;
         height: 16px !important;
         font-size: 16px !important;
@@ -1444,12 +1643,10 @@ html, body {
         flex-shrink: 0 !important;
     }
 
-    .ck-topbar .ck-undo-dot { font-size: 9px !important; line-height: 1 !important; }
-}
-
-@media print {
-    .ck-sidebar, .ck-topbar, .ck-mob-nav, #batchDock, #vpToastContainer { display: none !important; }
-    body { background: #FFFFFF !important; color: #000000 !important; }
+    .ck-topbar .ck-undo-dot {
+        font-size: 9px !important;
+        line-height: 1 !important;
+    }
 }
     </style>
 </head>
@@ -1608,7 +1805,7 @@ html, body {
                     </button>
 
                     <!-- Botão Novo Instrumento (Editor) -->
-                   <button type="button" onclick="openInspectorModal(-1)" class="editor-only vp-topbar-primary w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-lg text-xs cursor-pointer transition inline-flex items-center justify-center gap-1.5 shrink-0" title="Novo Instrumento">
+                    <button type="button" onclick="openInspectorModal(-1)" class="editor-only w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold text-xs cursor-pointer transition inline-flex items-center justify-center gap-1.5 shadow shrink-0" title="Novo Instrumento">
                         <svg class="vp-ico text-xs sm:text-[11px]" aria-hidden="true"><use href="#i-plus"/></svg>
                         <span class="hidden sm:inline">Novo Item</span>
                     </button>
@@ -1694,272 +1891,283 @@ html, body {
             <!-- ==================== CONTEÚDO PRINCIPAL (4 WORKSPACES) ==================== -->
             <main class="flex-grow w-full">
 
-     <!-- ====================================================================== -->
-        <!-- WORKSPACE 1: COMMAND CENTER — EXECUTIVE INDUSTRIAL COCKPIT             -->
+        <!-- ====================================================================== -->
+        <!-- WORKSPACE 1: COMMAND CENTER — INDUSTRIAL COCKPIT                       -->
         <!-- ====================================================================== -->
         <section id="view-command" class="vp-view">
-            <div class="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-7 py-4 sm:py-5 space-y-4 sm:space-y-5">
+            <div class="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-7 py-4 sm:py-6 space-y-5 sm:space-y-6">
 
-                <!-- 1. Cabeçalho Executivo Compacto + Seletor Segmentado de Horizonte -->
-                <div class="voith-exec-hero text-white rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 shadow-sm">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 relative z-10">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 text-[11px] font-medium text-sky-200/90">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#00A8E8]"></span>
-                                <span>Voith Industrial Cockpit • Ref.: <strong id="heroRefDateDisplay" class="font-mono text-white">--/--/----</strong></span>
+                <!-- Cockpit Telemetry Banner (Compacto & Corporativo) -->
+                <div class="voith-telemetry-hero text-white rounded-2xl p-4 sm:p-6 lg:p-7 shadow-xl border border-white/10">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+                        <div class="lg:col-span-8 space-y-4">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#00A8E8]/15 border border-[#00A8E8]/35 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#00A8E8]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#00A8E8]"></span>
+                                    Voith Industrial Cockpit
+                                </span>
+                                <span class="text-[11px] text-slate-300 font-medium">Rastreabilidade Metrológica em Tempo Real</span>
                             </div>
-                            <div class="flex flex-wrap items-baseline gap-x-2 mt-0.5">
-                                <h2 class="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
-                                    Voith Turbo Brasil
+
+                            <div class="space-y-1.5">
+                                <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-white">
+                                    Monitoramento de Frota<span class="voith-slash">&gt;</span>Voith Turbo Brasil
                                 </h2>
-                                <p id="heroTelemetrySub" class="text-xs text-slate-300 truncate">
-                                    Rastreabilidade metrológica, validades e SLA de calibrações.
+                                <p id="heroTelemetrySub" class="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                                    Controle integrado de validades, cautelas de chão de fábrica, armários mapeados e SLA de calibrações externas.
                                 </p>
+                            </div>
+
+                            <!-- Busca Rápida Direta no Painel Principal -->
+                            <div class="relative max-w-2xl">
+                                <div class="flex items-center gap-2 bg-[#001630]/90 border border-white/20 focus-within:border-[#00A8E8] rounded-xl px-3.5 py-2 shadow-inner">
+                                    <svg class="vp-ico text-[#00A8E8] text-sm shrink-0" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
+                                    <input type="text" id="heroQuickSearchInput" oninput="renderHeroQuickSearch()" onkeyup="renderHeroQuickSearch()" onkeydown="if(event.key==='Enter'){event.preventDefault();submitHeroQuickSearch();}" placeholder="Buscar código (ex: AC422294), instrumento, armário ou técnico..." class="flex-1 bg-transparent text-xs sm:text-sm font-medium text-white placeholder-slate-400 focus:outline-none min-w-0">
+                                    <button type="button" id="heroQuickSearchClear" onclick="clearHeroQuickSearch()" class="hidden text-slate-400 hover:text-white px-1.5 text-xs font-bold cursor-pointer" title="Limpar busca">&times;</button>
+                                    <button type="button" onclick="submitHeroQuickSearch()" class="px-3 py-1 rounded-lg bg-[#00A8E8] hover:bg-[#0094CC] text-[#001429] font-extrabold text-[11px] cursor-pointer shrink-0 transition">Buscar</button>
+                                </div>
+                                <div id="heroQuickSearchResults" class="hidden mt-1.5 bg-[#001229] border border-[#00A8E8]/50 rounded-xl shadow-2xl overflow-hidden divide-y divide-white/10"></div>
+                            </div>
+
+                            <!-- Simulador Dinâmico de Horizonte -->
+                            <div class="bg-[#001630]/80 border border-white/15 rounded-xl p-3 max-w-2xl space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <span class="font-bold text-sky-300 flex items-center gap-1.5">
+                                        <svg class="vp-ico" aria-hidden="true"><use href="#i-gauge-high"/></svg>
+                                        <span>Simulador de Horizonte (Ref.: <strong id="heroRefDateDisplay" class="font-mono text-white">--/--/----</strong>)</span>
+                                    </span>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <button type="button" id="heroManualDateToggleBtn" onclick="toggleManualSimDateBox()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold text-slate-100 hover:text-white cursor-pointer">
+                                            <svg class="vp-ico text-[#00A8E8]" aria-hidden="true"><use href="#i-calendar"/></svg>
+                                            <span>Data manual</span>
+                                        </button>
+                                        <div id="heroManualDateBox" style="display:none" class="hidden items-center gap-1.5 bg-[#001024] border border-[#00A8E8]/60 rounded-lg px-2 py-0.5">
+                                            <input type="text" id="heroCustomDateBR" inputmode="numeric" autocomplete="off" oninput="onManualSimDateTyping(this, event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyManualSimDateBR(event);}" maxlength="14" placeholder="DD/MM/AAAA" class="w-24 bg-transparent font-mono text-[11px] font-bold text-white placeholder-slate-400 focus:outline-none">
+                                            <button type="button" onclick="openPicker('heroCustomDatePicker')" class="relative inline-flex items-center justify-center w-6 h-6 text-[#00A8E8] hover:text-white cursor-pointer" title="Abrir calendário">
+                                                <svg class="vp-ico text-xs" aria-hidden="true"><use href="#i-calendar"/></svg>
+                                                <input type="date" id="heroCustomDatePicker" onchange="if(this.value) setRefDateISO(this.value)" aria-label="Selecionar data no calendário" class="ck-date-overlay">
+                                            </button>
+                                            <button type="button" id="heroManualDateOkBtn" onclick="applyManualSimDateBR(event)" class="px-2.5 py-0.5 rounded bg-[#00A8E8] hover:bg-[#0094CC] text-[#001429] font-extrabold text-[10px] cursor-pointer">OK</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="dynamicSimulatorBar" class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5"></div>
+                            </div>
+
+                            <!-- Ações Diretas -->
+                            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-0.5">
+                                <button type="button" onclick="navigateTo('inventory')" class="col-span-2 sm:col-span-1 px-4 py-2.5 sm:py-2 bg-[#00A8E8] hover:bg-[#0094CC] text-[#001429] font-extrabold text-xs uppercase tracking-wider rounded-lg transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-lg shadow-sky-500/20">
+                                    <span>Abrir Inventário</span>
+                                    <svg class="vp-ico text-[10px]" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                                </button>
+                                <button type="button" onclick="navigateTo('custody')" class="px-3 py-2.5 sm:py-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-xs rounded-lg transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                                    <svg class="vp-ico text-amber-300" aria-hidden="true"><use href="#i-handshake"/></svg>
+                                    <span>Cautelas</span>
+                                </button>
+                                <button type="button" onclick="openPrintModal('CABINET')" class="px-3 py-2.5 sm:py-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-xs rounded-lg transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                                    <svg class="vp-ico text-[#00A8E8]" aria-hidden="true"><use href="#i-print"/></svg>
+                                    <span>Armário / PDF</span>
+                                </button>
                             </div>
                         </div>
 
-                        <!-- Barra Segmentada Discreta de Horizonte + Data Manual -->
-                        <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <div id="dynamicSimulatorBar" class="ck-seg-track overflow-x-auto max-w-full"></div>
-                            <button type="button" id="heroManualDateToggleBtn" onclick="toggleManualSimDateBox()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-medium text-slate-100 cursor-pointer transition">
-                                <svg class="vp-ico text-[#00A8E8]" aria-hidden="true"><use href="#i-calendar"/></svg>
-                                <span>Data</span>
-                            </button>
-                            <div id="heroManualDateBox" style="display:none" class="hidden items-center gap-1.5 bg-[#001024] border border-[#00A8E8]/60 rounded-lg px-2 py-1">
-                                <input type="text" id="heroCustomDateBR" inputmode="numeric" autocomplete="off" oninput="onManualSimDateTyping(this, event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyManualSimDateBR(event);}" maxlength="14" placeholder="DD/MM/AAAA" class="w-24 bg-transparent font-mono text-[11px] font-bold text-white placeholder-slate-400 focus:outline-none">
-                                <button type="button" onclick="openPicker('heroCustomDatePicker')" class="relative inline-flex items-center justify-center w-6 h-6 text-[#00A8E8] hover:text-white cursor-pointer" title="Abrir calendário">
-                                    <svg class="vp-ico text-xs" aria-hidden="true"><use href="#i-calendar"/></svg>
-                                    <input type="date" id="heroCustomDatePicker" onchange="if(this.value) setRefDateISO(this.value)" aria-label="Selecionar data no calendário" class="ck-date-overlay">
-                                </button>
-                                <button type="button" id="heroManualDateOkBtn" onclick="applyManualSimDateBR(event)" class="px-2 py-0.5 rounded bg-[#00A8E8] text-[#001429] font-bold text-[10px] cursor-pointer">OK</button>
+                        <!-- Anel de Conformidade SVG Vetorial -->
+                        <div class="lg:col-span-4 flex justify-center lg:justify-end">
+                            <div class="bg-[#00152E]/85 border border-white/15 rounded-2xl p-4 sm:p-5 w-full sm:max-w-[300px] flex flex-col items-center gap-3 shadow-2xl">
+                                <div class="w-full flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-sky-300">
+                                    <span>Conformidade Global</span>
+                                    <span id="heroGaugeStatusTag" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px]">OK</span>
+                                </div>
+
+                                <div class="relative w-40 h-40 flex items-center justify-center">
+                                    <svg class="w-full h-full -rotate-90" viewBox="0 0 160 160">
+                                        <defs>
+                                            <linearGradient id="voithArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                                <stop offset="0%" stop-color="#00A8E8"/>
+                                                <stop offset="100%" stop-color="#10B981"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="12"/>
+                                        <circle id="heroGaugeProgress" cx="80" cy="80" r="66" fill="none" stroke="url(#voithArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="414.69"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                        <span id="heroCompliancePct" class="vp-skel font-display text-3xl font-bold text-white tabular-nums leading-none">0.0%</span>
+                                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-300 mt-1.5">Frota em Dia</span>
+                                    </div>
+                                </div>
+
+                                <div class="w-full grid grid-cols-3 gap-1.5 pt-3 border-t border-white/10 text-center">
+                                    <button type="button" onclick="jumpToInventoryFilter({status:'EM DIA'})" class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer">
+                                        <div id="heroMiniOk" class="font-mono text-sm font-bold text-emerald-400">0</div>
+                                        <div class="text-[10px] text-slate-300 font-semibold">Em Dia</div>
+                                    </button>
+                                    <button type="button" onclick="jumpToInventoryFilter({status:'PRÓXIMA DO VENCIMENTO'})" class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer">
+                                        <div id="heroMiniSoon" class="font-mono text-sm font-bold text-amber-400">0</div>
+                                        <div class="text-[10px] text-slate-300 font-semibold">30 Dias</div>
+                                    </button>
+                                    <button type="button" onclick="jumpToInventoryFilter({status:'VENCIDA'})" class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer">
+                                        <div id="heroMiniOverdue" class="font-mono text-sm font-bold text-rose-400">0</div>
+                                        <div class="text-[10px] text-slate-300 font-semibold">Vencidos</div>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 2. Visão Executiva Acima da Dobra: Conformidade + Meta ISO >= 95% + Top 3 Setores + 4 KPIs -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                <!-- Faixa de Prioridades do Dia (v16.25) -->
+                <div id="todayPrioritiesStrip"></div>
 
-                    <!-- Bloco Esquerdo (7 cols): Conformidade Global, Meta ISO >= 95% e Top 3 Setores com Vencidos -->
-                    <div class="lg:col-span-7 vp-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                            <!-- Medidor Circular + Meta ISO -->
-                            <div class="sm:col-span-6 flex flex-col items-center sm:items-start gap-2.5 sm:border-r sm:border-[#E2E8F0] dark:sm:border-[#1E293B] sm:pr-4">
-                                <div class="w-full flex items-center justify-between">
-                                    <span class="vp-label-muted">Conformidade Global</span>
-                                    <span id="heroGaugeStatusTag" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">OK</span>
-                                </div>
-
-                                <div class="flex items-center gap-4 w-full justify-center sm:justify-start py-1">
-                                    <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
-                                        <svg class="w-full h-full -rotate-90" viewBox="0 0 160 160">
-                                            <defs>
-                                                <linearGradient id="voithArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                                                    <stop offset="0%" stop-color="#002B5C"/>
-                                                    <stop offset="100%" stop-color="#00A8E8"/>
-                                                </linearGradient>
-                                            </defs>
-                                            <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="13"/>
-                                            <circle id="heroGaugeProgress" cx="80" cy="80" r="66" fill="none" stroke="url(#voithArcGrad)" stroke-width="13" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="414.69"/>
-                                        </svg>
-                                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                            <span id="heroCompliancePct" class="vp-skel font-display text-2xl font-bold tabular-nums leading-none">0.0%</span>
-                                            <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1">Em dia</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="space-y-1.5 text-xs flex-1 min-w-0">
-                                        <button type="button" onclick="jumpToInventoryFilter({status:'EM DIA'})" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer transition">
-                                            <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Em Dia</span>
-                                            <span id="heroMiniOk" class="font-mono font-bold tabular-nums">0</span>
-                                        </button>
-                                        <button type="button" onclick="jumpToInventoryFilter({status:'PRÓXIMA DO VENCIMENTO'})" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer transition">
-                                            <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Próx. 30d</span>
-                                            <span id="heroMiniSoon" class="font-mono font-bold tabular-nums">0</span>
-                                        </button>
-                                        <button type="button" onclick="jumpToInventoryFilter({status:'VENCIDA'})" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer transition">
-                                            <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Vencidos</span>
-                                            <span id="heroMiniOverdue" class="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">0</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- Linha de Meta ISO >= 95% -->
-                                <div class="w-full pt-2.5 border-t border-[#E2E8F0] dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                                    <span id="isoTargetMetaLine" class="font-medium text-slate-600 dark:text-slate-300">Meta ISO: <strong>≥ 95.0%</strong></span>
-                                    <span id="isoTargetDeltaTag" class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#132846] text-slate-700 dark:text-slate-200">Calculando...</span>
-                                </div>
-                            </div>
-
-                            <!-- Ranking Top 3 Setores com Vencidos -->
-                            <div class="sm:col-span-6 flex flex-col justify-between gap-2.5 h-full">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="vp-label-muted">Top 3 Setores com Vencidos</span>
-                                    <span id="topOverdueTotalBadge" class="font-mono text-[11px] font-semibold text-rose-600 dark:text-rose-400">0 venc.</span>
-                                </div>
-                                <div id="topOverdueSectorsList" class="space-y-2 flex-1 flex flex-col justify-center">
-                                    <!-- Renderizado via JS -->
-                                </div>
-                                <div class="pt-2 border-t border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between text-[11px] text-slate-500">
-                                    <span>Clique no setor para filtrar vencidos</span>
-                                    <button type="button" onclick="jumpToInventoryFilter({status:'VENCIDA'})" class="font-semibold text-[#002B5C] dark:text-[#00A8E8] hover:underline cursor-pointer">Ver todos &rarr;</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Bloco Direito (5 cols): 4 KPIs Primários em Grade 2x2 -->
-                    <div class="lg:col-span-5 grid grid-cols-2 gap-3">
-                        <div onclick="jumpToInventoryFilter({status:'VENCIDA'})" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-4 border-t-2 border-t-rose-500 cursor-pointer flex flex-col justify-between gap-2 group">
-                            <div class="flex items-start justify-between gap-2">
+                <!-- 4 KPIs Primários com Mini Barras de Proporção + Faixa Secundária -->
+                <div class="space-y-3">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                        <div onclick="jumpToInventoryFilter({status:'VENCIDA'})" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-5 border-t-[3px] border-t-rose-600 cursor-pointer flex flex-col justify-between gap-3 group">
+                            <div class="flex items-start justify-between">
                                 <div>
-                                    <div class="vp-label-muted">Vencidos</div>
-                                    <div class="flex items-baseline gap-1.5 mt-1">
-                                        <div id="kpiOverdue" class="vp-skel font-display text-2xl sm:text-3xl font-bold tabular-nums">0</div>
-                                        <span id="kpiOverduePct" class="font-mono text-[10px] font-semibold text-rose-600 dark:text-rose-400">0%</span>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-rose-600 dark:text-rose-400">Ação Imediata</div>
+                                    <div class="flex items-baseline gap-2 mt-1">
+                                        <div id="kpiOverdue" class="vp-skel font-display text-2xl sm:text-4xl font-bold tabular-nums">0</div>
+                                        <span id="kpiOverduePct" class="font-mono text-[11px] font-bold text-rose-600 dark:text-rose-400">0%</span>
                                     </div>
                                 </div>
-                                <div class="w-8 h-8 rounded-lg ck-kpi-ico-rose flex items-center justify-center text-xs shrink-0">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-sm sm:text-base ck-kpi-ico-rose flex items-center justify-center text-base">
                                     <svg class="vp-ico" aria-hidden="true"><use href="#i-triangle-exclamation"/></svg>
                                 </div>
                             </div>
-                            <div class="space-y-1.5">
-                                <div class="w-full h-1 bg-slate-100 dark:bg-[#132846] rounded-full overflow-hidden">
+                            <div class="space-y-2 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">
+                                <div class="w-full h-1.5 bg-[#EAF0F6] dark:bg-[#132846] rounded-full overflow-hidden">
                                     <div id="kpiOverdueBar" class="h-full bg-rose-500 transition-all duration-500" style="width:0%"></div>
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 group-hover:text-rose-600 transition">
-                                    <span>Ação imediata</span>
-                                    <svg class="vp-ico text-[10px]" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                                <div class="ck-kpi-foot flex items-center justify-between text-xs font-bold text-rose-600 dark:text-rose-400">
+                                    <span class="hidden sm:inline">Instrumentos vencidos</span><span class="sm:hidden">Vencidos</span>
+                                    <svg class="vp-ico text-[10px] group-hover:translate-x-1 transition-transform" aria-hidden="true"><use href="#i-arrow-right"/></svg>
                                 </div>
                             </div>
                         </div>
 
-                        <div onclick="jumpToInventoryFilter({status:'PRÓXIMA DO VENCIMENTO'})" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-4 border-t-2 border-t-amber-500 cursor-pointer flex flex-col justify-between gap-2 group">
-                            <div class="flex items-start justify-between gap-2">
+                        <div onclick="jumpToInventoryFilter({status:'PRÓXIMA DO VENCIMENTO'})" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-5 border-t-[3px] border-t-amber-500 cursor-pointer flex flex-col justify-between gap-3 group">
+                            <div class="flex items-start justify-between">
                                 <div>
-                                    <div class="vp-label-muted">Janela 30 Dias</div>
-                                    <div class="flex items-baseline gap-1.5 mt-1">
-                                        <div id="kpiSoon" class="vp-skel font-display text-2xl sm:text-3xl font-bold tabular-nums">0</div>
-                                        <span id="kpiSoonPct" class="font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-400">0%</span>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-400">Janela 30 Dias</div>
+                                    <div class="flex items-baseline gap-2 mt-1">
+                                        <div id="kpiSoon" class="vp-skel font-display text-2xl sm:text-4xl font-bold tabular-nums">0</div>
+                                        <span id="kpiSoonPct" class="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">0%</span>
                                     </div>
                                 </div>
-                                <div class="w-8 h-8 rounded-lg ck-kpi-ico-amber flex items-center justify-center text-xs shrink-0">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-sm sm:text-base ck-kpi-ico-amber flex items-center justify-center text-base">
                                     <svg class="vp-ico" aria-hidden="true"><use href="#i-clock"/></svg>
                                 </div>
                             </div>
-                            <div class="space-y-1.5">
-                                <div class="w-full h-1 bg-slate-100 dark:bg-[#132846] rounded-full overflow-hidden">
+                            <div class="space-y-2 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">
+                                <div class="w-full h-1.5 bg-[#EAF0F6] dark:bg-[#132846] rounded-full overflow-hidden">
                                     <div id="kpiSoonBar" class="h-full bg-amber-500 transition-all duration-500" style="width:0%"></div>
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 group-hover:text-amber-600 transition">
-                                    <span>Antecipar coleta</span>
-                                    <svg class="vp-ico text-[10px]" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                                <div class="ck-kpi-foot flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-400">
+                                    <span class="hidden sm:inline">Antecipar recolhimento</span><span class="sm:hidden">Próx. 30d</span>
+                                    <svg class="vp-ico text-[10px] group-hover:translate-x-1 transition-transform" aria-hidden="true"><use href="#i-arrow-right"/></svg>
                                 </div>
                             </div>
                         </div>
 
-                        <div onclick="navigateTo('custody')" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-4 border-t-2 border-t-[#00A8E8] cursor-pointer flex flex-col justify-between gap-2 group">
-                            <div class="flex items-start justify-between gap-2">
+                        <div onclick="navigateTo('custody')" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-5 border-t-[3px] border-t-[#00A8E8] cursor-pointer flex flex-col justify-between gap-3 group">
+                            <div class="flex items-start justify-between">
                                 <div>
-                                    <div class="vp-label-muted">Em Cautela</div>
-                                    <div class="flex items-baseline gap-1.5 mt-1">
-                                        <div id="kpiCustody" class="vp-skel font-display text-2xl sm:text-3xl font-bold tabular-nums">0</div>
-                                        <span id="kpiCustodyPct" class="font-mono text-[10px] font-semibold text-sky-600 dark:text-sky-400">0%</span>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#004C97] dark:text-[#00A8E8]">Cautela em Campo</div>
+                                    <div class="flex items-baseline gap-2 mt-1">
+                                        <div id="kpiCustody" class="vp-skel font-display text-2xl sm:text-4xl font-bold tabular-nums">0</div>
+                                        <span id="kpiCustodyPct" class="font-mono text-[11px] font-bold text-[#004C97] dark:text-[#00A8E8]">0%</span>
                                     </div>
                                 </div>
-                                <div class="w-8 h-8 rounded-lg ck-kpi-ico-cyan flex items-center justify-center text-xs shrink-0">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-sm sm:text-base ck-kpi-ico-cyan flex items-center justify-center text-base">
                                     <svg class="vp-ico" aria-hidden="true"><use href="#i-handshake"/></svg>
                                 </div>
                             </div>
-                            <div class="space-y-1.5">
-                                <div class="w-full h-1 bg-slate-100 dark:bg-[#132846] rounded-full overflow-hidden">
+                            <div class="space-y-2 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">
+                                <div class="w-full h-1.5 bg-[#EAF0F6] dark:bg-[#132846] rounded-full overflow-hidden">
                                     <div id="kpiCustodyBar" class="h-full bg-[#00A8E8] transition-all duration-500" style="width:0%"></div>
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 group-hover:text-sky-600 transition">
-                                    <span id="kpiCustodySub" class="truncate hidden sm:inline">Em campo</span><span id="kpiCustodySubMob" class="truncate sm:hidden">Em posse</span>
-                                    <svg class="vp-ico text-[10px]" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                                <div class="ck-kpi-foot flex items-center justify-between text-xs font-bold text-[#004C97] dark:text-[#00A8E8]">
+                                    <span id="kpiCustodySub" class="truncate hidden sm:inline">Ver itens em posse</span><span id="kpiCustodySubMob" class="truncate sm:hidden">Em posse</span>
+                                    <svg class="vp-ico text-[10px] group-hover:translate-x-1 transition-transform" aria-hidden="true"><use href="#i-arrow-right"/></svg>
                                 </div>
                             </div>
                         </div>
 
-                        <div onclick="jumpToInventoryFilter({local:'__NONE__'})" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-4 border-t-2 border-t-[#002B5C] cursor-pointer flex flex-col justify-between gap-2 group">
-                            <div class="flex items-start justify-between gap-2">
+                        <div onclick="jumpToInventoryFilter({local:'__NONE__'})" class="vp-card vp-card-hover rounded-xl p-3.5 sm:p-5 border-t-[3px] border-t-[#004C97] cursor-pointer flex flex-col justify-between gap-3 group">
+                            <div class="flex items-start justify-between">
                                 <div>
-                                    <div class="vp-label-muted">Mapeamento</div>
-                                    <div id="kpiMappedPct" class="vp-skel font-display text-2xl sm:text-3xl font-bold mt-1 tabular-nums">0%</div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400">Mapeamento Físico</div>
+                                    <div id="kpiMappedPct" class="vp-skel font-display text-2xl sm:text-4xl font-bold mt-1 tabular-nums">0%</div>
                                 </div>
-                                <div class="w-8 h-8 rounded-lg ck-kpi-ico-blue flex items-center justify-center text-xs shrink-0">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-sm sm:text-base ck-kpi-ico-blue flex items-center justify-center text-base">
                                     <svg class="vp-ico" aria-hidden="true"><use href="#i-location-crosshairs"/></svg>
                                 </div>
                             </div>
-                            <div class="space-y-1.5">
-                                <div class="w-full h-1 bg-slate-100 dark:bg-[#132846] rounded-full overflow-hidden">
-                                    <div id="kpiMappedBar" class="h-full bg-[#002B5C] dark:bg-[#00A8E8] transition-all duration-500" style="width:0%"></div>
+                            <div class="space-y-1.5 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">
+                                <div class="w-full h-1.5 bg-[#EAF0F6] dark:bg-[#132846] rounded-full overflow-hidden">
+                                    <div id="kpiMappedBar" class="h-full bg-gradient-to-r from-[#004C97] to-[#00A8E8] transition-all duration-500" style="width:0%"></div>
                                 </div>
-                                <div class="flex items-center justify-between gap-1 text-[10px] font-medium text-slate-500">
+                                <div class="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                     <span id="kpiMappedCount" class="truncate">0 / 0</span>
-                                    <span class="inline-flex items-center gap-1 shrink-0">
-                                        <span id="kpiNoLocalCount" class="text-amber-600 dark:text-amber-400 font-semibold">0 s/ local</span>
-                                        <button type="button" onclick="event.stopPropagation(); openUnmappedModal();" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#132846] hover:bg-[#002B5C] hover:text-white text-[#002B5C] dark:text-[#00A8E8] text-[9px] font-semibold cursor-pointer transition">Setores</button>
+                                    <span class="inline-flex items-center gap-1.5 shrink-0">
+                                        <span id="kpiNoLocalCount" class="text-orange-600 dark:text-orange-400 font-bold">0 s/ local</span>
+                                        <button type="button" onclick="event.stopPropagation(); openUnmappedModal();" class="px-1.5 py-0.5 rounded bg-[#EAF0F6] dark:bg-[#132846] hover:bg-[#004C97] hover:text-white text-[#004C97] dark:text-[#00A8E8] text-[9px] font-extrabold cursor-pointer transition" title="Ver lacunas por setor e preencher em sequência">Setores</button>
                                     </span>
                                 </div>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Faixa de Indicadores Secundários -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <button type="button" onclick="jumpToInventoryFilter({})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Frota Total</div>
+                                <div id="kpiTotal" class="vp-skel font-mono text-xl font-bold">0</div>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] text-[#004C97] dark:text-[#00A8E8] flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-toolbox"/></svg></span>
+                        </button>
+                        <button type="button" onclick="jumpToInventoryFilter({status:'AGUARDANDO CALIBRAÇÃO'})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Aguardando Cal.</div>
+                                <div id="kpiWaiting" class="vp-skel font-mono text-xl font-bold text-sky-600 dark:text-sky-400">0</div>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 text-sky-500 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-hourglass-half"/></svg></span>
+                        </button>
+                        <button type="button" onclick="jumpToInventoryFilter({status:'EM REPARO'})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Em Reparo</div>
+                                <div id="kpiRepair" class="vp-skel font-mono text-xl font-bold text-indigo-600 dark:text-indigo-400">0</div>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-screwdriver-wrench"/></svg></span>
+                        </button>
+                        <button type="button" onclick="jumpToInventoryFilter({status:'PENDÊNCIA DE DATA'})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Pendência Data</div>
+                                <div id="kpiPending" class="vp-skel font-mono text-xl font-bold text-purple-600 dark:text-purple-400">0</div>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-500/20 text-purple-500 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-file-circle-question"/></svg></span>
+                        </button>
+                        <button type="button" onclick="navigateTo('lab')" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left col-span-2 sm:col-span-1">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Em Laboratório</div>
+                                <div id="kpiInTransit" class="vp-skel font-mono text-xl font-bold text-amber-600 dark:text-amber-400">0</div>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-500 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-truck-fast"/></svg></span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- 3. Faixa de Prioridades do Dia -->
-                <div id="todayPrioritiesStrip"></div>
-
-                <!-- 4. Faixa de Indicadores Secundários -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                    <button type="button" onclick="jumpToInventoryFilter({})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
-                        <div>
-                            <div class="vp-label-muted">Frota Total</div>
-                            <div id="kpiTotal" class="vp-skel font-mono text-xl font-bold tabular-nums">0</div>
-                        </div>
-                        <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#132846] text-[#002B5C] dark:text-[#00A8E8] flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-toolbox"/></svg></span>
-                    </button>
-                    <button type="button" onclick="jumpToInventoryFilter({status:'AGUARDANDO CALIBRAÇÃO'})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
-                        <div>
-                            <div class="vp-label-muted">Aguardando Cal.</div>
-                            <div id="kpiWaiting" class="vp-skel font-mono text-xl font-bold text-sky-600 dark:text-sky-400 tabular-nums">0</div>
-                        </div>
-                        <span class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 text-sky-600 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-hourglass-half"/></svg></span>
-                    </button>
-                    <button type="button" onclick="jumpToInventoryFilter({status:'EM REPARO'})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
-                        <div>
-                            <div class="vp-label-muted">Em Reparo</div>
-                            <div id="kpiRepair" class="vp-skel font-mono text-xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">0</div>
-                        </div>
-                        <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-screwdriver-wrench"/></svg></span>
-                    </button>
-                    <button type="button" onclick="jumpToInventoryFilter({status:'PENDÊNCIA DE DATA'})" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left">
-                        <div>
-                            <div class="vp-label-muted">Pendência Data</div>
-                            <div id="kpiPending" class="vp-skel font-mono text-xl font-bold text-purple-600 dark:text-purple-400 tabular-nums">0</div>
-                        </div>
-                        <span class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/20 text-purple-600 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-file-circle-question"/></svg></span>
-                    </button>
-                    <button type="button" onclick="navigateTo('lab')" class="vp-card vp-card-hover rounded-xl px-4 py-3 flex items-center justify-between cursor-pointer text-left col-span-2 sm:col-span-1">
-                        <div>
-                            <div class="vp-label-muted">Em Laboratório</div>
-                            <div id="kpiInTransit" class="vp-skel font-mono text-xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">0</div>
-                        </div>
-                        <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-600 flex items-center justify-center text-xs"><svg class="vp-ico" aria-hidden="true"><use href="#i-truck-fast"/></svg></span>
-                    </button>
-                </div>
-
-                <!-- 5. Radar Executivo de Vencimentos (12 Meses) -->
-                <div class="vp-card rounded-2xl p-5 sm:p-6 space-y-3">
+                <!-- Radar Executivo de Vencimentos (12 Meses + Grade + Linha de Média + Destaque de Pico) -->
+                <div class="vp-card rounded-2xl p-6 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                         <div>
-                            <div class="vp-label-muted">Radar de Demanda Anual</div>
-                            <h2 class="font-display text-base sm:text-lg font-bold">Calendário de Vencimentos<span class="voith-slash">&gt;</span>Próximos 12 Meses</h2>
+                            <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Radar de Demanda Anual</div>
+                            <h2 class="font-display text-lg font-bold">Calendário de Vencimentos<span class="voith-slash">&gt;</span>Próximos 12 Meses</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                            <span id="radarTotalBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#132846] font-mono font-semibold text-[#002B5C] dark:text-[#00A8E8]">0 no horizonte</span>
-                            <span id="radarPeakBadge" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 font-mono font-semibold text-rose-600 dark:text-rose-400">Pico: -</span>
+                            <span id="radarTotalBadge" class="px-2.5 py-1 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] font-mono font-bold text-[#004C97] dark:text-[#00A8E8]">0 no horizonte</span>
+                            <span id="radarPeakBadge" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 font-mono font-bold text-rose-600 dark:text-rose-400">Pico: -</span>
                         </div>
                     </div>
                     <div class="ck-radar-scroll">
@@ -1972,72 +2180,84 @@ html, body {
                             <div id="radarAvgLine" class="ck-radar-avg hidden" style="bottom:50%">
                                 <span id="radarAvgLabel" class="ck-radar-avg-lbl">Média: 0/mês</span>
                             </div>
-                            <div id="radar12Months" class="relative z-10 grid grid-cols-12 gap-1.5 sm:gap-2 items-end pt-3"></div>
+                            <div id="radar12Months" class="relative z-10 grid grid-cols-12 gap-1.5 sm:gap-2 items-end pt-3">
+                                <!-- Renderizado via JS -->
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 6. Inteligência Visual: Rosca SVG por Família + Matriz de Setores -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    <div class="lg:col-span-5 vp-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <!-- Inteligência Visual: Rosca SVG por Família + Matriz de Setores -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Gráfico Donut SVG Puro por Família -->
+                    <div class="lg:col-span-5 vp-card rounded-2xl p-6 flex flex-col justify-between gap-4">
                         <div>
-                            <div class="vp-label-muted">Composição Técnica</div>
-                            <h2 class="font-display text-base sm:text-lg font-bold">Frota por Família Metrológica</h2>
+                            <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Composição Técnica</div>
+                            <h2 class="font-display text-lg font-bold">Frota por Família Metrológica</h2>
                         </div>
                         <div class="flex flex-col sm:flex-row items-center gap-5">
                             <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
                                 <svg id="familyDonutSvg" class="w-full h-full -rotate-90" viewBox="0 0 140 140"></svg>
                                 <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
                                     <span id="familyDonutTotal" class="font-display text-2xl font-bold tabular-nums leading-none">0</span>
-                                    <span class="text-[10px] font-medium text-slate-400 mt-1">Ativos</span>
+                                    <span class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 mt-1">Ativos</span>
                                 </div>
                             </div>
-                            <div id="familyDonutLegend" class="w-full space-y-2"></div>
+                            <div id="familyDonutLegend" class="w-full space-y-2">
+                                <!-- Renderizado via JS -->
+                            </div>
                         </div>
                     </div>
 
-                    <div class="lg:col-span-7 vp-card rounded-2xl p-5 sm:p-6 space-y-4">
+                    <!-- Matriz de Setores -->
+                    <div class="lg:col-span-7 vp-card rounded-2xl p-6 space-y-4">
                         <div class="flex items-center justify-between gap-2">
                             <div>
-                                <div class="vp-label-muted">Divisões Voith</div>
-                                <h2 class="font-display text-base sm:text-lg font-bold">Saúde por Setor Oficial</h2>
+                                <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Divisões Voith</div>
+                                <h2 class="font-display text-lg font-bold">Saúde por Setor Oficial</h2>
                             </div>
-                            <div class="flex items-center gap-3 text-[11px] font-medium text-slate-500">
-                                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Em Dia</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>30d</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Venc.</span>
+                            <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Em Dia</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>30d</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Venc.</span>
                             </div>
                         </div>
-                        <div id="sectorHealthList" class="space-y-3"></div>
+                        <div id="sectorHealthList" class="space-y-3">
+                            <!-- Renderizado via JS -->
+                        </div>
                     </div>
                 </div>
 
-                <!-- 7. Chão de Fábrica (Armários & Bancadas) + Responsáveis Técnicos -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    <div class="lg:col-span-7 vp-card rounded-2xl p-5 sm:p-6 space-y-4">
+                <!-- Chão de Fábrica (Armários & Bancadas) + Responsáveis Técnicos com Avatares -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 vp-card rounded-2xl p-6 space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                             <div>
-                                <div class="vp-label-muted">Chão de Fábrica</div>
-                                <h2 class="font-display text-base sm:text-lg font-bold">Armários & Bancadas<span class="voith-slash">&gt;</span>Saúde por Local</h2>
+                                <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Chão de Fábrica</div>
+                                <h2 class="font-display text-lg font-bold">Armários & Bancadas<span class="voith-slash">&gt;</span>Saúde por Local</h2>
                             </div>
-                            <button type="button" onclick="openPrintModal('CABINET')" class="text-xs font-semibold text-[#002B5C] dark:text-[#00A8E8] hover:underline cursor-pointer inline-flex items-center gap-1.5">
+                            <button type="button" onclick="openPrintModal('CABINET')" class="text-xs font-bold text-[#004C97] dark:text-[#00A8E8] hover:underline cursor-pointer inline-flex items-center gap-1.5">
                                 <svg class="vp-ico" aria-hidden="true"><use href="#i-print"/></svg> Folha Personalizada
                             </button>
                         </div>
-                        <div id="factoryFloorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                        <div id="factoryFloorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <!-- Renderizado via JS -->
+                        </div>
                     </div>
 
-                    <div class="lg:col-span-5 vp-card rounded-2xl p-5 sm:p-6 space-y-4">
+                    <div class="lg:col-span-5 vp-card rounded-2xl p-6 space-y-4">
                         <div class="flex items-center justify-between gap-2">
                             <div>
-                                <div class="vp-label-muted">Gestão Técnica</div>
-                                <h2 class="font-display text-base sm:text-lg font-bold">Responsáveis</h2>
+                                <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Gestão Técnica</div>
+                                <h2 class="font-display text-lg font-bold">Responsáveis</h2>
                             </div>
-                            <button type="button" onclick="copySummaryReport('OVERDUE')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#132846] hover:bg-[#002B5C] hover:text-white text-[#002B5C] dark:text-[#00A8E8] text-[11px] font-semibold cursor-pointer transition inline-flex items-center gap-1.5">
+                            <button type="button" onclick="copySummaryReport('OVERDUE')" class="px-2.5 py-1.5 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] hover:bg-[#004C97] hover:text-white text-[#004C97] dark:text-[#00A8E8] text-[11px] font-bold cursor-pointer transition inline-flex items-center gap-1.5" title="Copiar resumo geral de vencidos para Teams/E-mail">
                                 <svg class="vp-ico" aria-hidden="true"><use href="#i-copy"/></svg> Copiar Vencidos
                             </button>
                         </div>
-                        <div id="techniciansList" class="space-y-2.5"></div>
+                        <div id="techniciansList" class="space-y-2.5">
+                            <!-- Renderizado via JS -->
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3214,7 +3434,7 @@ html, body {
                 <h3 class="font-display font-bold text-base flex items-center gap-2"><svg class="vp-ico text-amber-300" aria-hidden="true"><use href="#i-users-gear"/></svg>Painel Administrativo (Voith)</h3>
                 <button type="button" onclick="closeAdminUsersModal()" class="text-white/75 hover:text-white cursor-pointer">&times;</button>
             </div>
-            <div class="ck-admin-seg-bar shrink-0 text-xs">
+            <div class="px-6 pt-3 pb-0 bg-[#F7F9FC] dark:bg-[#061121] border-b border-[#DCE4EE] dark:border-[#172E4E] flex items-center gap-2 shrink-0 text-xs">
                 <button type="button" id="admTabUsers" onclick="setAdminTab('users')" class="px-3.5 py-2 rounded-t-lg font-extrabold bg-white dark:bg-[#091527] text-[#004C97] dark:text-[#00A8E8] border-t border-l border-r border-[#DCE4EE] dark:border-[#172E4E] cursor-pointer">Usuários &amp; Logins</button>
                 <button type="button" id="admTabLists" onclick="setAdminTab('lists')" class="px-3.5 py-2 rounded-t-lg font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">Locais &amp; Setores Oficiais</button>
                 <button type="button" id="admTabRisk" onclick="setAdminTab('risk')" class="px-3.5 py-2 rounded-t-lg font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">Risco &amp; SLA Lab</button>
@@ -8981,7 +9201,7 @@ function applyRondaLab() {
 
     </script>
 <!-- Integração Voith Upgrade Suite v4.4 -->
-    <script defer src="./modules/voith-upgrade-suite.js?v=1df0d4d"></script>
+    <script defer src="./modules/voith-upgrade-suite.js?v=acedb22"></script>
     <script defer>
         (function () {
             var retries = 0;
@@ -9148,169 +9368,8 @@ function applyRondaLab() {
             } else {
                 bootUpgrade();
             }
-    })();
+        })();
     </script>
-    <script>
-    (function () {
-        /* 1. Pills de status corporativos (fundo pastel + ponto de 6px + texto legível) */
-        window.getStatusBadgeHtml = function (st) {
-            var dot = '#10B981', bg = 'bg-emerald-50 dark:bg-emerald-500/15', txt = 'text-emerald-700 dark:text-emerald-300', brd = 'border-emerald-200/80 dark:border-emerald-500/30', lbl = 'Em Dia';
-            if (st === 'VENCIDA') {
-                dot = '#E11D48'; bg = 'bg-rose-50 dark:bg-rose-500/15'; txt = 'text-rose-700 dark:text-rose-300'; brd = 'border-rose-200/80 dark:border-rose-500/30'; lbl = 'Vencida';
-            } else if (st === 'PRÓXIMA DO VENCIMENTO') {
-                dot = '#F59E0B'; bg = 'bg-amber-50 dark:bg-amber-500/15'; txt = 'text-amber-800 dark:text-amber-300'; brd = 'border-amber-200/80 dark:border-amber-500/30'; lbl = 'Próx. 30d';
-            } else if (st === 'AGUARDANDO CALIBRAÇÃO') {
-                dot = '#0284C7'; bg = 'bg-sky-50 dark:bg-sky-500/15'; txt = 'text-sky-700 dark:text-sky-300'; brd = 'border-sky-200/80 dark:border-sky-500/30'; lbl = 'Aguardando Cal.';
-            } else if (st === 'EM REPARO') {
-                dot = '#6366F1'; bg = 'bg-indigo-50 dark:bg-indigo-500/15'; txt = 'text-indigo-700 dark:text-indigo-300'; brd = 'border-indigo-200/80 dark:border-indigo-500/30'; lbl = 'Em Reparo';
-            } else if (st === 'PENDÊNCIA DE DATA') {
-                dot = '#9333EA'; bg = 'bg-purple-50 dark:bg-purple-500/15'; txt = 'text-purple-700 dark:text-purple-300'; brd = 'border-purple-200/80 dark:border-purple-500/30'; lbl = 'Pendência Data';
-            }
-            return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ' + bg + ' ' + txt + ' border ' + brd + '"><span style="width:6px;height:6px;border-radius:999px;background:' + dot + ';flex-shrink:0"></span><span>' + lbl + '</span></span>';
-        };
-
-        /* 2. Barra segmentada discreta de horizonte */
-        var _origUpdateSim = window.updateSimPillsUI;
-        window.updateSimPillsUI = function () {
-            if (typeof _origUpdateSim === 'function') _origUpdateSim();
-            var bar = document.getElementById('dynamicSimulatorBar');
-            if (!bar) return;
-            var presets = [
-                { d: 0, lbl: 'Hoje' },
-                { d: 30, lbl: '30d' },
-                { d: 60, lbl: '60d' },
-                { d: 90, lbl: '90d' },
-                { d: 180, lbl: '6m' },
-                { d: 365, lbl: '1a' }
-            ];
-            bar.innerHTML = presets.map(function (p) {
-                var active = !VoithDB.state.refDateISO && Number(VoithDB.state.horizonOffsetDays || 0) === p.d;
-                var cls = active
-                    ? 'px-2.5 py-1 rounded-md bg-white text-[#002B5C] font-bold text-[11px] cursor-pointer transition shadow-sm'
-                    : 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white hover:bg-white/10 font-medium text-[11px] cursor-pointer transition';
-                return '<button type="button" onclick="setHorizonDays(' + p.d + ')" class="' + cls + '">' + p.lbl + '</button>';
-            }).join('');
-        };
-
-        /* 3. Métricas de Diretoria: Meta ISO >= 95% + Ranking Top 3 Setores com Vencidos */
-        var _origRenderCmd = window.renderCommandCenter;
-        window.renderCommandCenter = function () {
-            if (typeof _origRenderCmd === 'function') _origRenderCmd();
-            var st = VoithDB.state;
-            var ref = VoithDB.getRefDate();
-            var okCnt = 0, soonCnt = 0, overdueCnt = 0;
-            var overdueBySector = {};
-
-            (st.instruments || []).forEach(function (it) {
-                var eff = getEffectiveStatus(it, ref);
-                if (eff === 'EM DIA') okCnt++;
-                else if (eff === 'PRÓXIMA DO VENCIMENTO') soonCnt++;
-                else if (eff === 'VENCIDA') {
-                    overdueCnt++;
-                    var sec = String(it.setor || 'Sem Setor').trim() || 'Sem Setor';
-                    overdueBySector[sec] = (overdueBySector[sec] || 0) + 1;
-                }
-            });
-
-            var denom = okCnt + soonCnt + overdueCnt;
-            var pct = denom > 0 ? (okCnt / denom) * 100 : 0;
-            var targetItems = Math.ceil(denom * 0.95);
-            var missingForTarget = Math.max(0, targetItems - okCnt);
-
-            var metaEl = document.getElementById('isoTargetMetaLine');
-            var deltaEl = document.getElementById('isoTargetDeltaTag');
-            if (metaEl) {
-                metaEl.innerHTML = missingForTarget > 0
-                    ? ('Meta ISO: <strong>≥ 95.0%</strong> • Faltam <strong>' + missingForTarget + '</strong> instrumento(s)')
-                    : 'Meta ISO: <strong>≥ 95.0%</strong> • Meta atingida';
-            }
-            if (deltaEl) {
-                var diffPct = pct - 95.0;
-                if (diffPct >= 0) {
-                    deltaEl.textContent = '+' + diffPct.toFixed(1) + '% vs meta';
-                    deltaEl.className = 'font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
-                } else {
-                    deltaEl.textContent = diffPct.toFixed(1) + '% da meta';
-                    deltaEl.className = 'font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300';
-                }
-            }
-
-            var totalBadge = document.getElementById('topOverdueTotalBadge');
-            if (totalBadge) totalBadge.textContent = overdueCnt + ' vencido(s)';
-
-            var topListEl = document.getElementById('topOverdueSectorsList');
-            if (topListEl) {
-                var sorted = Object.entries(overdueBySector).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
-                if (!sorted.length) {
-                    topListEl.innerHTML = '<div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 text-xs font-medium text-emerald-700 dark:text-emerald-300 text-center">Nenhum setor com instrumentos vencidos.</div>';
-                } else {
-                    var maxOv = Math.max(1, sorted[0][1]);
-                    topListEl.innerHTML = sorted.map(function (entry, idx) {
-                        var secName = entry[0], cnt = entry[1];
-                        var share = overdueCnt > 0 ? Math.round((cnt / overdueCnt) * 100) : 0;
-                        var barW = Math.max(10, Math.round((cnt / maxOv) * 100));
-                        var secJson = JSON.stringify(secName).replace(/"/g, '&quot;');
-                        return '<button type="button" onclick="jumpToInventoryFilter({setor:' + secJson + ',status:\'VENCIDA\'})" class="w-full text-left p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-white/5 border border-transparent hover:border-[#E2E8F0] dark:hover:border-[#1E293B] transition cursor-pointer space-y-1">' +
-                            '<div class="flex items-center justify-between gap-2 text-xs">' +
-                                '<span class="inline-flex items-center gap-1.5 min-w-0 font-semibold"><span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300">' + (idx + 1) + 'º</span><span class="truncate">' + escHtml(shortSectorLabel(secName).replace(/[()]/g, '') || secName) + '</span></span>' +
-                                '<span class="font-mono text-[11px] font-bold text-rose-600 dark:text-rose-400 shrink-0">' + cnt + ' <span class="text-slate-400 font-normal">(' + share + '%)</span></span>' +
-                            '</div>' +
-                            '<div class="w-full h-1.5 bg-slate-100 dark:bg-[#132846] rounded-full overflow-hidden"><div class="h-full bg-rose-500 rounded-full" style="width:' + barW + '%"></div></div>' +
-                        '</button>';
-                    }).join('');
-                }
-            }
-        };
-
-        /* 4. Consolidação da Topbar: move App APK/EXE para menu ⋮ + Sidebar e oculta Ler Imagem duplicado */
-        function consolidateExecutiveTopbar() {
-            var topbar = document.querySelector('.ck-topbar');
-            if (!topbar) return;
-            topbar.querySelectorAll('button, a').forEach(function (el) {
-                var txt = (el.textContent || '') + ' ' + (el.title || '') + ' ' + (el.getAttribute('aria-label') || '');
-                if (/app\s*apk|apk\s*\/\s*exe|baixar\s*aplicativo/i.test(txt) && !el.dataset.vpMovedApk) {
-                    el.dataset.vpMovedApk = '1';
-                    var dd = document.getElementById('systemMenuDropdown');
-                    if (dd && !document.getElementById('menuApkShortcutBtn')) {
-                        var mBtn = document.createElement('button');
-                        mBtn.id = 'menuApkShortcutBtn';
-                        mBtn.type = 'button';
-                        mBtn.className = 'w-full px-3.5 py-2 text-left hover:bg-[#F3F6FA] dark:hover:bg-[#132846] flex items-center gap-2.5 font-semibold cursor-pointer';
-                        mBtn.innerHTML = '<svg class="vp-ico text-[#002B5C] dark:text-[#00A8E8] w-4 text-center" aria-hidden="true"><use href="#i-download"/></svg> Baixar App (APK / EXE)';
-                        mBtn.onclick = function () { closeSystemMenu(); el.click(); };
-                        dd.appendChild(mBtn);
-                    }
-                    var sbTools = document.querySelector('#vpSidebar .space-y-1.pt-3');
-                    if (sbTools && !document.getElementById('sbApkShortcutBtn')) {
-                        var sBtn = document.createElement('button');
-                        sBtn.id = 'sbApkShortcutBtn';
-                        sBtn.type = 'button';
-                        sBtn.className = 'ck-sb-tool';
-                        sBtn.title = 'Baixar Aplicativo (APK / EXE)';
-                        sBtn.innerHTML = '<svg class="vp-ico w-5 text-center text-[#00A8E8] shrink-0" aria-hidden="true"><use href="#i-download"/></svg><span class="ck-sb-label truncate">App Android / PC</span>';
-                        sBtn.onclick = function () { closeMobileSidebar(); el.click(); };
-                        sbTools.appendChild(sBtn);
-                    }
-                } else if (/ler\s*imagem/i.test(txt) && !el.dataset.vpHiddenImg) {
-                    el.dataset.vpHiddenImg = '1';
-                }
-            });
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', function () {
-                consolidateExecutiveTopbar();
-                renderCommandCenter();
-            });
-        } else {
-            consolidateExecutiveTopbar();
-            renderCommandCenter();
-        }
-        var topbarNode = document.querySelector('.ck-topbar');
-        if (topbarNode && typeof MutationObserver !== 'undefined') {
-            new MutationObserver(consolidateExecutiveTopbar).observe(topbarNode, { childList: true, subtree: true });
-        }
-    })();
-    </script>
+    <script src="./modules/voith-upgrade-suite.js"></script>
 </body>
 </html>
