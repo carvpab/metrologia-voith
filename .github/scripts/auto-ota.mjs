@@ -65,9 +65,34 @@ function getCommitDiff() {
   }
 }
 
-async function callGemini(prompt) {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  let lastErr = '';
+async function discoverGeminiModels() {
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const list = (data.models || [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((name) => /^gemini-/i.test(name) && !/(embedding|imagen|veo|tts|audio|live|aqa)/i.test(name));
+
+    const score = (n) => {
+      let s = 0;
+      if (/flash/i.test(n)) s += 50;
+      if (/latest/i.test(n)) s += 20;
+      if (/lite/i.test(n)) s -= 10;
+      if (/preview|exp/i.test(n)) s -= 5;
+      const v = n.match(/gemini-(\d+)(?:\.(\d+))?/i);
+      if (v) s += parseInt(v[1], 10) * 100 + parseInt(v[2] || '0', 10) * 10;
+      return s;
+    };
+    return list.sort((a, b) => score(b) - score(a));
+  } catch (_) {
+    return [];
+  }
+}
+
+async function tryGeminiModels(models, prompt, errors) {
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
     const res = await fetch(url, {
@@ -80,15 +105,36 @@ async function callGemini(prompt) {
     });
     const text = await res.text();
     if (!res.ok) {
-      lastErr = `Modelo ${model} retornou HTTP ${res.status}: ${text.slice(0, 200)}`;
+      const msg = `Modelo ${model} retornou HTTP ${res.status}: ${text.slice(0, 180)}`;
+      console.warn('[AUTO-OTA AVISO]', msg);
+      errors.push(msg);
       continue;
     }
     const json = JSON.parse(text);
     const out = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim();
-    if (out) return out;
-    lastErr = `Modelo ${model} retornou resposta vazia.`;
+    if (out) {
+      console.log(`[AUTO-OTA] Resposta obtida com o modelo ${model}.`);
+      return out;
+    }
+    errors.push(`Modelo ${model} retornou resposta vazia.`);
   }
-  fail(lastErr || 'Falha ao consultar a API do Gemini.');
+  return '';
+}
+
+async function callGemini(prompt) {
+  const errors = [];
+  const preferred = ['gemini-3.0-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  const firstTry = await tryGeminiModels(preferred, prompt, errors);
+  if (firstTry) return firstTry;
+
+  const discovered = (await discoverGeminiModels()).filter((m) => !preferred.includes(m)).slice(0, 5);
+  if (discovered.length) {
+    console.log('[AUTO-OTA] Tentando modelos ativos encontrados na API:', discovered.join(', '));
+    const fallbackTry = await tryGeminiModels(discovered, prompt, errors);
+    if (fallbackTry) return fallbackTry;
+  }
+
+  fail(errors.join('\n') || 'Falha ao consultar a API do Gemini.');
 }
 
 function normalizeBullets(raw) {
