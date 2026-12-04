@@ -8,6 +8,7 @@ const {
   VOITH_ADMIN_PASS,
   SUPABASE_URL,
   SUPABASE_KEY,
+  GITHUB_EVENT_NAME = '',
   LIVE_APP_URL = 'https://carvpab.github.io/metrologia-voith/'
 } = process.env;
 
@@ -54,14 +55,22 @@ function readState() {
 
 function getCommitDiff() {
   try {
+    let targetRef = 'HEAD';
+    if (GITHUB_EVENT_NAME === 'workflow_dispatch') {
+      const lastAppCommit = execSync(
+        'git log -n 1 --format=%H -- . ":(exclude).github" ":(exclude)README.md"',
+        { encoding: 'utf8' }
+      ).trim();
+      if (lastAppCommit) targetRef = lastAppCommit;
+    }
     const diff = execSync(
-      'git diff HEAD~1 HEAD -- . ":(exclude).github" ":(exclude)README.md"',
+      `git diff -w --ignore-cr-at-eol ${targetRef}~1 ${targetRef} -- . ":(exclude).github" ":(exclude)README.md"`,
       { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 }
     );
-    return diff.trim();
+    return { diff: diff.trim(), ref: targetRef };
   } catch (err) {
     console.log('[AUTO-OTA] Não foi possível obter git diff:', err.message);
-    return '';
+    return { diff: '', ref: 'HEAD' };
   }
 }
 
@@ -100,7 +109,7 @@ async function tryGeminiModels(models, prompt, errors) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 600 }
+        generationConfig: { temperature: 0.2, maxOutputTokens: 1500 }
       })
     });
     const text = await res.text();
@@ -111,7 +120,11 @@ async function tryGeminiModels(models, prompt, errors) {
       continue;
     }
     const json = JSON.parse(text);
-    const out = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim();
+    const out = json?.candidates?.[0]?.content?.parts
+      ?.filter((p) => !p.thought)
+      ?.map((p) => p.text || '')
+      .join('\n')
+      .trim();
     if (out) {
       console.log(`[AUTO-OTA] Resposta obtida com o modelo ${model}.`);
       return out;
@@ -123,7 +136,7 @@ async function tryGeminiModels(models, prompt, errors) {
 
 async function callGemini(prompt) {
   const errors = [];
-  const preferred = ['gemini-3.0-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  const preferred = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
   const firstTry = await tryGeminiModels(preferred, prompt, errors);
   if (firstTry) return firstTry;
 
@@ -141,18 +154,27 @@ function normalizeBullets(raw) {
   const cleaned = String(raw || '')
     .replace(/```[\s\S]*?```/g, (m) => m.replace(/```[a-z]*\n?/gi, '').replace(/```/g, ''))
     .replace(/\*\*/g, '')
+    .replace(/`/g, '')
     .trim();
 
-  if (/SEM_MUDANCA_USUARIO/i.test(cleaned)) return '';
+  if (/^SEM_MUDANCA_USUARIO$/i.test(cleaned)) return '';
 
-  const lines = cleaned
+  const rawLines = cleaned
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => l.replace(/^[•*–—]\s*/, '- '))
-    .filter((l) => l.startsWith('- '));
+    .filter(Boolean);
 
-  return lines.slice(0, 7).join('\n');
+  let bullets = rawLines
+    .map((l) => l.replace(/^(?:[•*–—-]|\d+[.)])\s*/, '- '))
+    .filter((l) => l.startsWith('- ') && l.length > 4);
+
+  if (!bullets.length && rawLines.length) {
+    bullets = rawLines
+      .filter((l) => l.length > 8 && !/SEM_MUDANCA_USUARIO/i.test(l))
+      .map((l) => `- ${l}`);
+  }
+
+  return bullets.slice(0, 7).join('\n');
 }
 
 async function callVoithRpc(body) {
@@ -183,11 +205,13 @@ async function main() {
   if (!VOITH_ADMIN_USER || !VOITH_ADMIN_PASS) fail('Secrets VOITH_ADMIN_USER ou VOITH_ADMIN_PASS não configurados.');
   if (!SUPABASE_URL || !SUPABASE_KEY) fail('SUPABASE_URL ou SUPABASE_KEY ausentes.');
 
-  const diff = getCommitDiff();
+  const { diff, ref } = getCommitDiff();
   if (!diff) {
-    console.log('[AUTO-OTA] Nenhuma alteração de código relevante neste commit. Encerrando.');
+    console.log('[AUTO-OTA] Nenhuma alteração de código relevante encontrada. Encerrando.');
     return;
   }
+
+  console.log(`[AUTO-OTA] Diff relevante obtido (${diff.length} caracteres, commit ${ref.slice(0, 7)}).`);
 
   const html = fs.readFileSync(INDEX_FILE, 'utf8');
   const currentVersion = readCurrentVersion(html);
@@ -197,7 +221,7 @@ async function main() {
 
   let targetVersion = sameDay ? state.version : bumpPatch(currentVersion);
   const existingToday = sameDay ? String(state.changelog || '').trim() : '';
-  const commitMsg = execSync('git log -1 --pretty=%s', { encoding: 'utf8' }).trim();
+  const commitMsg = execSync(`git log -1 --pretty=%s ${ref}`, { encoding: 'utf8' }).trim();
 
   const prompt = [
     'Você escreve notas de atualização ("O que mudou") para o sistema web/app "Voith Metrologia" (gestão de calibração e instrumentos industriais da Voith Turbo).',
@@ -205,13 +229,14 @@ async function main() {
     '',
     'REGRAS OBRIGATÓRIAS:',
     '1. Responda APENAS com tópicos começando com "- " (um por linha). Sem título, sem saudação, sem negrito (**), sem crases.',
-    '2. Fale exclusivamente do benefício prático e visível para quem usa o sistema (ex.: "Adicionados filtros por usuário, módulo, ação, mês e data na Trilha de Auditoria").',
+    '2. Fale exclusivamente do benefício prático e visível para quem usa o sistema (ex.: "Corrigida a exibição de barra lateral duplicada no menu principal" ou "Adicionados filtros por usuário, módulo, ação, mês e data na Trilha de Auditoria").',
     '3. NUNCA cite linhas de código, HTML, CSS, JavaScript, funções, variáveis, tags, commits, arquivos ou termos de programação.',
     '4. Mantenha entre 1 e 6 tópicos objetivos e fáceis de ler.',
+    '5. SEMPRE descreva correções de bugs, ajustes visuais, melhorias de estabilidade, filtros, datas e qualquer mudança de comportamento do sistema.',
     existingToday
-      ? '5. MODO DIÁRIO ACUMULADO: Já existem melhorias registradas hoje (listadas abaixo). Mantenha as melhorias anteriores de hoje e integre as novas alterações do diff. Se a nova alteração for um ajuste no mesmo recurso já listado hoje, combine em um único tópico mais completo sem repetir assunto.'
-      : '5. Resuma apenas o que realmente mudou neste diff.',
-    '6. Se o diff tiver SOMENTE alterações invisíveis ao usuário (como comentários, espaçamento ou troca de número de versão), responda exatamente: SEM_MUDANCA_USUARIO',
+      ? '6. MODO DIÁRIO ACUMULADO: Já existem melhorias registradas hoje (listadas abaixo). Mantenha as melhorias anteriores de hoje e integre as novas alterações do diff. Se a nova alteração for um ajuste no mesmo recurso já listado hoje, combine em um único tópico mais completo sem repetir assunto.'
+      : '6. Resuma o que foi corrigido ou melhorado neste diff.',
+    '7. Responda SEM_MUDANCA_USUARIO APENAS se o diff mudar exclusivamente comentários ou espaços em branco sem nenhum efeito no app.',
     '',
     `Mensagem do commit (apenas referência): ${commitMsg}`,
     existingToday ? `\nNovidades já acumuladas hoje (${today}):\n${existingToday}\n` : '',
@@ -221,6 +246,7 @@ async function main() {
 
   console.log(`[AUTO-OTA] Consultando Gemini (${sameDay ? 'acumulando no dia ' + today : 'nova release diária ' + today})...`);
   const aiRaw = await callGemini(prompt);
+  console.log('[AUTO-OTA] Resposta bruta da IA:\n' + aiRaw);
   const changelog = normalizeBullets(aiRaw);
 
   if (!changelog) {
@@ -228,7 +254,7 @@ async function main() {
     return;
   }
 
-  console.log('[AUTO-OTA] Novidades geradas:\n' + changelog);
+  console.log('[AUTO-OTA] Novidades formatadas:\n' + changelog);
 
   // 1. Login admin no Supabase voith_rpc
   const loginRes = await callVoithRpc({
