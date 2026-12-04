@@ -9504,5 +9504,432 @@ function applyRondaLab() {
         });
     })();
     </script>
+    <!-- === UPGRADE EXECUTIVO: ABA PERDIDOS / DESATIVADOS + IMPORTAÇÃO IA/EXCEL === -->
+    <style id="voith-lost-exec-css">
+        #subpanel-lost {
+            background: #FFFFFF;
+            border: 1px solid #DCE4EE;
+            border-radius: 16px;
+        }
+        html.dark #subpanel-lost {
+            background: #091527;
+            border-color: #172E4E;
+        }
+        .vp-lost-kpi {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        html.dark .vp-lost-kpi {
+            background: #061121;
+            border-color: #172E4E;
+        }
+        .vp-lost-code-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: 7px;
+            background: #FFF1F2;
+            border: 1px solid #FECDD3;
+            color: #BE123C;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+        html.dark .vp-lost-code-pill {
+            background: rgba(244, 63, 94, 0.14);
+            border-color: rgba(244, 63, 94, 0.35);
+            color: #FDA4AF;
+        }
+        .vp-lost-cc-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #EFF6FF;
+            border: 1px solid #DBEAFE;
+            color: #1E40AF;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        html.dark .vp-lost-cc-pill {
+            background: rgba(0, 168, 232, 0.14);
+            border-color: rgba(0, 168, 232, 0.3);
+            color: #7DD3FC;
+        }
+        .vp-lost-meta-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #F1F5F9;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        html.dark .vp-lost-meta-tag {
+            background: #132846;
+            color: #CBD5E1;
+        }
+        #subpanel-lost table thead th {
+            background: #F8FAFC;
+            color: #64748B;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            padding: 12px 14px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        html.dark #subpanel-lost table thead th {
+            background: #0D1D34;
+            color: #94A3B8;
+            border-bottom-color: #172E4E;
+        }
+        #subpanel-lost table tbody td {
+            padding: 13px 14px;
+            vertical-align: middle;
+        }
+        #subpanel-lost table tbody tr {
+            transition: background-color 0.12s ease;
+        }
+        #subpanel-lost table tbody tr:hover {
+            background: #F8FAFC;
+        }
+        html.dark #subpanel-lost table tbody tr:hover {
+            background: rgba(19, 40, 70, 0.45);
+        }
+    </style>
+
+    <script>
+    (function () {
+        var _origOpenLostModal = window.openLostModal;
+        var _origRenderLabTables = window.renderLabTables;
+        var _origSetLabSubTab = window.setLabSubTab;
+
+        function parseLostObsDetails(rawObs) {
+            var txt = String(rawObs || '').trim();
+            if (!txt) return { resp: '', faixa: '', note: '' };
+            var parts = txt.split('|').map(function (p) { return p.trim(); }).filter(Boolean);
+            var resp = '', faixa = '', notes = [];
+            parts.forEach(function (p) {
+                if (/^resp\.?\s*:/i.test(p)) resp = p.replace(/^resp\.?\s*:/i, '').trim();
+                else if (/^faixa\s*:/i.test(p)) faixa = p.replace(/^faixa\s*:/i, '').trim();
+                else notes.push(p);
+            });
+            return { resp: resp, faixa: faixa, note: notes.join(' • ') };
+        }
+
+        function ensureLostExecHeader() {
+            var panel = document.getElementById('subpanel-lost');
+            if (!panel || document.getElementById('lostExecHeader')) return;
+
+            var wrap = document.createElement('div');
+            wrap.id = 'lostExecHeader';
+            wrap.className = 'space-y-4';
+            wrap.innerHTML =
+                '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+                    '<div class="vp-lost-kpi border-l-4 border-l-rose-500">' +
+                        '<div class="min-w-0">' +
+                            '<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Baixados / Perdidos</div>' +
+                            '<div class="flex items-baseline gap-2 mt-0.5">' +
+                                '<span id="lostKpiTotal" class="font-display text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">0</span>' +
+                                '<span id="lostKpiShare" class="font-mono text-[11px] font-semibold text-slate-400">0% da frota</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<span class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0"><svg class="vp-ico text-base" aria-hidden="true"><use href="#i-triangle-exclamation"/></svg></span>' +
+                    '</div>' +
+                    '<div class="vp-lost-kpi border-l-4 border-l-[#004C97]">' +
+                        '<div class="min-w-0">' +
+                            '<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Setor c/ Mais Baixas</div>' +
+                            '<div id="lostKpiTopSector" class="font-bold text-sm truncate mt-1">-</div>' +
+                            '<div id="lostKpiTopSectorCount" class="font-mono text-[11px] text-slate-500 dark:text-slate-400">0 registro(s)</div>' +
+                        '</div>' +
+                        '<span class="w-9 h-9 rounded-xl bg-[#EAF0F6] dark:bg-[#132846] text-[#004C97] dark:text-[#00A8E8] flex items-center justify-center shrink-0"><svg class="vp-ico text-base" aria-hidden="true"><use href="#i-layer-group"/></svg></span>' +
+                    '</div>' +
+                    '<div class="vp-lost-kpi border-l-4 border-l-amber-500">' +
+                        '<div class="min-w-0">' +
+                            '<div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Abrangência Operacional</div>' +
+                            '<div id="lostKpiScope" class="font-display text-lg font-bold tabular-nums mt-0.5">0 setores</div>' +
+                            '<div id="lostKpiCCs" class="font-mono text-[11px] text-slate-500 dark:text-slate-400">0 centros de custo</div>' +
+                        '</div>' +
+                        '<span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"><svg class="vp-ico text-base" aria-hidden="true"><use href="#i-shield-halved"/></svg></span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 pt-1">' +
+                    '<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">' +
+                        '<div class="relative flex-1 max-w-md">' +
+                            '<svg class="vp-ico absolute left-3.5 top-3 text-slate-400 text-sm" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>' +
+                            '<input type="text" id="lostSearchInput" oninput="renderExecutiveLostView()" placeholder="Buscar código, instrumento, setor, C. Custo ou motivo..." class="w-full pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#004C97]">' +
+                        '</div>' +
+                        '<select id="lostSectorFilter" onchange="renderExecutiveLostView()" class="px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold min-w-[180px]">' +
+                            '<option value="">Todos os Setores</option>' +
+                        '</select>' +
+                        '<span id="lostFilteredCount" class="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400 self-center whitespace-nowrap px-1">0 itens</span>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap items-center gap-1.5 text-xs shrink-0">' +
+                        '<button type="button" onclick="openLostManualModal()" class="editor-only px-3 py-2 rounded-lg bg-[#F7F9FC] dark:bg-[#0D1D34] hover:border-[#004C97] border border-[#DCE4EE] dark:border-[#23426B] font-semibold cursor-pointer transition inline-flex items-center gap-1.5" title="Digitar 1 item manualmente">' +
+                            '<svg class="vp-ico text-slate-500" aria-hidden="true"><use href="#i-pen"/></svg><span>Manual</span>' +
+                        '</button>' +
+                        '<button type="button" onclick="copyLostExecutiveReport()" class="px-3 py-2 rounded-lg bg-white dark:bg-[#0D1D34] hover:border-[#004C97] border border-[#DCE4EE] dark:border-[#23426B] font-semibold cursor-pointer transition inline-flex items-center gap-1.5" title="Copiar lista filtrada p/ Teams ou E-mail">' +
+                            '<svg class="vp-ico text-[#004C97] dark:text-[#00A8E8]" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span>' +
+                        '</button>' +
+                        '<button type="button" onclick="printLostExecutiveReport()" class="px-3 py-2 rounded-lg bg-white dark:bg-[#0D1D34] hover:border-rose-400 border border-[#DCE4EE] dark:border-[#23426B] font-semibold cursor-pointer transition inline-flex items-center gap-1.5" title="Gerar relatório PDF executivo de baixas">' +
+                            '<svg class="vp-ico text-rose-600" aria-hidden="true"><use href="#i-file-pdf"/></svg><span>PDF Baixas</span>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
+
+            panel.insertBefore(wrap, panel.firstChild);
+        }
+
+        function getFilteredLostItems() {
+            var all = (VoithDB && VoithDB.state && VoithDB.state.lost) ? VoithDB.state.lost : [];
+            var qEl = document.getElementById('lostSearchInput');
+            var sEl = document.getElementById('lostSectorFilter');
+            var q = normStr(qEl ? qEl.value : '');
+            var sec = sEl ? sEl.value : '';
+
+            return all.filter(function (l) {
+                if (sec && String(l.setor || 'Sem Setor').trim() !== sec) return false;
+                if (q) {
+                    var hay = normStr([l.code, l.desc, l.setor, l.cc, l.lastCal, l.obs].join(' '));
+                    if (hay.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+        }
+
+        window.renderExecutiveLostView = function () {
+            ensureLostExecHeader();
+            var allLost = (VoithDB && VoithDB.state && VoithDB.state.lost) ? VoithDB.state.lost : [];
+            var totalActive = (VoithDB && VoithDB.state && VoithDB.state.instruments) ? VoithDB.state.instruments.length : 0;
+
+            var secCounts = {};
+            var ccSet = new Set();
+            allLost.forEach(function (l) {
+                var s = String(l.setor || 'Sem Setor').trim() || 'Sem Setor';
+                secCounts[s] = (secCounts[s] || 0) + 1;
+                if (String(l.cc || '').trim()) ccSet.add(String(l.cc).trim());
+            });
+            var secEntries = Object.entries(secCounts).sort(function (a, b) { return b[1] - a[1]; });
+            var topSec = secEntries[0] || ['Nenhum', 0];
+            var denom = totalActive + allLost.length;
+            var sharePct = denom > 0 ? ((allLost.length / denom) * 100).toFixed(1) : '0.0';
+
+            var setTxt = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('lostKpiTotal', allLost.length);
+            setTxt('lostKpiShare', sharePct + '% do total geral');
+            setTxt('lostKpiTopSector', topSec[0]);
+            setTxt('lostKpiTopSectorCount', topSec[1] + ' instrumento(s)');
+            setTxt('lostKpiScope', secEntries.length + (secEntries.length === 1 ? ' setor' : ' setores'));
+            setTxt('lostKpiCCs', ccSet.size + (ccSet.size === 1 ? ' centro de custo' : ' centros de custo'));
+
+            var sSel = document.getElementById('lostSectorFilter');
+            if (sSel) {
+                var curVal = sSel.value;
+                var secNames = Object.keys(secCounts).sort();
+                sSel.innerHTML = '<option value="">Todos os Setores (' + allLost.length + ')</option>' +
+                    secNames.map(function (s) {
+                        return '<option value="' + escHtml(s) + '"' + (curVal === s ? ' selected' : '') + '>' + escHtml(s) + ' (' + secCounts[s] + ')</option>';
+                    }).join('');
+            }
+
+            var filtered = getFilteredLostItems();
+            setTxt('lostFilteredCount', filtered.length + ' de ' + allLost.length);
+
+            var lostTbody = document.getElementById('lostTbody');
+            if (lostTbody) {
+                lostTbody.innerHTML = filtered.map(function (l) {
+                    var fam = familyMeta(classifyFamily(l.desc));
+                    var meta = parseLostObsDetails(l.obs);
+                    var dateStr = toBRDateStr(l.lastCal);
+                    var secClean = String(l.setor || '').trim() || 'Sem setor';
+                    var ccClean = String(l.cc || '').trim();
+                    var obsHtml = '';
+                    if (meta.resp) obsHtml += '<span class="vp-lost-meta-tag">Resp.: ' + escHtml(meta.resp) + '</span>';
+                    if (meta.note) obsHtml += '<div class="text-[11px] text-slate-600 dark:text-slate-300' + (meta.resp ? ' mt-1' : '') + '">' + escHtml(meta.note) + '</div>';
+                    if (!obsHtml) obsHtml = '<span class="text-slate-400 text-[11px]">Sem observação</span>';
+
+                    return '<tr class="text-xs">' +
+                        '<td class="whitespace-nowrap">' +
+                            '<span class="vp-lost-code-pill"><span style="width:6px;height:6px;border-radius:999px;background:#E11D48;flex-shrink:0"></span>' + escHtml(l.code) + '</span>' +
+                        '</td>' +
+                        '<td>' +
+                            '<div class="flex items-start gap-2.5">' +
+                                '<span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs mt-0.5" style="background:' + fam.color + '18;color:' + fam.color + '" title="' + escHtml(fam.label) + '"><svg class="vp-ico" aria-hidden="true"><use href="#' + fam.icon + '"/></svg></span>' +
+                                '<div class="min-w-0">' +
+                                    '<div class="font-bold text-slate-900 dark:text-slate-100 leading-snug">' + escHtml(l.desc) + '</div>' +
+                                    (meta.faixa ? '<div class="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">Faixa: ' + escHtml(meta.faixa) + '</div>' : '') +
+                                '</div>' +
+                            '</div>' +
+                        '</td>' +
+                        '<td>' +
+                            '<div class="flex flex-col items-start gap-1">' +
+                                '<span class="ck-chip-sec" title="' + escHtml(secClean) + '">' + escHtml(secClean) + '</span>' +
+                                (ccClean ? '<span class="vp-lost-cc-pill">CC ' + escHtml(ccClean) + '</span>' : '') +
+                            '</div>' +
+                        '</td>' +
+                        '<td class="whitespace-nowrap">' +
+                            (dateStr
+                                ? '<span class="inline-flex items-center gap-1.5 font-mono font-semibold text-slate-700 dark:text-slate-200"><svg class="vp-ico text-slate-400 text-[11px]" aria-hidden="true"><use href="#i-calendar"/></svg>' + escHtml(dateStr) + '</span>'
+                                : '<span class="text-slate-400 text-[11px]">Sem data</span>') +
+                        '</td>' +
+                        '<td>' + obsHtml + '</td>' +
+                        '<td class="editor-only text-center whitespace-nowrap">' +
+                            '<div class="inline-flex items-center gap-1.5">' +
+                                '<button type="button" onclick="restoreLostItem(' + l.id + ')" class="px-3 py-1.5 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-bold text-[11px] cursor-pointer transition inline-flex items-center gap-1.5 shadow-sm" title="Restaurar para o Inventário Ativo">' +
+                                    '<svg class="vp-ico text-[11px]" aria-hidden="true"><use href="#i-rotate-left"/></svg><span>Restaurar</span>' +
+                                '</button>' +
+                                '<button type="button" onclick="deleteLostItem(' + l.id + ')" class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-300 hover:text-white border border-rose-200 dark:border-rose-500/30 inline-flex items-center justify-center cursor-pointer transition" title="Excluir permanentemente">' +
+                                    '<svg class="vp-ico text-xs" aria-hidden="true"><use href="#i-trash"/></svg>' +
+                                '</button>' +
+                            '</div>' +
+                        '</td>' +
+                    '</tr>';
+                }).join('') || '<tr><td colspan="6" class="p-10 text-center text-xs text-slate-400">Nenhum instrumento perdido ou desativado encontrado.</td></tr>';
+            }
+
+            var lostCards = document.getElementById('lostCards');
+            if (lostCards) {
+                lostCards.innerHTML = filtered.map(function (l) {
+                    var fam = familyMeta(classifyFamily(l.desc));
+                    var meta = parseLostObsDetails(l.obs);
+                    var dateStr = toBRDateStr(l.lastCal);
+                    var secClean = String(l.setor || '').trim() || 'Sem setor';
+                    var ccClean = String(l.cc || '').trim();
+                    return '<div class="p-3.5 rounded-xl bg-white dark:bg-[#0D1D34] border border-[#DCE4EE] dark:border-[#172E4E] border-l-4 border-l-rose-500 space-y-2.5 text-xs shadow-sm">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<span class="vp-lost-code-pill"><span style="width:6px;height:6px;border-radius:999px;background:#E11D48"></span>' + escHtml(l.code) + '</span>' +
+                            '<span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">' + escHtml(dateStr || 'Sem data') + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-start gap-2">' +
+                            '<span class="w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-[11px]" style="background:' + fam.color + '18;color:' + fam.color + '"><svg class="vp-ico" aria-hidden="true"><use href="#' + fam.icon + '"/></svg></span>' +
+                            '<div class="min-w-0">' +
+                                '<div class="font-bold text-slate-900 dark:text-white leading-snug">' + escHtml(l.desc) + '</div>' +
+                                (meta.faixa ? '<div class="font-mono text-[10px] text-slate-500">Faixa: ' + escHtml(meta.faixa) + '</div>' : '') +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap items-center gap-1.5">' +
+                            '<span class="ck-chip-sec">' + escHtml(secClean) + '</span>' +
+                            (ccClean ? '<span class="vp-lost-cc-pill">CC ' + escHtml(ccClean) + '</span>' : '') +
+                            (meta.resp ? '<span class="vp-lost-meta-tag">Resp.: ' + escHtml(meta.resp) + '</span>' : '') +
+                        '</div>' +
+                        (meta.note ? '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + escHtml(meta.note) + '</div>' : '') +
+                        '<div class="editor-only flex items-center justify-end gap-2 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">' +
+                            '<button type="button" onclick="deleteLostItem(' + l.id + ')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold cursor-pointer inline-flex items-center gap-1"><svg class="vp-ico text-[11px]" aria-hidden="true"><use href="#i-trash"/></svg>Excluir</button>' +
+                            '<button type="button" onclick="restoreLostItem(' + l.id + ')" class="px-3 py-1.5 rounded-lg bg-[#004C97] text-white font-bold cursor-pointer inline-flex items-center gap-1"><svg class="vp-ico text-[11px]" aria-hidden="true"><use href="#i-rotate-left"/></svg>Restaurar</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('') || '<div class="p-8 text-center text-xs text-slate-400">Nenhum instrumento perdido ou desativado.</div>';
+            }
+        };
+
+        window.copyLostExecutiveReport = function () {
+            var list = getFilteredLostItems();
+            if (!list.length) { showToast('Nenhum item perdido para copiar.', 'warn'); return; }
+            var lines = list.map(function (l) {
+                return '• ' + l.code + ' — ' + l.desc + ' | ' + (l.setor || 'S/Setor') + (l.cc ? ' (CC ' + l.cc + ')' : '') + ' | Últ. Cal.: ' + (toBRDateStr(l.lastCal) || '-') + (l.obs ? ' | ' + l.obs : '');
+            });
+            copyTextToClipboard('*VOITH TURBO — PERDIDOS / DESATIVADOS (' + list.length + ')*\n' + lines.join('\n'), list.length + ' registro(s) copiado(s)!');
+        };
+
+        window.printLostExecutiveReport = function () {
+            var list = getFilteredLostItems();
+            if (!list.length) { showToast('Nenhum item perdido para imprimir.', 'warn'); return; }
+            var w = window.open('', '_blank', 'width=980,height=760');
+            if (!w) { window.print(); return; }
+            var rows = list.map(function (l) {
+                return '<tr><td style="font-family:monospace;font-weight:700;color:#be123c">' + escHtml(l.code) + '</td><td style="font-weight:700">' + escHtml(l.desc) + '</td><td>' + escHtml(l.setor || '-') + (l.cc ? ' • CC ' + escHtml(l.cc) : '') + '</td><td style="font-family:monospace">' + escHtml(toBRDateStr(l.lastCal) || '-') + '</td><td>' + escHtml(l.obs || '-') + '</td></tr>';
+            }).join('');
+            w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de Perdidos / Desativados — Voith Turbo</title>' +
+                '<style>body{font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#0f172a}.hdr{border-bottom:3px solid #be123c;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end}table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{border:1px solid #cbd5e1;padding:7px 9px;text-align:left}th{background:#f8fafc;text-transform:uppercase;font-size:10px;color:#475569}@media print{.no-p{display:none}}</style></head><body>' +
+                '<div class="hdr"><div><div style="font-size:11px;font-weight:800;color:#be123c;letter-spacing:0.12em">VOITH TURBO BRASIL • CONTROLE DE BAIXAS</div><h2 style="margin:4px 0 2px">Instrumentos Perdidos &amp; Desativados</h2><div style="font-size:12px;color:#475569">Total listado: ' + list.length + ' instrumento(s)</div></div>' +
+                '<div style="text-align:right;font-size:11px;color:#475569">Emitido em ' + new Date().toLocaleString('pt-BR') + '<br><button class="no-p" onclick="window.print()" style="margin-top:6px;padding:6px 14px;background:#004C97;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer">Imprimir / Salvar PDF</button></div></div>' +
+                '<table><thead><tr><th>Código</th><th>Descrição</th><th>Setor / C. Custo</th><th>Última Calibração</th><th>Motivo / Observação</th></tr></thead><tbody>' + rows + '</tbody></table></body></html>');
+            w.document.close();
+        };
+
+        /* Abre o formulário manual original quando clicar em "Manual" */
+        window.openLostManualModal = function (idx) {
+            if (typeof _origOpenLostModal === 'function') _origOpenLostModal(idx == null ? -1 : idx);
+        };
+
+        /* Localiza o botão Ler Imagem (Voith IA) e seleciona a aba "3. Perdidos / Desativados" */
+        function findLerImagemTrigger() {
+            var btns = document.querySelectorAll('.ck-topbar button, header button, button');
+            for (var i = 0; i < btns.length; i++) {
+                var b = btns[i];
+                if (b.closest('#view-lab')) continue;
+                var txt = ((b.textContent || '') + ' ' + (b.title || '') + ' ' + (b.getAttribute('aria-label') || '')).trim();
+                if (/ler\s*imagem/i.test(txt)) return b;
+            }
+            return null;
+        }
+
+        function activateLostTabInVisionModal(attempt) {
+            var btns = document.querySelectorAll('button');
+            for (var i = 0; i < btns.length; i++) {
+                var b = btns[i];
+                if (b.id === 'subLostBtn' || b.closest('#view-lab') || b.closest('.ck-topbar')) continue;
+                if (b.offsetParent === null) continue;
+                var txt = String(b.textContent || '').trim();
+                if (/3\.\s*perdidos/i.test(txt) || /^perdidos\s*\/\s*desativados$/i.test(txt)) {
+                    b.click();
+                    return true;
+                }
+            }
+            if ((attempt || 0) < 20) {
+                setTimeout(function () { activateLostTabInVisionModal((attempt || 0) + 1); }, 35);
+            }
+            return false;
+        }
+
+        window.openLostModal = function (idx) {
+            if (!VoithDB.isEditor()) { openLoginModal(); return; }
+            var subLost = document.getElementById('subpanel-lost');
+            var inLostTab = (VoithDB && VoithDB.state && VoithDB.state.labSubTab === 'lost') || (subLost && !subLost.classList.contains('hidden'));
+            if ((idx == null || Number(idx) === -1) && inLostTab) {
+                var lerBtn = findLerImagemTrigger();
+                if (lerBtn) {
+                    lerBtn.click();
+                    setTimeout(function () { activateLostTabInVisionModal(0); }, 30);
+                    return;
+                }
+            }
+            if (typeof _origOpenLostModal === 'function') _origOpenLostModal(idx == null ? -1 : idx);
+        };
+
+        window.renderLabTables = function () {
+            if (typeof _origRenderLabTables === 'function') _origRenderLabTables();
+            renderExecutiveLostView();
+        };
+
+        window.setLabSubTab = function (tab) {
+            if (typeof _origSetLabSubTab === 'function') _origSetLabSubTab(tab);
+            if (tab === 'lost') renderExecutiveLostView();
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () {
+                ensureLostExecHeader();
+                renderExecutiveLostView();
+            });
+        } else {
+            ensureLostExecHeader();
+            renderExecutiveLostView();
+        }
+    })();
+    </script>
 </body>
 </html>
