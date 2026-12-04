@@ -22,7 +22,7 @@ jobs:
       - name: Baixar repositório com histórico
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 10
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
