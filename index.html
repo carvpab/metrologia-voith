@@ -3683,12 +3683,30 @@ html, body {
                 </div>
                 <button type="button" onclick="closeAuditVaultModal()" class="text-white/75 hover:text-white text-lg font-bold cursor-pointer">&times;</button>
             </div>
-            <div class="px-6 py-3 bg-[#F7F9FC] dark:bg-[#061121] border-b border-[#DCE4EE] dark:border-[#172E4E] flex flex-wrap items-center gap-2 shrink-0">
-                <div class="relative flex-1 min-w-[200px]">
-                    <svg class="vp-ico absolute left-3 top-2.5 text-slate-400 text-xs" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
-                    <input type="text" id="auditSearchInp" oninput="renderAuditVaultTable()" placeholder="Filtrar por código, usuário, ação, campo ou detalhe..." class="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs">
+           <div class="px-4 sm:px-6 py-3 bg-[#F7F9FC] dark:bg-[#061121] border-b border-[#DCE4EE] dark:border-[#172E4E] space-y-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative flex-1 min-w-[200px]">
+                        <svg class="vp-ico absolute left-3 top-2.5 text-slate-400 text-xs" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
+                        <input type="text" id="auditSearchInp" oninput="renderAuditVaultTable()" placeholder="Filtrar por código, usuário, ação, campo ou detalhe..." class="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs">
+                    </div>
+                    <button type="button" id="auditClearFiltersBtn" onclick="clearAuditFilters()" class="hidden px-3 py-1.5 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] hover:bg-rose-100 hover:text-rose-700 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer transition">Limpar filtros</button>
+                    <button type="button" onclick="loadAuditVault(true)" class="px-3 py-1.5 rounded-lg bg-[#004C97] text-white text-xs font-bold cursor-pointer">Atualizar</button>
                 </div>
-                <button type="button" onclick="loadAuditVault(true)" class="px-3 py-1.5 rounded-lg bg-[#004C97] text-white text-xs font-bold cursor-pointer">Atualizar</button>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                    <select id="auditFilterUser" onchange="renderAuditVaultTable()" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold">
+                        <option value="">Todos os Usuários</option>
+                    </select>
+                    <select id="auditFilterModule" onchange="renderAuditVaultTable()" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold">
+                        <option value="">Todos os Módulos</option>
+                    </select>
+                    <select id="auditFilterAction" onchange="renderAuditVaultTable()" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold">
+                        <option value="">Todas as Ações</option>
+                    </select>
+                    <select id="auditFilterMonth" onchange="document.getElementById('auditFilterDate').value=''; renderAuditVaultTable();" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold">
+                        <option value="">Todos os Meses</option>
+                    </select>
+                    <input type="date" id="auditFilterDate" onchange="document.getElementById('auditFilterMonth').value=''; renderAuditVaultTable();" title="Filtrar por data exata" class="w-full px-2.5 py-1.5 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-mono text-xs font-semibold">
+                </div>
             </div>
             <div class="overflow-y-auto overflow-x-auto flex-1">
                 <table class="w-full text-left border-collapse text-xs">
@@ -8344,7 +8362,7 @@ async function loadAuditVault() {
     var r = await VoithCloud.callRpc({ action: 'list_audit', limit: 250 }, false);
     if (r && r.ok) {
         VoithDB.state.auditLogs = r.events || [];
-        document.getElementById('auditVaultMeta').textContent = VoithDB.state.auditLogs.length + ' evento(s) imutável(is) carregado(s)';
+        populateAuditFilterOptions();
         renderAuditVaultTable();
     } else {
         document.getElementById('auditVaultMeta').textContent = (r && r.error) || 'Erro ao carregar auditoria.';
@@ -8375,22 +8393,112 @@ function formatAuditDateBR(ev) {
     return d ? d.toLocaleString('pt-BR') : '—';
 }
 
-function renderAuditVaultTable() {
-    var q = normStr(document.getElementById('auditSearchInp') ? document.getElementById('auditSearchInp').value : '');
-    var rows = (VoithDB.state.auditLogs || []).filter(function (ev) {
-        if (!ev) return false;
-        var hasContent = Boolean(ev.displayName || ev.username || ev.target || ev.details || ev.before || ev.after);
-        if (!hasContent) return false;
-        if (!q) return true;
-        return normStr([ev.displayName, ev.username, ev.module, ev.action, ev.target, ev.details, ev.before, ev.after].join(' ')).indexOf(q) !== -1;
+function populateAuditFilterOptions() {
+    var logs = (VoithDB.state.auditLogs || []).filter(function (ev) {
+        return ev && Boolean(ev.displayName || ev.username || ev.target || ev.details || ev.before || ev.after);
     });
+    var usersSet = new Set();
+    var modsSet = new Set();
+    var actsSet = new Set();
+    var monthsSet = new Set();
+
+    logs.forEach(function (ev) {
+        var u = String(ev.displayName || ev.username || '').trim();
+        if (u) usersSet.add(u);
+        var m = String(ev.module || '').trim();
+        if (m) modsSet.add(m);
+        var a = String(ev.action || '').trim();
+        if (a) actsSet.add(a);
+        var d = getAuditDateObj(ev);
+        if (d) monthsSet.add(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+    });
+
+    function fillSel(id, allLabel, list, isMonth) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        var prev = el.value;
+        var html = '<option value="">' + escHtml(allLabel) + '</option>';
+        list.forEach(function (val) {
+            var lbl = val;
+            if (isMonth) {
+                var p = val.split('-');
+                var md = new Date(Number(p[0]), Number(p[1]) - 1, 1);
+                lbl = md.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '');
+                lbl = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+            }
+            html += '<option value="' + escHtml(val) + '"' + (prev === val ? ' selected' : '') + '>' + escHtml(lbl) + '</option>';
+        });
+        el.innerHTML = html;
+    }
+
+    fillSel('auditFilterUser', 'Todos os Usuários', Array.from(usersSet).sort(), false);
+    fillSel('auditFilterModule', 'Todos os Módulos', Array.from(modsSet).sort(), false);
+    fillSel('auditFilterAction', 'Todas as Ações', Array.from(actsSet).sort(), false);
+    fillSel('auditFilterMonth', 'Todos os Meses', Array.from(monthsSet).sort().reverse(), true);
+}
+
+function clearAuditFilters() {
+    ['auditSearchInp', 'auditFilterUser', 'auditFilterModule', 'auditFilterAction', 'auditFilterMonth', 'auditFilterDate'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    renderAuditVaultTable();
+}
+
+function renderAuditVaultTable() {
+    var getV = function (id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+    var q = normStr(getV('auditSearchInp'));
+    var fUser = getV('auditFilterUser');
+    var fMod = getV('auditFilterModule');
+    var fAct = getV('auditFilterAction');
+    var fMonth = getV('auditFilterMonth');
+    var fDate = getV('auditFilterDate');
+
+    var validLogs = (VoithDB.state.auditLogs || []).filter(function (ev) {
+        return ev && Boolean(ev.displayName || ev.username || ev.target || ev.details || ev.before || ev.after);
+    });
+
+    var rows = validLogs.filter(function (ev) {
+        var uName = String(ev.displayName || ev.username || '').trim();
+        var mName = String(ev.module || '').trim();
+        var aName = String(ev.action || '').trim();
+        if (fUser && uName !== fUser) return false;
+        if (fMod && mName !== fMod) return false;
+        if (fAct && aName !== fAct) return false;
+
+        if (fMonth || fDate) {
+            var d = getAuditDateObj(ev);
+            if (!d) return false;
+            var ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+            var iso = ym + '-' + String(d.getDate()).padStart(2, '0');
+            if (fMonth && ym !== fMonth) return false;
+            if (fDate && iso !== fDate) return false;
+        }
+
+        if (q) {
+            var hay = normStr([ev.displayName, ev.username, ev.module, ev.action, ev.target, ev.details, ev.before, ev.after, formatAuditDateBR(ev)].join(' '));
+            if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+    });
+
     rows.sort(function (a, b) {
         var da = getAuditDateObj(a);
         var db = getAuditDateObj(b);
-        var ta = da ? da.getTime() : 0;
-        var tb = db ? db.getTime() : 0;
-        return tb - ta;
+        return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
     });
+
+    var hasFilters = Boolean(q || fUser || fMod || fAct || fMonth || fDate);
+    var clrBtn = document.getElementById('auditClearFiltersBtn');
+    if (clrBtn) clrBtn.classList.toggle('hidden', !hasFilters);
+
+    var metaEl = document.getElementById('auditVaultMeta');
+    if (metaEl) {
+        metaEl.textContent = hasFilters
+            ? ('Mostrando ' + rows.length + ' de ' + validLogs.length + ' evento(s) filtrado(s)')
+            : (validLogs.length + ' evento(s) imutável(is) carregado(s)');
+    }
+
     document.getElementById('auditVaultTbody').innerHTML = rows.map(function (ev) {
         var modAct = ev.module
             ? (escHtml(ev.module) + ' / <strong>' + escHtml(ev.action || '-') + '</strong>')
@@ -8404,7 +8512,7 @@ function renderAuditVaultTable() {
             '<td class="p-3 font-mono font-bold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(ev.target || '—') + '</td>' +
             '<td class="p-3 text-slate-500">' + diffTxt + '</td>' +
             '<td class="p-3 text-slate-500">' + escHtml(ev.details || '—') + '</td></tr>';
-    }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Nenhum evento encontrado.</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Nenhum evento encontrado com os filtros atuais.</td></tr>';
 }
 
 // ===================== SPOTLIGHT COMMAND PALETTE (CTRL+K) =====================
