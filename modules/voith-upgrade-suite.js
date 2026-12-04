@@ -3612,10 +3612,12 @@
     const rbB = sb.querySelector("#vu-sb-rbac"); if (rbB) rbB.onclick = openRbacAdminModal;
   };
   /* ==================== 12C. LIMPEZA MENU DUPLICADO + ADMIN LATERAL + VOLTAR CELULAR ==================== */
-  const cleanupDuplicateSidebar = () => {
+const cleanupDuplicateSidebar = () => {
     try {
+      const origSidebar = document.getElementById("vpSidebar");
       const candidates = Array.from(document.querySelectorAll("aside, nav, div")).filter((el) => {
-        if (!el || !el.isConnected || el.id?.startsWith("vu-")) return false;
+        if (!el || !el.isConnected) return false;
+        if (origSidebar && (el === origSidebar || el.contains(origSidebar))) return false;
         const t = el.textContent || "";
         return t.includes("Menu Topo") && t.includes("Hierarquia (RBAC)") && t.includes("Metrologia OS");
       });
@@ -3628,11 +3630,11 @@
         const topoBtn = Array.from(dupBar.querySelectorAll("button, a")).find((b) => /menu\s*topo/i.test(b.textContent || ""));
         if (topoBtn) {
           window.__vuMenuTopoAutoClicked = true;
-          topoBtn.click();
-          return;
+          try { topoBtn.click(); } catch (_) {}
         }
       }
-      dupBar.style.display = "none";
+
+      dupBar.style.setProperty("display", "none", "important");
       if (document.body.style.paddingLeft) document.body.style.paddingLeft = "";
       if (document.body.style.marginLeft) document.body.style.marginLeft = "";
     } catch (_) {}
