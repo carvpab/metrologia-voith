@@ -6835,6 +6835,10 @@ async function openItemRbcAndAudit() {
         if (ab && al) {
             ab.classList.remove('hidden');
             var evs = (ar && ar.ok && ar.events ? ar.events : []).filter(function (e) { return String(e.target || '').toUpperCase() === code; });
+            evs.sort(function (a, b) {
+    var da = getAuditDateObj(a), db = getAuditDateObj(b);
+    return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+});
             al.innerHTML = evs.map(function (e) {
                 return '<div class="py-1 border-b border-[#DCE4EE] dark:border-[#172E4E]"><span class="font-mono text-slate-400">' + escHtml(formatAuditDateBR(e)) + '</span> • <strong>' + escHtml(e.displayName || e.username || 'Sistema') + '</strong>: ' + escHtml(e.action) + ' (' + escHtml(e.details || e.after) + ')</div>';
             }).join('') || '<div class="text-slate-400">Sem histórico de auditoria para ' + code + '.</div>';
@@ -8379,6 +8383,13 @@ function renderAuditVaultTable() {
         if (!hasContent) return false;
         if (!q) return true;
         return normStr([ev.displayName, ev.username, ev.module, ev.action, ev.target, ev.details, ev.before, ev.after].join(' ')).indexOf(q) !== -1;
+    });
+    rows.sort(function (a, b) {
+        var da = getAuditDateObj(a);
+        var db = getAuditDateObj(b);
+        var ta = da ? da.getTime() : 0;
+        var tb = db ? db.getTime() : 0;
+        return tb - ta;
     });
     document.getElementById('auditVaultTbody').innerHTML = rows.map(function (ev) {
         var modAct = ev.module
