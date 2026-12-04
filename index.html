@@ -1,37 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-   <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VOITH TURBO — Precision Metrology OS</title>
     <meta name="theme-color" content="#001833">
-    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Voith Metrologia">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
-    <link id="iosTouchIcon" rel="apple-touch-icon" sizes="180x180" href="./icons/icon-192.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23001833'/%3E%3Cpath d='M13 18h10l9 22 9-22h10L36 48h-8z' fill='%2300A8E8'/%3E%3C/svg%3E">
-    <!-- Garante ícone PNG HD real do manifest.json no iOS (apple-touch-icon) -->
-    <script>
-        (function(){
-            try {
-                fetch('./manifest.json', { cache: 'no-store' })
-                    .then(function(r){ return r.ok ? r.json() : null; })
-                    .then(function(mf){
-                        if (!mf || !Array.isArray(mf.icons)) return;
-                        var best = null, bestSz = 0;
-                        mf.icons.forEach(function(ic){
-                            if (!ic || !ic.src || !/\.png(\?|$)/i.test(ic.src)) return;
-                            var sz = parseInt(String(ic.sizes || '0').split('x')[0], 10) || 180;
-                            if (sz >= bestSz) { bestSz = sz; best = ic.src; }
-                        });
-                        var link = document.getElementById('iosTouchIcon');
-                        if (best && link) link.href = best;
-                    }).catch(function(){});
-            } catch(e) {}
-        })();
-    </script>
     <!-- Anti-FOUC: aplica Dark Mode antes da primeira pintura (0ms flash) -->
     <script>try{if(localStorage.getItem('voith_dark_mode_v312')==='true')document.documentElement.classList.add('dark');}catch(e){}</script>
     <script>try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}if('caches' in window){caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('voith')!==-1)caches.delete(k);});});}}catch(e){}</script>
@@ -1473,67 +1450,6 @@ html, body {
 @media print {
     .ck-sidebar, .ck-topbar, .ck-mob-nav, #batchDock, #vpToastContainer { display: none !important; }
     body { background: #FFFFFF !important; color: #000000 !important; }
-}
-       /* === ACABAMENTO NATIVO iOS / iPHONE (Dynamic Island, Safe Areas e Anti-Zoom) === */
-@supports (padding-top: env(safe-area-inset-top)) {
-    @media (display-mode: standalone) {
-        /* Faixa fixa Voith Navy atrás do relógio/bateria p/ manter texto branco sempre legível */
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: env(safe-area-inset-top, 0px);
-            background: #001833;
-            z-index: 48;
-            pointer-events: none;
-        }
-
-        body {
-            padding-top: env(safe-area-inset-top, 0px);
-        }
-
-        .ck-topbar {
-            top: env(safe-area-inset-top, 0px);
-        }
-
-        .ck-sidebar {
-            padding-top: env(safe-area-inset-top, 0px);
-        }
-
-        #systemMenuDropdown {
-            top: calc(56px + env(safe-area-inset-top, 0px)) !important;
-        }
-
-        #inspectorPanel > div:first-child {
-            padding-top: calc(1rem + env(safe-area-inset-top, 0px));
-        }
-
-        #inspectorPanel {
-            padding-bottom: env(safe-area-inset-bottom, 0px);
-        }
-
-        .vp-modal-overlay {
-            padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
-            padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
-        }
-
-        #vpToastContainer {
-            bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
-        }
-    }
-}
-
-/* Impede o Safari do iPhone de dar zoom automático ao tocar em campos de busca/formulário */
-@supports (-webkit-touch-callout: none) {
-    @media (max-width: 1023px) {
-        input:not([type="checkbox"]):not([type="radio"]),
-        select,
-        textarea {
-            font-size: 16px !important;
-        }
-    }
 }
     </style>
 </head>
@@ -9065,7 +8981,7 @@ function applyRondaLab() {
 
     </script>
 <!-- Integração Voith Upgrade Suite v4.4 -->
-    <script defer src="./modules/voith-upgrade-suite.js?v=53e9db6"></script>
+    <script defer src="./modules/voith-upgrade-suite.js?v=9dac01d"></script>
     <script defer>
         (function () {
             var retries = 0;
