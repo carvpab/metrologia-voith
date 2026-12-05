@@ -51,7 +51,20 @@ jobs:
             git add index.html .github/ota-state.json
             VER=$(node -e "const s=require('./.github/ota-state.json'); console.log(s.version||'');")
             git commit -m "chore(ota): atualiza versão v${VER} e estado diário"
-            git push
+            PUSHED=false
+            for i in 1 2 3; do
+              if git pull --rebase -X theirs origin main && git push; then
+                PUSHED=true
+                break
+              fi
+              git rebase --abort 2>/dev/null || true
+              echo "Tentativa $i falhou, aguardando 3s..."
+              sleep 3
+            done
+            if [ "$PUSHED" != "true" ]; then
+              echo "Erro: não foi possível enviar o commit OTA para main."
+              exit 1
+            fi
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           else
             echo "pushed=false" >> "$GITHUB_OUTPUT"
