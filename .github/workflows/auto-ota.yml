@@ -13,11 +13,14 @@ concurrency:
 permissions:
   contents: write
   pages: write
+  id-token: write
 
 jobs:
   publish-ota:
     runs-on: ubuntu-latest
     if: "github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(ota):')"
+    outputs:
+      pushed: ${{ steps.commit_ota.outputs.pushed }}
     steps:
       - name: Baixar repositório com histórico
         uses: actions/checkout@v4
@@ -40,6 +43,7 @@ jobs:
         run: node .github/scripts/auto-ota.mjs
 
       - name: Salvar versão e estado diário no repositório
+        id: commit_ota
         run: |
           if [ -n "$(git status --porcelain index.html .github/ota-state.json)" ]; then
             git config user.name "Voith OTA Bot"
@@ -48,10 +52,16 @@ jobs:
             VER=$(node -e "const s=require('./.github/ota-state.json'); console.log(s.version||'');")
             git commit -m "chore(ota): atualiza versão v${VER} e estado diário"
             git push
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Atualizar GitHub Pages com a nova versão
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api -X POST /repos/${{ github.repository }}/pages/builds || true
+  deploy-after-ota:
+    needs: publish-ota
+    if: ${{ needs.publish-ota.outputs.pushed == 'true' }}
+    uses: ./.github/workflows/deploy-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
