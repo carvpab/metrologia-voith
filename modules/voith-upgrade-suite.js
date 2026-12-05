@@ -412,34 +412,39 @@
   };
 
   const syncExtraMetaWithCloud = async (pushLocal = false) => {
-    const cfg = window.VOITH_CONFIG || {};
-    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_KEY || metaSyncDisabled || !nativeFetch || !navigator.onLine) return;
-    const base = String(cfg.SUPABASE_URL).replace(/\/+$/, "");
-    const headers = { apikey: cfg.SUPABASE_KEY, "Content-Type": "application/json" };
-    if (String(cfg.SUPABASE_KEY).startsWith("eyJ")) headers.Authorization = `Bearer ${cfg.SUPABASE_KEY}`;
-    const ep = `${base}/rest/v1/voith_suite_meta`;
-    const keys = [TIMELINE_KEY, TRASH_KEY, LOST_META_KEY, RBAC_META_KEY];
-    try {
-      if (!pushLocal) {
-        const res = await nativeFetch(`${ep}?id=eq.global_meta&select=payload`, { headers });
-        if (res.status === 404) { metaSyncDisabled = true; return; }
-        if (!res.ok) return;
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows[0]?.payload) {
-          keys.forEach((k) => {
-            if (rows[0].payload[k] && !localStorage.getItem(k)) {
-              localStorage.setItem(k, JSON.stringify(rows[0].payload[k]));
-            }
-          });
-        }
-      } else {
-        const payload = {};
-        keys.forEach((k) => { try { const r = localStorage.getItem(k); if (r) payload[k] = JSON.parse(r); } catch (_) {} });
-        const res = await nativeFetch(ep, {
-          method: "POST",
-          headers: Object.assign({}, headers, { Prefer: "resolution=merge-duplicates" }),
-          body: JSON.stringify([{ id: "global_meta", payload, updated_at: new Date().toISOString() }])
+  const cfg = window.VOITH_CONFIG || {};
+  if (!cfg.SUPABASE_URL || !cfg.SUPABASE_KEY || metaSyncDisabled || !nativeFetch || !navigator.onLine) return;
+  const base = String(cfg.SUPABASE_URL).replace(/\/+$/, "");
+  const headers = { apikey: cfg.SUPABASE_KEY, "Content-Type": "application/json" };
+  if (String(cfg.SUPABASE_KEY).startsWith("eyJ")) headers.Authorization = `Bearer ${cfg.SUPABASE_KEY}`;
+  const ep = `${base}/rest/v1/voith_suite_meta`;
+  const keys = [TIMELINE_KEY, TRASH_KEY, LOST_META_KEY, RBAC_META_KEY];
+  try {
+    if (!pushLocal) {
+      const res = await nativeFetch(`${ep}?id=eq.global_meta&select=payload`, { headers });
+      if (res.status === 404) { metaSyncDisabled = true; return; }
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0]?.payload) {
+        keys.forEach((k) => {
+          if (rows[0].payload[k] && !localStorage.getItem(k)) {
+            localStorage.setItem(k, JSON.stringify(rows[0].payload[k]));
+          }
         });
+      }
+    } else {
+      if (metaSyncDisabled) return;
+      const payload = {};
+      keys.forEach((k) => { try { const r = localStorage.getItem(k); if (r) payload[k] = JSON.parse(r); } catch (_) {} });
+      const res = await nativeFetch(ep, {
+        method: "POST",
+        headers: Object.assign({}, headers, { Prefer: "resolution=merge-duplicates" }),
+        body: JSON.stringify({ id: "global_meta", payload, updated_at: new Date().toISOString() })
+      });
+      if (res && res.status === 404) { metaSyncDisabled = true; }
+    }
+  } catch (_) {}
+};
         if (res.status === 404) metaSyncDisabled = true;
       }
     } catch (_) {}
