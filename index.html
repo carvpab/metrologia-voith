@@ -666,6 +666,89 @@ a { color: inherit; text-decoration: inherit; }
 .text-amber-900 { color: #78350f; }
 .z-\[76\] { z-index: 76; }
 
+        /* === v16.25: Microanimações GPU-First de Alta Fluidez === */
+@keyframes ckSoftPulse {
+    0%, 100% { opacity: 1; transform: scale3d(1, 1, 1); }
+    50% { opacity: 0.55; transform: scale3d(0.92, 0.92, 1); }
+}
+
+@keyframes ckToastIn {
+    from { opacity: 0; transform: translate3d(0, 8px, 0) scale3d(0.97, 0.97, 1); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+
+.ck-sb-item,
+.ck-sb-tool,
+.qtab-btn,
+.ronda-scope-btn,
+.ps-btn-v {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ck-sb-item:active,
+.ck-sb-tool:active,
+.qtab-btn:active,
+.ronda-scope-btn:active,
+.ps-btn-v:active {
+    transform: scale3d(0.975, 0.975, 1);
+}
+
+.ck-inv-row {
+    transition: background-color 120ms ease;
+}
+
+.ck-card-item {
+    transform: translate3d(0, 0, 0);
+    transition: border-color 140ms ease, background-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ck-card-item:hover {
+    transform: translate3d(0, -1px, 0);
+}
+
+.ck-card-item:active {
+    transform: scale3d(0.99, 0.99, 1);
+}
+
+.ck-offline-dot,
+#cloudDot.is-syncing {
+    animation: ckSoftPulse 1.8s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+#vpToastContainer > div {
+    animation: ckToastIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+}
+
+/* Respeita troca instantânea de tema, Modo Fábrica e redução de movimento */
+html.ck-theme-switching .ck-sb-item,
+html.ck-theme-switching .ck-sb-tool,
+html.ck-theme-switching .qtab-btn,
+html.ck-theme-switching .ronda-scope-btn,
+html.ck-theme-switching .ck-inv-row,
+html.ck-theme-switching .ck-card-item,
+body.vp-factory-mode .ck-card-item:hover {
+    transform: none !important;
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ck-sb-item,
+    .ck-sb-tool,
+    .qtab-btn,
+    .ronda-scope-btn,
+    .ps-btn-v,
+    .ck-inv-row,
+    .ck-card-item,
+    .ck-offline-dot,
+    #cloudDot,
+    #vpToastContainer > div {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
+}
     </style>
     <style id="voith-cockpit-css">
 /* ============================================================================
@@ -4523,6 +4606,8 @@ window.VoithCloud = (function () {
         if (dot) {
             dot.className = 'w-2.5 h-2.5 rounded-full ' +
                 (mode === 'ok' ? 'bg-emerald-500' : mode === 'warn' ? 'bg-amber-400' : 'bg-rose-500');
+      dot.classList.toggle("is-syncing", mode === "warn");
+    }
         }
         if (mStat) mStat.textContent = statusText;
         if (mSync) mSync.textContent = VoithDB.state.lastSyncLabel || '-';
