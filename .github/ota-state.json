@@ -1,6 +1,6 @@
 {
   "date": "2026-12-05",
   "version": "16.25.2",
-  "changelog": "- Atualização do sistema para garantir o carregamento automático da versão mais recente de todas as ferramentas e recursos sem retenção de dados antigos no navegador.",
-  "updatedAt": "2026-12-05T17:55:13.119Z"
+  "changelog": "- Atualização do sistema para garantir o carregamento automático da versão mais recente de todas as ferramentas e recursos sem retenção de dados antigos no navegador.\n- Cabeçalhos das tabelas agora permanecem fixos no topo durante a rolagem da página, facilitando a visualização das colunas em listas extensas de instrumentos.\n- Melhoria no download do arquivo offline do sistema, salvando todos os instrumentos, históricos e cadastros com a data no nome para consulta completa em campo sem conexão com a internet.\n- Edição rápida no inventário mais ágil e responsiva,",
+  "updatedAt": "2026-12-05T20:03:01.489Z"
 }
