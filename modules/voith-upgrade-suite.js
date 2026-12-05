@@ -422,33 +422,29 @@
   try {
     if (!pushLocal) {
       const res = await nativeFetch(`${ep}?id=eq.global_meta&select=payload`, { headers });
-      if (res.status === 404) { metaSyncDisabled = true; return; }
-      if (!res.ok) return;
-      const rows = await res.json();
-      if (Array.isArray(rows) && rows[0]?.payload) {
-        keys.forEach((k) => {
-          if (rows[0].payload[k] && !localStorage.getItem(k)) {
-            localStorage.setItem(k, JSON.stringify(rows[0].payload[k]));
-          }
-        });
-      }
-    } else {
-      if (metaSyncDisabled) return;
-      const payload = {};
-      keys.forEach((k) => { try { const r = localStorage.getItem(k); if (r) payload[k] = JSON.parse(r); } catch (_) {} });
-      const res = await nativeFetch(ep, {
-        method: "POST",
-        headers: Object.assign({}, headers, { Prefer: "resolution=merge-duplicates" }),
-        body: JSON.stringify({ id: "global_meta", payload, updated_at: new Date().toISOString() })
+    if (res.status === 404) { metaSyncDisabled = true; return; }
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows[0]?.payload) {
+      keys.forEach((k) => {
+        if (rows[0].payload[k] && !localStorage.getItem(k)) {
+          localStorage.setItem(k, JSON.stringify(rows[0].payload[k]));
+        }
       });
-      if (res && res.status === 404) { metaSyncDisabled = true; }
     }
-  } catch (_) {}
+  } else {
+    if (metaSyncDisabled) return;
+    const payload = {};
+    keys.forEach((k) => { try { const r = localStorage.getItem(k); if (r) payload[k] = JSON.parse(r); } catch (_) {} });
+    const res = await nativeFetch(ep, {
+      method: "POST",
+      headers: Object.assign({}, headers, { Prefer: "resolution=merge-duplicates" }),
+      body: JSON.stringify({ id: "global_meta", payload, updated_at: new Date().toISOString() })
+    });
+    if (res && res.status === 404) { metaSyncDisabled = true; }
+  }
+} catch (_) {}
 };
-        if (res.status === 404) metaSyncDisabled = true;
-      }
-    } catch (_) {}
-  };
 
   if (nativeFetch) {
     window.fetch = async function (...args) {
