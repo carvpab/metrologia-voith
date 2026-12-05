@@ -7832,7 +7832,7 @@ function closeBackupModal() { document.getElementById('backupModal').classList.a
 function downloadJsonBackup() {
     var payload = {
         exportedAt: new Date().toISOString(),
-        appVersion: '16.25',
+        appVersion: (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.1',
         instrumentsData: VoithDB.state.instruments,
         calibrationHistory: VoithDB.state.history,
         lostInstrumentsData: VoithDB.state.lost,
@@ -8297,7 +8297,7 @@ async function loadAdminOtaTelemetry(fromClick) {
             '<span class="text-emerald-600 dark:text-emerald-400 font-bold">✓ Consulta concluída às ' + nowTime + '</span>' +
             '<button type="button" onclick="sendTestTelemetryPing()" class="px-2.5 py-1 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] hover:bg-[#004C97] hover:text-white text-[#004C97] dark:text-[#00A8E8] font-bold cursor-pointer">Gravar Ping no Servidor</button>' +
         '</div>' +
-        (latest ? '<div class="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-400/30 space-y-1"><div class="flex items-center justify-between gap-2"><span class="font-extrabold text-[#004C97] dark:text-[#00A8E8]">Canal OTA (' + escHtml(latest.channel) + ') — Última Release: v' + escHtml(latest.version) + '</span><span class="font-mono text-[10px] px-2 py-0.5 rounded bg-white dark:bg-[#091527] font-bold">App Atual: v16.25</span></div><pre class="whitespace-pre-wrap font-mono text-[11px] text-slate-600 dark:text-slate-300">' + escHtml(latest.changelog) + '</pre></div>' : '') +
+        (latest ? '<div class="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-400/30 space-y-1"><div class="flex items-center justify-between gap-2"><span class="font-extrabold text-[#004C97] dark:text-[#00A8E8]">Canal OTA (' + escHtml(latest.channel) + ') — Última Release: v' + escHtml(latest.version) + '</span><span class="font-mono text-[10px] px-2 py-0.5 rounded bg-white dark:bg-[#091527] font-bold">App Atual: v' + escHtml((window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.1') + '</span></div><pre class="whitespace-pre-wrap font-mono text-[11px] text-slate-600 dark:text-slate-300">' + escHtml(latest.changelog) + '</pre></div>' : '') +
         '<div class="space-y-1.5"><div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + telOrigin + '</div>' +
         '<div class="overflow-x-auto rounded-lg border border-[#DCE4EE] dark:border-[#172E4E]"><table class="w-full text-left border-collapse text-[11px]"><thead class="bg-[#F7F9FC] dark:bg-[#0D1D34] text-[10px] font-bold uppercase text-slate-500"><tr><th class="p-2">Hora</th><th class="p-2">Evento</th><th class="p-2">ms</th><th class="p-2">Plataforma</th><th class="p-2">Detalhe</th></tr></thead><tbody class="divide-y divide-[#DCE4EE] dark:divide-[#172E4E]">' +
         (rows.map(function (t) { return '<tr><td class="p-2 font-mono">' + new Date(t.ts).toLocaleTimeString('pt-BR') + '</td><td class="p-2 font-bold">' + escHtml(t.type) + '</td><td class="p-2 font-mono">' + (t.latencyMs || 0) + '</td><td class="p-2">' + escHtml(t.platform || 'WEB') + '</td><td class="p-2 text-slate-500">' + escHtml(t.detail) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Sem eventos de telemetria ainda.</td></tr>') +
@@ -8310,23 +8310,24 @@ async function loadAdminOtaTelemetry(fromClick) {
 
 async function sendTestTelemetryPing() {
     var t0 = performance.now();
+    var curVer = (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.1';
     await VoithCloud.callRpc({
-        action: 'log_telemetry',
-        eventType: 'HEALTH_PING',
-        detail: 'Teste manual de telemetria via Painel Admin v16.25',
-        latencyMs: Math.round(performance.now() - t0),
-        appVersion: '16.25.0',
-        username: (VoithDB.state.session && VoithDB.state.session.username) || 'pablo'
+      action: 'log_telemetry',
+      eventType: 'HEALTH_PING',
+      detail: 'Teste manual de telemetria via Painel Admin v' + curVer,
+      latencyMs: Math.round(performance.now() - t0),
+      appVersion: curVer,
+      username: (VoithDB.state.session && VoithDB.state.session.username) || 'pablo'
     }, false);
     await VoithCloud.callRpc({
-        action: 'emit_domain_event',
-        eventName: 'METROLOGY_HEALTH_CHECK',
-        aggregateCode: 'VOITH-OS',
-        eventPayload: { version: '16.25.0', instruments: VoithDB.state.instruments.length }
+      action: 'emit_domain_event',
+      eventName: 'METROLOGY_HEALTH_CHECK',
+      aggregateCode: 'VOITH-OS',
+      eventPayload: { version: curVer, instruments: VoithDB.state.instruments.length }
     }, false);
     showToast('Ping gravado no PostgreSQL!', 'ok');
     loadAdminOtaTelemetry(false);
-}
+  }
 
 async function downloadSignedServerSnapshot() {
     if (!VoithDB.isAdmin()) { showToast('Exclusivo para Administrador.', 'warn'); return; }
@@ -9010,11 +9011,11 @@ function applyOtaReloadNow() {
     }
     var liveUrl = (window.VOITH_CONFIG && window.VOITH_CONFIG.LIVE_APP_URL) || '';
     if (location.protocol === 'file:' && liveUrl) {
-        window.location.href = liveUrl + '?v=' + Date.now();
+        window.location.replace(liveUrl.split('#')[0].split('?')[0] + '?v=' + Date.now());
         return;
     }
-    var base = window.location.href.split('?')[0];
-    window.location.href = base + '?v=' + Date.now();
+    var base = window.location.href.split('#')[0].split('?')[0];
+    window.location.replace(base + '?v=' + Date.now());
 }
 
 function sendBootTelemetryOnce() {
@@ -9452,6 +9453,7 @@ function applyRondaLab() {
                     },
                     getCalibrationHistory: function () {
                         return findCollection([
+                            "VoithDB.state.history",
                             "VoithDB.state.externalHistory",
                             "VoithDB.state.calibrationHistory",
                             "calibrationHistory",
@@ -9473,7 +9475,7 @@ function applyRondaLab() {
                         var list = findCollection(["VoithDB.state.instruments", "instruments", "db.instruments"]);
                         if (list.length && typeof window.openInspectorModal === "function") {
                             var idx = list.findIndex(function (x) { return String(x.code || x.tag || x.id) === String(code); });
-                            if (idx >= 0) { window.openInspectorModal(idx); return; }
+                            if (idx >= 0) { window.openInspectorModal(list[idx].id); return; }
                         }
                         if (typeof window.navigateTo === "function") {
                             window.navigateTo("inventory");
@@ -9530,7 +9532,6 @@ function applyRondaLab() {
             }
         })();
     </script>
-    <script src="./modules/voith-upgrade-suite.js"></script>
     <script>
     /* Correção Mobile: libera rolagem nas listas suspensas sem selecionar ao encostar */
     (function () {
