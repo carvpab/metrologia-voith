@@ -29,18 +29,51 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Preparar pasta _site e minificar scripts JS
+      - name: Preparar pasta _site e minificar JS/CSS (módulos + index.html)
         run: |
           mkdir -p _site
-          rsync -av --exclude='.git' --exclude='.github' --exclude='_site' ./ _site/
+          rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='node_modules' ./ _site/
+          npm install --no-save esbuild
           if [ -d "_site/modules" ]; then
             for jsfile in _site/modules/*.js; do
               [ -f "$jsfile" ] || continue
-              npx --yes esbuild "$jsfile" --minify --charset=utf8 --outfile="${jsfile}.min"
+              ./node_modules/.bin/esbuild "$jsfile" --minify --charset=utf8 --outfile="${jsfile}.min"
               mv "${jsfile}.min" "$jsfile"
             done
           fi
-          ls -lh _site/modules/
+          node << 'EOF'
+          const fs = require('fs');
+          const esbuild = require('esbuild');
+          const file = '_site/index.html';
+          let html = fs.readFileSync(file, 'utf8');
+          const before = Buffer.byteLength(html, 'utf8');
+
+          html = html.replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi, (full, attrs, css) => {
+            try {
+              const out = esbuild.transformSync(css, { loader: 'css', minify: true, charset: 'utf8' });
+              return `<style${attrs}>${out.code.trim()}</style>`;
+            } catch (e) {
+              console.warn('CSS mantido sem minificar:', e.message);
+              return full;
+            }
+          });
+
+          html = html.replace(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrs, js) => {
+            if (/type\s*=\s*["']application\/(ld\+)?json["']/i.test(attrs) || !js.trim()) return full;
+            try {
+              const out = esbuild.transformSync(js, { loader: 'js', minify: true, charset: 'utf8' });
+              return `<script${attrs}>${out.code.trim()}</script>`;
+            } catch (e) {
+              console.warn('JS mantido sem minificar:', e.message);
+              return full;
+            }
+          });
+
+          fs.writeFileSync(file, html, 'utf8');
+          const after = Buffer.byteLength(html, 'utf8');
+          console.log(`index.html: ${(before / 1024).toFixed(1)} KB -> ${(after / 1024).toFixed(1)} KB (-${(((before - after) / before) * 100).toFixed(1)}%)`);
+          EOF
+          ls -lh _site/index.html _site/modules/
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
