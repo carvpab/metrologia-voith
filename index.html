@@ -156,8 +156,8 @@ a { color: inherit; text-decoration: inherit; }
 .border-sky-200\/50 { border-color: rgba(186, 230, 253, 0.5); }
 .border-sky-400\/30 { border-color: rgba(56, 189, 248, 0.3); }
 .border-t { border-top-width: 1px; border-top-style: solid; }
-.border-t-\[\#004C97\] { border-top-width: #004C97; border-top-style: solid; }
-.border-t-\[\#00A8E8\] { border-top-width: #00A8E8; border-top-style: solid; }
+.border-t-\[\#004C97\] { border-top-color: #004C97; border-top-style: solid; }
+.border-t-\[\#00A8E8\] { border-top-color: #00A8E8; border-top-style: solid; }
 .border-t-\[3px\] { border-top-width: 3px; border-top-style: solid; }
 .border-t-amber-500 { border-top-color: #f59e0b; }
 .border-t-rose-600 { border-top-color: #e11d48; }
@@ -893,11 +893,21 @@ body.ck-sb-collapsed .ck-sb-user { justify-content: center; }
     height: 100%;
 }
 
-/* Table Wrapper */
-.vp-table-wrap { overflow-x: auto; }
+/* Table Wrapper + Cabeçalho Fixo */
+.vp-table-wrap { overflow: auto; max-height: 70vh; }
 .vp-table-wrap thead { background: #F7F9FC; }
 .dark .vp-table-wrap thead { background: #0D1D34; }
-
+.vp-table-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #F7F9FC;
+    box-shadow: inset 0 -1px 0 #DCE4EE;
+}
+.dark .vp-table-wrap thead th {
+    background: #0D1D34;
+    box-shadow: inset 0 -1px 0 #172E4E;
+}
 /* Page Size Pills */
 .ps-btn-v {
     padding: 3px 9px;
@@ -1043,7 +1053,14 @@ body.ck-sb-collapsed .ck-sb-user { justify-content: center; }
     .ck-topbar { padding: 0 12px; }
 }
 
-.vp-skel { opacity: 0.65; }
+@keyframes vpSkelPulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.85; }
+}
+.vp-skel {
+    animation: vpSkelPulse 1.15s ease-in-out infinite;
+    border-radius: 6px;
+}
 
 .ck-conflict-list {
     max-height: 160px;
@@ -3912,7 +3929,9 @@ window.VOITH_PLATFORM = (function () {
     if (navigator.userAgent && navigator.userAgent.indexOf('Electron') !== -1) return 'WINDOWS_EXE';
     return 'WEB';
 })();
-
+function getAppVersion() {
+    return (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.2';
+}
 function escHtml(v) {
     return String(v == null ? '' : v)
         .replace(/&/g, '&amp;')
@@ -4245,17 +4264,31 @@ window.VoithDB = (function () {
             state.updatedAt = cached.updatedAt || '';
         }
     } catch (e) {}
-
-    function persistCache() {
-        try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify({
-                instruments: state.instruments,
-                history: state.history,
-                lost: state.lost,
-                controlledLists: state.controlledLists,
-                updatedAt: state.updatedAt
-            }));
-        } catch (e) {}
+try {
+        if (window.__VOITH_OFFLINE_SEED__ && Array.isArray(window.__VOITH_OFFLINE_SEED__.instruments)) {
+            state.instruments = window.__VOITH_OFFLINE_SEED__.instruments;
+            state.history = window.__VOITH_OFFLINE_SEED__.history || [];
+            state.lost = window.__VOITH_OFFLINE_SEED__.lost || [];
+            state.controlledLists = window.__VOITH_OFFLINE_SEED__.controlledLists || { locals: [], sectors: [], aliases: {} };
+            state.updatedAt = window.__VOITH_OFFLINE_SEED__.updatedAt || '';
+        }
+    } catch (e) {}
+    var _persistTimer = null;
+    function persistCache(immediate) {
+        var writeNow = function () {
+            try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify({
+                    instruments: state.instruments,
+                    history: state.history,
+                    lost: state.lost,
+                    controlledLists: state.controlledLists,
+                    updatedAt: state.updatedAt
+                }));
+            } catch (e) {}
+        };
+        clearTimeout(_persistTimer);
+        if (immediate) { writeNow(); return; }
+        _persistTimer = setTimeout(writeNow, 250);
     }
 
     function persistSession() {
@@ -4282,17 +4315,23 @@ window.VoithDB = (function () {
         try { localStorage.setItem(TELEMETRY_KEY, JSON.stringify(state.telemetry)); } catch (e) {}
     }
 
+    function cloneData(val) {
+        if (typeof structuredClone === 'function') {
+            try { return structuredClone(val); } catch (e) {}
+        }
+        return JSON.parse(JSON.stringify(val));
+    }
+
     function pushUndo(label) {
         state.undoStack.push({
             label: label || 'Alteração',
-            instruments: JSON.parse(JSON.stringify(state.instruments)),
-            history: JSON.parse(JSON.stringify(state.history)),
-            lost: JSON.parse(JSON.stringify(state.lost))
+            instruments: cloneData(state.instruments),
+            history: cloneData(state.history),
+            lost: cloneData(state.lost)
         });
         if (state.undoStack.length > 15) state.undoStack.shift();
         updateUndoUI();
     }
-
     function updateUndoUI() {
         var n = state.undoStack.length;
         var btn = document.getElementById('undoHeaderBtn');
@@ -5797,18 +5836,9 @@ function renderLabTables() {
     if (labCnt) labCnt.textContent = st.selectedLabIds.size;
     if (labBar) labBar.classList.toggle('hidden', st.selectedLabIds.size === 0 || !VoithDB.isEditor());
 
-    // Lost table
-    var lostTbody = document.getElementById('lostTbody');
-    var lostCards = document.getElementById('lostCards');
-    if (lostTbody) {
-        lostTbody.innerHTML = st.lost.map(function (l) {
-            return '<tr class="text-xs"><td class="p-3 font-mono font-bold text-rose-600 dark:text-rose-400">' + escHtml(l.code) + '</td><td class="p-3 font-semibold">' + escHtml(l.desc) + '</td><td class="p-3">' + escHtml(l.setor || '-') + (l.cc ? ' • ' + escHtml(l.cc) : '') + '</td><td class="p-3 font-mono">' + escHtml(toBRDateStr(l.lastCal) || '-') + '</td><td class="p-3 text-slate-500">' + escHtml(l.obs || '-') + '</td><td class="editor-only p-3 text-center whitespace-nowrap"><button type="button" onclick="restoreLostItem(' + l.id + ')" class="px-2.5 py-1 rounded bg-[#004C97] text-white font-bold cursor-pointer mr-1">Restaurar</button><button type="button" onclick="deleteLostItem(' + l.id + ')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold cursor-pointer">&times;</button></td></tr>';
-        }).join('') || '<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">Nenhum instrumento perdido ou desativado.</td></tr>';
-    }
-    if (lostCards) {
-        lostCards.innerHTML = st.lost.map(function (l) {
-            return '<div class="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0D1D34] border border-[#DCE4EE] dark:border-[#172E4E] text-xs space-y-1"><div class="font-mono font-bold text-rose-600">' + escHtml(l.code) + '</div><div class="font-semibold">' + escHtml(l.desc) + '</div><div class="text-slate-500">' + escHtml(l.obs || '-') + '</div><div class="editor-only pt-1"><button type="button" onclick="restoreLostItem(' + l.id + ')" class="px-3 py-1 rounded bg-[#004C97] text-white font-bold cursor-pointer">Restaurar</button></div></div>';
-        }).join('') || '<div class="p-6 text-center text-xs text-slate-400">Nenhum item perdido.</div>';
+    // Lost table (renderizado sob demanda pelo módulo executivo)
+    if (st.labSubTab === 'lost' && typeof window.renderExecutiveLostView === 'function') {
+        window.renderExecutiveLostView();
     }
     VoithDB.state.viewRenderCache.lab = getViewCacheKey('lab');
 }
@@ -6477,7 +6507,10 @@ function inlineEditCell(id, field, td) {
         it._baseRev = it.rev || 1;
         it._baseSnapshot = snap;
         it[field] = nextVal;
-        renderAllViews();
+       VoithDB.bumpDataVersion();
+        if (field === 'local') populateGlobalDatalistsAndFilters();
+        renderInventoryView();
+        updateSidebarCounts();
         await VoithCloud.saveDelta(
             { instUpsert: [it] },
             [{ module: 'Inventário', action: 'Edição Rápida', target: it.code, field: field, before: prevVal || '-', after: nextVal || '-', details: 'Editou ' + field + ' de ' + it.code }]
@@ -7867,12 +7900,28 @@ function restoreJsonBackup(ev) {
     reader.readAsText(file);
 }
 
-function downloadOfflineHtml() {
-    var blob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'voith-metrologia-offline.html';
-    a.click();
+async function downloadOfflineHtml() {
+    try {
+        var res = await fetch('index.html?t=' + Date.now(), { cache: 'no-store' });
+        var html = await res.text();
+        var safeSeed = JSON.stringify({
+            instruments: VoithDB.state.instruments,
+            history: VoithDB.state.history,
+            lost: VoithDB.state.lost,
+            controlledLists: VoithDB.state.controlledLists,
+            updatedAt: VoithDB.state.updatedAt
+        }).replace(new RegExp('</script', 'gi'), '<' + '\\/script');
+        var seedTag = '<script>window.__VOITH_OFFLINE_SEED__=' + safeSeed + ';<' + '/script>\n</head>';
+        var outHtml = html.replace('</head>', seedTag);
+        var blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'voith-metrologia-offline-' + formatDateISO(new Date()) + '.html';
+        a.click();
+        showToast('HTML Offline salvo com ' + VoithDB.state.instruments.length + ' ativos!', 'ok');
+    } catch (err) {
+        showToast('Erro ao gerar HTML offline: ' + err.message, 'err');
+    }
 }
 
 function openCloudModal() {
@@ -8700,18 +8749,31 @@ function bootApp() {
         window.addEventListener(evt, function () { VoithCloud.markUserActivity(); }, { passive: true });
     });
 
+  var _lastOtaPollMs = Date.now();
+    var pollOtaThrottled = function () {
+        var now = Date.now();
+        if ((now - _lastOtaPollMs) < 60000) return;
+        _lastOtaPollMs = now;
+        pollLiveOtaRelease();
+    };
+
     setInterval(function () {
         if (!document.hidden && !VoithDB.state.pendingConflict) {
             VoithCloud.smartBackgroundSync(false);
-            pollLiveOtaRelease();
         }
     }, 15000);
+
+    setInterval(function () {
+        if (!document.hidden && !VoithDB.state.pendingConflict) {
+            pollOtaThrottled();
+        }
+    }, 600000);
 
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) {
             VoithCloud.markUserActivity();
             VoithCloud.smartBackgroundSync(true);
-            pollLiveOtaRelease();
+            pollOtaThrottled();
         }
     });
 
@@ -8927,7 +8989,7 @@ function evaluateReleaseDisplay(latest, curVer) {
 }
 
 async function pollLiveOtaRelease() {
-    var curVer = (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.0';
+   var curVer = getAppVersion();
     var ota = await VoithCloud.callPublicRpc('get_release_channel', { p_channel: 'stable' });
     if (!ota || !ota.ok || !ota.latest || !ota.latest.version) return;
     VoithDB.state.releaseChannel = ota;
@@ -8950,8 +9012,7 @@ async function checkOtaUpdatesOnBoot() {
         await pollLiveOtaRelease();
         return;
     }
-    var curVer = (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.0';
-
+   var curVer = getAppVersion();
     // 1. Tenta mostrar cache local imediato se houver release salva ainda não vista
     try {
         var cachedRel = JSON.parse(localStorage.getItem('voith_cached_release_v16') || 'null');
@@ -9023,7 +9084,7 @@ function sendBootTelemetryOnce() {
         if (sessionStorage.getItem('voith_boot_ping_sent')) return;
         sessionStorage.setItem('voith_boot_ping_sent', '1');
     } catch (e) {}
-    var curVer = (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.0';
+    var curVer = getAppVersion();
     var user = (VoithDB.state.session && VoithDB.state.session.username) || 'consulta';
     VoithCloud.callRpc({
         action: 'log_telemetry',
@@ -9041,7 +9102,7 @@ function togglePublishReleaseForm() {
     f.classList.toggle('hidden');
     if (!f.classList.contains('hidden')) {
         var vInp = document.getElementById('otaPubVersion');
-        if (vInp && !vInp.value) vInp.value = (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '16.25.0';
+        if (vInp && !vInp.value) vInp.value = getAppVersion();
     }
 }
 
@@ -9439,7 +9500,7 @@ function applyRondaLab() {
                 window.VoithUpgrade.init({
                     supabaseUrl: cfg.SUPABASE_URL || "",
                     supabaseAnonKey: cfg.SUPABASE_KEY || "",
-                    appVersion: cfg.APP_VERSION || "16.25.0",
+                    appVersion: getAppVersion(),
                     getSessionToken: findSessionToken,
                     getInstruments: function () {
                         return findCollection([
@@ -9542,11 +9603,12 @@ function applyRondaLab() {
         };
         var state = { active: false, moved: false, startX: 0, startY: 0, box: null, target: null, blockUntil: 0 };
 
-        function findComboDropdown(node) {
+       function findComboDropdown(node) {
             var cur = node && node.nodeType === 1 ? node : (node && node.parentElement);
+            if (!cur || cur.closest('table, .voith-telemetry-hero, .ck-sidebar, .ck-mob-nav')) return null;
             var scroller = null;
             var depth = 0;
-            while (cur && cur !== document.body && cur !== document.documentElement && depth < 8) {
+            while (cur && cur !== document.body && cur !== document.documentElement && depth < 6) {
                 if (cur.id && EXCLUDED_IDS[cur.id]) return null;
                 if (cur.classList && (cur.classList.contains('vp-modal-overlay') || cur.classList.contains('ck-topbar') || cur.classList.contains('ck-mob-nav') || cur.classList.contains('vp-view'))) return null;
                 var cs = window.getComputedStyle(cur);
@@ -10061,11 +10123,6 @@ function applyRondaLab() {
                 }
             }
             if (typeof _origOpenLostModal === 'function') _origOpenLostModal(idx == null ? -1 : idx);
-        };
-
-        window.renderLabTables = function () {
-            if (typeof _origRenderLabTables === 'function') _origRenderLabTables();
-            renderExecutiveLostView();
         };
 
         window.setLabSubTab = function (tab) {
