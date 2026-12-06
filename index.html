@@ -4608,7 +4608,6 @@ window.VoithCloud = (function () {
                 (mode === 'ok' ? 'bg-emerald-500' : mode === 'warn' ? 'bg-amber-400' : 'bg-rose-500');
       dot.classList.toggle("is-syncing", mode === "warn");
     }
-        }
         if (mStat) mStat.textContent = statusText;
         if (mSync) mSync.textContent = VoithDB.state.lastSyncLabel || '-';
         if (mErr) {
