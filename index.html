@@ -769,6 +769,42 @@ body.vp-factory-mode .ck-sb-tool:hover {
         transform: none !important;
     }
 }
+        /* === v16.25: Animação Elaborada de Troca Claro <-> Escuro (GPU) === */
+@keyframes ckThemeSweepIn {
+    0% {
+        clip-path: circle(0% at var(--ck-sweep-x, 50%) var(--ck-sweep-y, 50%));
+        opacity: 0.72;
+    }
+    100% {
+        clip-path: circle(155% at var(--ck-sweep-x, 50%) var(--ck-sweep-y, 50%));
+        opacity: 1;
+    }
+}
+
+html.ck-theme-animating,
+html.ck-theme-animating body {
+    animation: ckThemeSweepIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: clip-path, opacity;
+}
+
+/* Mantém elementos críticos estáveis e evita travamento em Modo Fábrica ou redução de movimento */
+body.vp-factory-mode.ck-theme-animating,
+body.vp-factory-mode.ck-theme-animating body,
+html.ck-theme-animating .ck-sidebar,
+html.ck-theme-animating .ck-topbar,
+html.ck-theme-animating .ck-mob-nav,
+html.ck-theme-animating #vpToastContainer {
+    animation: none !important;
+    clip-path: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.ck-theme-animating,
+    html.ck-theme-animating body {
+        animation: none !important;
+        clip-path: none !important;
+    }
+}
     </style>
     <style id="voith-cockpit-css">
 /* ============================================================================
@@ -6098,14 +6134,35 @@ function toggleSidebarCollapse() {
     try { localStorage.setItem(VoithDB.KEYS.SIDEBAR_KEY, document.body.classList.contains('ck-sb-collapsed') ? '1' : '0'); } catch (e) {}
 }
 
-function toggleTheme() {
-    document.documentElement.classList.add('ck-theme-switching');
-    var isDark = document.documentElement.classList.toggle('dark');
+function toggleTheme(ev) {
+    var root = document.documentElement;
+    var rect = null;
+    try {
+        var trigger = (ev && ev.currentTarget) || document.getElementById('themeToggleBtn') || document.activeElement;
+        if (trigger && typeof trigger.getBoundingClientRect === 'function') {
+            rect = trigger.getBoundingClientRect();
+        }
+    } catch (e) {}
+
+    var xPct = rect && rect.width ? Math.round(((rect.left + rect.width / 2) / window.innerWidth) * 100) : 88;
+    var yPct = rect && rect.height ? Math.round(((rect.top + rect.height / 2) / window.innerHeight) * 100) : 8;
+    root.style.setProperty('--ck-sweep-x', xPct + '%');
+    root.style.setProperty('--ck-sweep-y', yPct + '%');
+
+    root.classList.remove('ck-theme-animating');
+    root.classList.add('ck-theme-switching');
+
+    var isDark = root.classList.toggle('dark');
     try { localStorage.setItem(VoithDB.KEYS.DARK_KEY, isDark ? 'true' : 'false'); } catch (e) {}
     syncThemeIcons();
+
     requestAnimationFrame(function () {
         requestAnimationFrame(function () {
-            document.documentElement.classList.remove('ck-theme-switching');
+            root.classList.remove('ck-theme-switching');
+            root.classList.add('ck-theme-animating');
+            setTimeout(function () {
+                root.classList.remove('ck-theme-animating');
+            }, 460);
         });
     });
 }
