@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-05",
-  "version": "16.25.2",
-  "changelog": "- Atualização do sistema para garantir o carregamento automático da versão mais recente de todas as ferramentas e recursos sem retenção de dados antigos no navegador.\n- Cabeçalhos das tabelas agora permanecem fixos no topo durante a rolagem da página, facilitando a visualização das colunas em listas extensas de instrumentos.\n- Melhoria no download do arquivo offline do sistema, salvando todos os instrumentos, históricos e cadastros com a data no nome para consulta completa em campo sem conexão com a internet.\n- Edição rápida no inventário mais ágil e responsiva, permitindo atualizar informações diretamente na listagem sem lentidão.\n- Maior estabilidade na sincronização em segundo plano, corrigindo a atualização dos textos de status de conexão e garantindo a continuidade no salvamento de dados e configurações.\n- Navegação visual ainda mais fluida e responsiva, com transições suaves ao alternar telas, interagir com menus laterais, botões, abas e cartões, além de alertas animados e sinalização visual pulsante na sincronização.",
-  "updatedAt": "2026-12-06T00:29:46.189Z"
+  "date": "2026-12-06",
+  "version": "16.25.3",
+  "changelog": "- Nova transição visual suave em formato circular ao alternar entre os modos claro e escuro a partir do botão de tema.\n- Mantida a estabilidade de barras de navegação, menus e notificações durante a troca de tema, evitando piscamentos na tela.\n- Otimização automática para o Modo Fábrica e para configurações de redução de movimento, garantindo troca instantânea e sem travamentos.",
+  "updatedAt": "2026-12-06T20:53:41.728Z"
 }
