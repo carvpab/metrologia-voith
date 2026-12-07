@@ -10302,13 +10302,12 @@ function applyRondaLab() {
         }
     })();
     </script>
-   <!-- === MÓDULO INTEGRADO: SOLICITAÇÕES + HIERARQUIA UNIFICADA (NUVEM) + MOBILE === -->
+  <!-- === MÓDULO INTEGRADO: SOLICITAÇÕES + HIERARQUIA PRO (NUVEM) + EXCLUSÃO + MOBILE === -->
     <style id="voith-requests-panel-css">
         #resetPassModal { z-index: 2147483640 !important; }
         #confirmModal { z-index: 2147483642 !important; }
         #qrPosterModal { z-index: 2147483638 !important; }
         #navBtnRequests.hidden,
-       #navBtnRequests.hidden,
         #mobNavBtnRequests.hidden,
         #mobNavRequests.hidden {
             display: none !important;
@@ -10324,7 +10323,8 @@ function applyRondaLab() {
         .ck-mob-nav.has-requests-tab .ck-mob-badge {
             right: 12%;
         }
-        }
+
+        /* Cartões de Solicitação */
         .vp-req-card {
             border-left-width: 4px;
             transition: border-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -10334,6 +10334,21 @@ function applyRondaLab() {
         .vp-req-st-SEPARADO { border-left-color: #00A8E8; }
         .vp-req-st-ENTREGUE { border-left-color: #10B981; }
         .vp-req-st-RECUSADO { border-left-color: #E11D48; }
+        .vp-req-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 18px;
+            align-items: center;
+        }
+        .vp-req-meta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 7px;
+            background: rgba(148, 163, 184, 0.12);
+            font-size: 11.5px;
+        }
         .vp-prio-badge {
             display: inline-flex;
             align-items: center;
@@ -10352,6 +10367,206 @@ function applyRondaLab() {
         html.dark .vp-prio-normal { color: #7DD3FC; }
         html.dark .vp-prio-alta { color: #FCD34D; }
         html.dark .vp-prio-critica { color: #FDA4AF; }
+
+        /* Layout Aprimorado do Painel de Hierarquia */
+        .vh-wrap { display: flex; flex-direction: column; gap: 16px; }
+        .vh-card {
+            background: #FFFFFF;
+            border: 1px solid #DCE4EE;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        }
+        html.dark .vh-card {
+            background: #091527;
+            border-color: #172E4E;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
+        .vh-card-head {
+            padding: 14px 18px;
+            background: #F7F9FC;
+            border-bottom: 1px solid #DCE4EE;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        html.dark .vh-card-head {
+            background: #0D1D34;
+            border-bottom-color: #172E4E;
+        }
+        .vh-card-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #004C97;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        html.dark .vh-card-title { color: #38BDF8; }
+        .vh-card-sub {
+            font-size: 11.5px;
+            color: #64748B;
+            margin-top: 2px;
+        }
+        html.dark .vh-card-sub { color: #94A3B8; }
+        .vh-card-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+        .vh-card-foot {
+            padding: 12px 18px;
+            background: #F7F9FC;
+            border-top: 1px solid #DCE4EE;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        html.dark .vh-card-foot {
+            background: #061121;
+            border-top-color: #172E4E;
+        }
+
+        .vh-ladder {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .vh-tier-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 8px;
+            font-size: 10.5px;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+        .vh-tier-num {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: rgba(15, 23, 42, 0.08);
+        }
+        html.dark .vh-tier-num { background: rgba(255, 255, 255, 0.12); }
+
+        .vh-user-list { display: flex; flex-direction: column; gap: 8px; }
+        .vh-user-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 14px;
+            border-radius: 11px;
+            background: #F7F9FC;
+            border: 1px solid #DCE4EE;
+            transition: border-color 140ms ease;
+        }
+        .vh-user-row:hover { border-color: #93C5FD; }
+        html.dark .vh-user-row {
+            background: #061121;
+            border-color: #172E4E;
+        }
+        html.dark .vh-user-row:hover { border-color: #00A8E8; }
+        .vh-user-info {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 190px;
+            flex: 1;
+        }
+        .vh-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 12px;
+            color: #FFFFFF;
+            flex-shrink: 0;
+        }
+        .vh-user-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .vh-select {
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: 1.5px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #0F172A;
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+            cursor: pointer;
+            min-width: 225px;
+            transition: border-color 140ms ease, box-shadow 140ms ease;
+        }
+        .vh-select:focus {
+            border-color: #00A8E8;
+            box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.16);
+        }
+        html.dark .vh-select {
+            background: #0D1D34;
+            border-color: #23426B;
+            color: #F1F5F9;
+        }
+        .vh-input {
+            width: 100%;
+            padding: 8px 11px;
+            border-radius: 9px;
+            border: 1.5px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #0F172A;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 12px;
+            outline: none;
+        }
+        .vh-input:focus {
+            border-color: #00A8E8;
+            box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.16);
+        }
+        html.dark .vh-input {
+            background: #0D1D34;
+            border-color: #23426B;
+            color: #F1F5F9;
+        }
+        .vh-rules-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        @media (min-width: 640px) {
+            .vh-rules-grid { grid-template-columns: 1fr 1fr; }
+        }
+        .vh-field-lbl {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748B;
+            margin-bottom: 5px;
+        }
+        html.dark .vh-field-lbl { color: #94A3B8; }
+        .vh-lvl-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
     </style>
 
     <script>
@@ -10366,6 +10581,30 @@ function applyRondaLab() {
         var _reqLoaded = false;
         var _settingsCloudMissing = false;
         var _policySyncLabel = 'Cache local';
+
+        var HIERARCHY_TIERS = [
+            { level: 10,  code: 'CONSULTA',    label: 'Consulta / Visitante',      bg: '#F1F5F9', fg: '#475569', bd: '#CBD5E1', av: '#64748B' },
+            { level: 20,  code: 'OPERADOR',    label: 'Operador de Fábrica',       bg: '#F1F5F9', fg: '#334155', bd: '#CBD5E1', av: '#475569' },
+            { level: 30,  code: 'AUXILIAR',    label: 'Estagiário / Auxiliar',     bg: '#E0F2FE', fg: '#0369A1', bd: '#BAE6FD', av: '#0284C7' },
+            { level: 40,  code: 'TECNICO',     label: 'Técnico de Metrologia',     bg: '#CCFBF1', fg: '#0F766E', bd: '#99F6E4', av: '#0D9488' },
+            { level: 50,  code: 'EDITOR',      label: 'Editor / Qualidade',        bg: '#DBEAFE', fg: '#1D4ED8', bd: '#BFDBFE', av: '#004C97' },
+            { level: 60,  code: 'LIDER',       label: 'Inspetor Líder / Espec.',   bg: '#E0E7FF', fg: '#4338CA', bd: '#C7D2FE', av: '#4F46E5' },
+            { level: 70,  code: 'SUPERVISOR',  label: 'Supervisor / Coordenador',  bg: '#F3E8FF', fg: '#7E22CE', bd: '#E9D5FF', av: '#9333EA' },
+            { level: 85,  code: 'GERENTE',     label: 'Gerente / Engenharia',      bg: '#FFE4E6', fg: '#BE123C', bd: '#FECDD3', av: '#E11D48' },
+            { level: 100, code: 'ADMIN_PANEL', label: 'Administrador de Painel',   bg: '#FEF3C7', fg: '#B45309', bd: '#FDE68A', av: '#D97706' }
+        ];
+
+        function getTierMeta(level) {
+            var num = Number(level || 50);
+            for (var i = 0; i < HIERARCHY_TIERS.length; i++) {
+                if (HIERARCHY_TIERS[i].level === num) return HIERARCHY_TIERS[i];
+            }
+            var best = HIERARCHY_TIERS[4];
+            for (var j = 0; j < HIERARCHY_TIERS.length; j++) {
+                if (num >= HIERARCHY_TIERS[j].level) best = HIERARCHY_TIERS[j];
+            }
+            return best;
+        }
 
         function getSupabaseHeaders(extra) {
             var cfg = window.VOITH_CONFIG || {};
@@ -10383,15 +10622,19 @@ function applyRondaLab() {
         function getAccessPolicy() {
             try {
                 var raw = JSON.parse(localStorage.getItem(REQ_POLICY_KEY) || 'null');
-                if (raw && raw.mode) return raw;
+                if (raw && raw.mode) {
+                    if (typeof raw.deleteMinLevel !== 'number') raw.deleteMinLevel = 70;
+                    return raw;
+                }
             } catch (e) {}
-            return { mode: 'EDITOR_ADMIN', allowedLogins: [] };
+            return { mode: 'EDITOR_ADMIN', allowedLogins: [], deleteMinLevel: 70 };
         }
 
         function setLocalAccessPolicy(policy) {
             try { localStorage.setItem(REQ_POLICY_KEY, JSON.stringify(policy)); } catch (e) {}
             syncPolicyControls();
             syncRequestsNavVisibility();
+            renderRequests();
         }
 
         function getUserHierarchies() {
@@ -10405,6 +10648,7 @@ function applyRondaLab() {
         function setLocalUserHierarchies(mapObj) {
             try { localStorage.setItem(USER_HIER_KEY, JSON.stringify(mapObj || {})); } catch (e) {}
             syncRequestsNavVisibility();
+            renderRequests();
         }
 
         function updatePolicySyncTag(text, ok) {
@@ -10412,7 +10656,7 @@ function applyRondaLab() {
             var el = document.getElementById('reqPolicySyncTag');
             if (!el) return;
             el.textContent = text;
-            el.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ' + (ok
+            el.className = 'font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full ' + (ok
                 ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                 : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300');
         }
@@ -10442,7 +10686,8 @@ function applyRondaLab() {
                             mode: String(row.value.mode),
                             allowedLogins: Array.isArray(row.value.allowedLogins)
                                 ? row.value.allowedLogins.map(function (x) { return String(x).trim().toLowerCase(); }).filter(Boolean)
-                                : []
+                                : [],
+                            deleteMinLevel: typeof row.value.deleteMinLevel === 'number' ? row.value.deleteMinLevel : 70
                         };
                         if (JSON.stringify(getAccessPolicy()) !== JSON.stringify(cloudPol)) {
                             setLocalAccessPolicy(cloudPol);
@@ -10480,7 +10725,7 @@ function applyRondaLab() {
                 await upsertSettingCloud(POLICY_ROW_KEY, policy);
                 updatePolicySyncTag('Sincronizado na nuvem', true);
                 if (typeof showToast === 'function') {
-                    showToast('Regra do painel salva na nuvem para todos os dispositivos!', 'ok');
+                    showToast('Regras de hierarquia salvas na nuvem!', 'ok');
                 }
             } catch (err) {
                 updatePolicySyncTag('Salvo apenas localmente', false);
@@ -10501,6 +10746,20 @@ function applyRondaLab() {
             return 50;
         }
 
+        function getMinLevelForMode(mode) {
+            var m = String(mode || 'EDITOR_ADMIN');
+            if (m === 'ADMIN_ONLY') return 100;
+            if (m === 'LEVEL_85') return 85;
+            if (m === 'HIGH_HIERARCHY' || m === 'LEVEL_70') return 70;
+            if (m === 'LEVEL_60') return 60;
+            if (m === 'EDITOR_ADMIN' || m === 'LEVEL_50') return 50;
+            if (m === 'LEVEL_40') return 40;
+            if (m === 'LEVEL_30') return 30;
+            if (m === 'LEVEL_20') return 20;
+            if (m === 'LEVEL_10') return 10;
+            return 100;
+        }
+
         function canAccessRequestsPanel() {
             if (!window.VoithDB || !VoithDB.isEditor()) return false;
             if (VoithDB.isAdmin()) return true;
@@ -10509,10 +10768,17 @@ function applyRondaLab() {
             var lvl = getUserHierarchyLevel(uname);
             var inCustom = (policy.allowedLogins || []).indexOf(uname) !== -1;
 
-            if (policy.mode === 'ADMIN_ONLY') return lvl >= 100;
-            if (policy.mode === 'HIGH_HIERARCHY') return lvl >= 70 || inCustom;
             if (policy.mode === 'CUSTOM_LOGINS') return lvl >= 100 || inCustom;
-            return lvl >= 50 || inCustom;
+            return lvl >= getMinLevelForMode(policy.mode) || inCustom;
+        }
+
+        function canDeleteRequests() {
+            if (!canAccessRequestsPanel()) return false;
+            if (VoithDB.isAdmin()) return true;
+            var policy = getAccessPolicy();
+            var reqMin = typeof policy.deleteMinLevel === 'number' ? policy.deleteMinLevel : 70;
+            if (reqMin <= 0) return true;
+            return getUserHierarchyLevel() >= reqMin;
         }
 
         function normalizePrioKey(p) {
@@ -10531,6 +10797,15 @@ function applyRondaLab() {
             return 'Normal';
         }
 
+        function buildTierLadderHtml() {
+            return HIERARCHY_TIERS.map(function (t) {
+                return '<span class="vh-tier-chip" style="background:' + t.bg + ';color:' + t.fg + ';border-color:' + t.bd + '">' +
+                    '<span class="vh-tier-num">N' + t.level + '</span>' +
+                    '<span>' + escHtml(t.label) + '</span>' +
+                '</span>';
+            }).join('');
+        }
+
         function ensureRbacAdminTab() {
             var otaPane = document.getElementById('admPaneOta');
             if (!otaPane) return;
@@ -10538,50 +10813,76 @@ function applyRondaLab() {
             if (!pane) {
                 pane = document.createElement('div');
                 pane.id = 'admPaneRbac';
-                pane.className = 'hidden p-6 space-y-5 overflow-y-auto flex-1 text-xs';
+                pane.className = 'hidden p-5 sm:p-6 overflow-y-auto flex-1 text-xs';
                 pane.innerHTML =
-                    '<div class="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#172E4E] space-y-3">' +
-                        '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                            '<div class="flex flex-wrap items-center gap-2">' +
-                                '<span class="font-extrabold text-[#004C97] dark:text-[#00A8E8] inline-flex items-center gap-1.5"><svg class="vp-ico" aria-hidden="true"><use href="#i-users-gear"/></svg> Hierarquia por Usuário (Nuvem)</span>' +
-                                '<span id="reqPolicySyncTag" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">' + _policySyncLabel + '</span>' +
+                    '<div class="vh-wrap">' +
+                        '<div class="vh-card">' +
+                            '<div class="vh-card-head">' +
+                                '<div>' +
+                                    '<div class="flex flex-wrap items-center gap-2">' +
+                                        '<span class="vh-card-title"><svg class="vp-ico" aria-hidden="true"><use href="#i-users-gear"/></svg> Hierarquia por Usuário</span>' +
+                                        '<span id="reqPolicySyncTag" class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">' + _policySyncLabel + '</span>' +
+                                    '</div>' +
+                                    '<div class="vh-card-sub">Atribua o nível de cargo/acesso para cada login. Sincronizado automaticamente em todos os PCs e celulares.</div>' +
+                                '</div>' +
+                                '<button type="button" onclick="window.VoithRequests.loadHierarchyUsers()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] hover:border-[#004C97] font-bold cursor-pointer transition">Atualizar Lista</button>' +
                             '</div>' +
-                            '<button type="button" onclick="window.VoithRequests.loadHierarchyUsers()" class="px-2.5 py-1 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] hover:bg-[#004C97] hover:text-white font-bold cursor-pointer transition">Atualizar Lista</button>' +
+                            '<div class="vh-card-body">' +
+                                '<div class="vh-ladder">' + buildTierLadderHtml() + '</div>' +
+                                '<div id="vrUserHierList" class="vh-user-list">' +
+                                    '<div class="p-4 text-center text-slate-400">Carregando usuários...</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="vh-card-foot">' +
+                                '<span id="vrHierUnsavedHint" class="text-[11px] text-slate-500 dark:text-slate-400">Selecione o nível desejado e clique em salvar.</span>' +
+                                '<button type="button" onclick="window.VoithRequests.saveUserHierarchies()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer transition shadow">Salvar Hierarquias na Nuvem</button>' +
+                            '</div>' +
                         '</div>' +
-                        '<p class="text-[11px] text-slate-500 dark:text-slate-400">Defina o nível de hierarquia de cada login cadastrado. A alteração vale automaticamente em todos os PCs e celulares.</p>' +
-                        '<div class="overflow-x-auto rounded-lg border border-[#DCE4EE] dark:border-[#172E4E] bg-white dark:bg-[#091527]">' +
-                            '<table class="w-full text-left border-collapse text-xs">' +
-                                '<thead class="bg-[#F7F9FC] dark:bg-[#0D1D34] text-[10px] font-bold uppercase text-slate-500">' +
-                                    '<tr><th class="p-3">Login</th><th class="p-3">Nome</th><th class="p-3">Nível de Hierarquia</th></tr>' +
-                                '</thead>' +
-                                '<tbody id="vrUserHierTbody" class="divide-y divide-[#DCE4EE] dark:divide-[#172E4E]">' +
-                                    '<tr><td colspan="3" class="p-4 text-center text-slate-400">Carregando usuários...</td></tr>' +
-                                '</tbody>' +
-                            '</table>' +
+
+                        '<div id="reqHierarchyBox" class="vh-card">' +
+                            '<div class="vh-card-head">' +
+                                '<div>' +
+                                    '<div class="vh-card-title"><svg class="vp-ico" aria-hidden="true"><use href="#i-shield-halved"/></svg> Controle de Acesso — Painel de Solicitações (QR Code)</div>' +
+                                    '<div class="vh-card-sub">Configure quem pode visualizar, atender e excluir pedidos vindos da fábrica.</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="vh-card-body">' +
+                                '<div class="vh-rules-grid">' +
+                                    '<div>' +
+                                        '<label class="vh-field-lbl" for="reqPolicyModeSel">Nível mínimo para acessar a aba</label>' +
+                                        '<select id="reqPolicyModeSel" onchange="window.VoithRequests.onPolicyModeChange()" class="vh-select w-full">' +
+                                            '<option value="ADMIN_ONLY">Somente Administradores (Nível 100)</option>' +
+                                            '<option value="LEVEL_85">Gerente / Engenharia ou superior (Nível 85+)</option>' +
+                                            '<option value="HIGH_HIERARCHY">Supervisor / Coordenador ou superior (Nível 70+)</option>' +
+                                            '<option value="LEVEL_60">Inspetor Líder / Especialista ou superior (Nível 60+)</option>' +
+                                            '<option value="EDITOR_ADMIN">Editor / Qualidade ou superior (Nível 50+)</option>' +
+                                            '<option value="LEVEL_40">Técnico de Metrologia ou superior (Nível 40+)</option>' +
+                                            '<option value="LEVEL_30">Estagiário / Auxiliar ou superior (Nível 30+)</option>' +
+                                            '<option value="LEVEL_20">Operador de Fábrica ou superior (Nível 20+)</option>' +
+                                            '<option value="CUSTOM_LOGINS">Somente Logins Autorizados + Admin</option>' +
+                                        '</select>' +
+                                    '</div>' +
+                                    '<div>' +
+                                        '<label class="vh-field-lbl" for="reqPolicyDelSel">Quem pode excluir solicitações</label>' +
+                                        '<select id="reqPolicyDelSel" class="vh-select w-full">' +
+                                            '<option value="100">Somente Administradores (Nível 100)</option>' +
+                                            '<option value="85">Gerente / Engenharia ou superior (Nível 85+)</option>' +
+                                            '<option value="70">Supervisor / Coordenador ou superior (Nível 70+)</option>' +
+                                            '<option value="50">Editor / Qualidade ou superior (Nível 50+)</option>' +
+                                            '<option value="0">Todos com acesso à aba Solicitações</option>' +
+                                        '</select>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div>' +
+                                    '<label class="vh-field-lbl" for="reqPolicyLoginsInp">Exceções — Logins extras liberados (opcional)</label>' +
+                                    '<input type="text" id="reqPolicyLoginsInp" placeholder="Ex: julio, lucas (separados por vírgula)" class="vh-input">' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="vh-card-foot">' +
+                                '<button type="button" onclick="if(window.VoithUpgrade && window.VoithUpgrade.openRbacAdminModal) window.VoithUpgrade.openRbacAdminModal();" class="text-[11px] text-[#004C97] dark:text-[#00A8E8] font-bold hover:underline cursor-pointer">Config. Avançada (Suite)</button>' +
+                                '<button type="button" onclick="window.VoithRequests.savePolicyFromUI()" class="px-4 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold cursor-pointer transition shadow">Salvar Regras na Nuvem</button>' +
+                            '</div>' +
                         '</div>' +
-                        '<div class="flex justify-end">' +
-                            '<button type="button" onclick="window.VoithRequests.saveUserHierarchies()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Salvar Hierarquias na Nuvem</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div id="reqHierarchyBox" class="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#172E4E] space-y-3">' +
-                        '<div>' +
-                            '<div class="font-extrabold text-[#004C97] dark:text-[#00A8E8] inline-flex items-center gap-1.5"><svg class="vp-ico" aria-hidden="true"><use href="#i-shield-halved"/></svg> Controle de Hierarquia do Painel de Solicitações</div>' +
-                            '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Escolha qual nível mínimo de hierarquia pode visualizar e gerenciar a aba Solicitações (QR Code).</div>' +
-                        '</div>' +
-                        '<div class="flex flex-wrap items-center gap-2">' +
-                            '<select id="reqPolicyModeSel" onchange="window.VoithRequests.onPolicyModeChange()" class="px-3 py-2 rounded-lg bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] font-bold text-xs flex-1 min-w-[220px]">' +
-                                '<option value="ADMIN_ONLY">Somente Administradores (Nível 100)</option>' +
-                                '<option value="HIGH_HIERARCHY">Gestão / Supervisão + Admin (Nível 70+)</option>' +
-                                '<option value="EDITOR_ADMIN">Editores / Qualidade + Admin (Nível 50+)</option>' +
-                                '<option value="CUSTOM_LOGINS">Somente Logins Autorizados + Admin</option>' +
-                            '</select>' +
-                            '<input type="text" id="reqPolicyLoginsInp" placeholder="Logins extras (ex: julio, lucas)" class="hidden px-3 py-2 rounded-lg bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] text-xs font-mono w-56">' +
-                            '<button type="button" onclick="window.VoithRequests.savePolicyFromUI()" class="px-4 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold cursor-pointer">Salvar Regra na Nuvem</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="flex items-center justify-between pt-1 text-[11px] text-slate-400">' +
-                        '<span>Níveis: Operador (20) • Editor (50) • Gestão/Supervisão (70) • Admin Painel (100)</span>' +
-                        '<button type="button" onclick="if(window.VoithUpgrade && window.VoithUpgrade.openRbacAdminModal) window.VoithUpgrade.openRbacAdminModal();" class="text-[#004C97] dark:text-[#00A8E8] font-bold hover:underline cursor-pointer">Config. Avançada (Suite)</button>' +
                     '</div>';
             }
             if (pane.parentNode !== otaPane.parentNode) {
@@ -10593,60 +10894,78 @@ function applyRondaLab() {
         }
 
         async function loadAdminHierarchyUsers() {
-            var tb = document.getElementById('vrUserHierTbody');
-            if (!tb || !window.VoithCloud) return;
-            tb.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-400">Consultando logins no servidor...</td></tr>';
+            var listEl = document.getElementById('vrUserHierList');
+            if (!listEl || !window.VoithCloud) return;
+            listEl.innerHTML = '<div class="p-4 text-center text-slate-400">Consultando logins no servidor...</div>';
             var r = await VoithCloud.callRpc({ action: 'list_users' }, false);
             if (!r || !r.ok) {
-                tb.innerHTML = '<tr><td colspan="3" class="p-4 text-rose-600 font-bold">' + escHtml((r && r.error) || 'Erro ao carregar usuários.') + '</td></tr>';
+                listEl.innerHTML = '<div class="p-4 text-rose-600 font-bold">' + escHtml((r && r.error) || 'Erro ao carregar usuários.') + '</div>';
                 return;
             }
             var hMap = getUserHierarchies();
             var users = r.users || [];
             if (!users.length) {
-                tb.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-400">Nenhum usuário encontrado.</td></tr>';
+                listEl.innerHTML = '<div class="p-4 text-center text-slate-400">Nenhum usuário encontrado.</div>';
                 return;
             }
-            tb.innerHTML = users.map(function (u) {
+            listEl.innerHTML = users.map(function (u) {
                 var uname = String(u.username || '').trim().toLowerCase();
+                var initials = typeof getInitials === 'function' ? getInitials(u.displayName || u.username) : uname.slice(0, 2).toUpperCase();
                 var isRootAdmin = u.role === 'ADMIN' || uname === 'pablo';
+
                 if (isRootAdmin) {
-                    return '<tr>' +
-                        '<td class="p-3 font-mono font-bold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(u.username) + '</td>' +
-                        '<td class="p-3 font-semibold">' + escHtml(u.displayName) + '</td>' +
-                        '<td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-extrabold text-[11px]">Administrador Raiz (Nível 100 — Protegido)</span></td>' +
-                    '</tr>';
+                    return '<div class="vh-user-row">' +
+                        '<div class="vh-user-info">' +
+                            '<div class="vh-avatar" style="background:linear-gradient(135deg,#004C97,#00A8E8)">' + escHtml(initials) + '</div>' +
+                            '<div class="min-w-0">' +
+                                '<div class="font-extrabold text-sm leading-tight truncate">' + escHtml(u.displayName) + '</div>' +
+                                '<div class="font-mono text-[11px] text-[#004C97] dark:text-[#00A8E8] mt-0.5">@' + escHtml(u.username) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="vh-user-controls">' +
+                            '<span class="vh-lvl-badge" style="background:#FEF3C7;color:#B45309;border:1px solid #FDE68A">N100 • Administrador Raiz (Protegido)</span>' +
+                        '</div>' +
+                    '</div>';
                 }
+
                 var curLvl = (hMap[uname] && typeof hMap[uname].level === 'number') ? hMap[uname].level : 50;
-                return '<tr>' +
-                    '<td class="p-3 font-mono font-bold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(u.username) + '</td>' +
-                    '<td class="p-3 font-semibold">' + escHtml(u.displayName) + '</td>' +
-                    '<td class="p-3">' +
-                        '<select data-hier-user="' + escHtml(uname) + '" class="w-full max-w-xs px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] font-bold text-xs">' +
-                            '<option value="20"' + (curLvl === 20 ? ' selected' : '') + '>Operador / Restrito (Nível 20)</option>' +
-                            '<option value="50"' + (curLvl === 50 ? ' selected' : '') + '>Editor / Qualidade (Nível 50)</option>' +
-                            '<option value="70"' + (curLvl === 70 ? ' selected' : '') + '>Gestão / Supervisão (Nível 70)</option>' +
-                            '<option value="100"' + (curLvl === 100 ? ' selected' : '') + '>Administrador de Painel (Nível 100)</option>' +
-                        '</select>' +
-                    '</td>' +
-                '</tr>';
+                var tier = getTierMeta(curLvl);
+                var optsHtml = HIERARCHY_TIERS.map(function (t) {
+                    return '<option value="' + t.level + '"' + (curLvl === t.level ? ' selected' : '') + '>' + escHtml(t.label) + ' (Nível ' + t.level + ')</option>';
+                }).join('');
+
+                return '<div class="vh-user-row">' +
+                    '<div class="vh-user-info">' +
+                        '<div class="vh-avatar" data-hier-av="' + escHtml(uname) + '" style="background:' + tier.av + '">' + escHtml(initials) + '</div>' +
+                        '<div class="min-w-0">' +
+                            '<div class="font-extrabold text-sm leading-tight truncate">' + escHtml(u.displayName) + '</div>' +
+                            '<div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">@' + escHtml(u.username) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="vh-user-controls">' +
+                        '<span class="vh-lvl-badge" data-hier-badge="' + escHtml(uname) + '" style="background:' + tier.bg + ';color:' + tier.fg + ';border:1px solid ' + tier.bd + '">N' + tier.level + ' • ' + escHtml(tier.code) + '</span>' +
+                        '<select data-hier-user="' + escHtml(uname) + '" onchange="window.VoithRequests.onUserHierSelectChange(this)" class="vh-select">' + optsHtml + '</select>' +
+                    '</div>' +
+                '</div>';
             }).join('');
         }
 
         async function saveUserHierarchiesFromUI() {
             if (!window.VoithDB || !VoithDB.isAdmin()) return;
             var map = Object.assign({}, getUserHierarchies());
-            var labelByLvl = { 20: 'OPERADOR', 50: 'EDITOR', 70: 'GESTOR', 100: 'ADMIN_PANEL' };
-            document.querySelectorAll('#vrUserHierTbody select[data-hier-user]').forEach(function (sel) {
+            document.querySelectorAll('#vrUserHierList select[data-hier-user]').forEach(function (sel) {
                 var u = String(sel.getAttribute('data-hier-user') || '').trim().toLowerCase();
                 var lvl = parseInt(sel.value, 10) || 50;
-                if (u) map[u] = { level: lvl, role: labelByLvl[lvl] || 'EDITOR' };
+                var tier = getTierMeta(lvl);
+                if (u) map[u] = { level: lvl, role: tier.code, label: tier.label };
             });
             setLocalUserHierarchies(map);
+            var hint = document.getElementById('vrHierUnsavedHint');
             try {
                 await upsertSettingCloud(USER_HIER_ROW_KEY, map);
                 updatePolicySyncTag('Sincronizado na nuvem', true);
-                if (typeof showToast === 'function') showToast('Hierarquia dos usuários salva na nuvem!', 'ok');
+                if (hint) hint.textContent = 'Hierarquias salvas na nuvem com sucesso.';
+                if (typeof showToast === 'function') showToast('Hierarquias dos usuários salvas na nuvem!', 'ok');
             } catch (err) {
                 updatePolicySyncTag('Salvo apenas localmente', false);
                 if (typeof showToast === 'function') showToast('Salvo localmente. Erro na nuvem: ' + err.message, 'warn');
@@ -10681,7 +11000,7 @@ function applyRondaLab() {
                 mBtn.setAttribute('data-nav', 'requests');
                 mBtn.className = 'ck-mob-tab hidden';
                 mBtn.onclick = function () { navigateTo('requests'); };
-               mBtn.innerHTML =
+                mBtn.innerHTML =
                     '<svg class="vp-ico" aria-hidden="true"><use href="#i-paste"/></svg>' +
                     '<span>Solicitações</span>' +
                     '<span id="mobNavRequests" class="ck-mob-badge hidden bg-rose-500 text-white">0</span>';
@@ -10787,13 +11106,11 @@ function applyRondaLab() {
         function syncPolicyControls() {
             var pol = getAccessPolicy();
             var sel = document.getElementById('reqPolicyModeSel');
+            var delSel = document.getElementById('reqPolicyDelSel');
             var inp = document.getElementById('reqPolicyLoginsInp');
             if (sel) sel.value = pol.mode || 'EDITOR_ADMIN';
-            if (inp) {
-                inp.value = (pol.allowedLogins || []).join(', ');
-                var showLogins = pol.mode === 'CUSTOM_LOGINS' || pol.mode === 'HIGH_HIERARCHY';
-                inp.classList.toggle('hidden', !showLogins);
-            }
+            if (delSel) delSel.value = String(typeof pol.deleteMinLevel === 'number' ? pol.deleteMinLevel : 70);
+            if (inp) inp.value = (pol.allowedLogins || []).join(', ');
         }
 
         function syncRequestsNavVisibility() {
@@ -10870,6 +11187,7 @@ function applyRondaLab() {
             var q = typeof normStr === 'function' ? normStr((document.getElementById('vrSearchInp') || {}).value) : '';
             var fSt = (document.getElementById('vrStatusSel') || {}).value || '';
             var fPr = (document.getElementById('vrPrioSel') || {}).value || '';
+            var allowDel = canDeleteRequests();
 
             var prioWeight = { critica: 4, alta: 3, normal: 2, baixa: 1 };
             var filtered = _reqItems.filter(function (x) {
@@ -10908,7 +11226,7 @@ function applyRondaLab() {
                     return String(i.code || '').toUpperCase() === String(req.instrument_code || '').toUpperCase();
                 });
 
-                return '<div class="vp-req-card vp-req-st-' + escHtml(req.status) + ' p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0D1D34] border border-[#DCE4EE] dark:border-[#172E4E] space-y-2 text-xs">' +
+                return '<div class="vp-req-card vp-req-st-' + escHtml(req.status) + ' p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0D1D34] border border-[#DCE4EE] dark:border-[#172E4E] space-y-2.5 text-xs">' +
                     '<div class="flex flex-wrap items-center justify-between gap-2">' +
                         '<div class="flex flex-wrap items-center gap-2">' +
                             '<span class="font-mono font-extrabold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(req.protocol) + '</span>' +
@@ -10922,16 +11240,19 @@ function applyRondaLab() {
                         '</div>' +
                     '</div>' +
                     '<div class="font-extrabold text-sm text-slate-900 dark:text-white">' + escHtml(req.instrument_name) + '</div>' +
-                    '<div class="flex flex-wrap gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300">' +
-                        '<span><strong>Medidas:</strong> ' + escHtml(req.measurement_range) + '</span>' +
-                        '<span><strong>Área:</strong> ' + escHtml(req.area_sector) + '</span>' +
+                    '<div class="vp-req-meta text-slate-600 dark:text-slate-300">' +
+                        '<span class="vp-req-meta-chip"><strong>Medidas:</strong> ' + escHtml(req.measurement_range) + '</span>' +
+                        '<span class="vp-req-meta-chip"><strong>Área:</strong> ' + escHtml(req.area_sector) + '</span>' +
                     '</div>' +
                     '<div class="text-slate-600 dark:text-slate-300"><strong>Motivo:</strong> ' + escHtml(req.reason) + '</div>' +
                     '<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">' +
                         '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'SEPARADO\')" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">Em Separação</button>' +
                         '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'ENTREGUE\')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Marcar Entregue</button>' +
                         '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'RECUSADO\')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-300 font-bold cursor-pointer">Recusar</button>' +
-                        (matchedInst ? '<button type="button" onclick="openCustodyForItem(' + matchedInst.id + ')" class="ml-auto px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">Registrar Cautela</button>' : '') +
+                        '<div class="ml-auto flex items-center gap-1.5">' +
+                            (matchedInst ? '<button type="button" onclick="openCustodyForItem(' + matchedInst.id + ')" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">Registrar Cautela</button>' : '') +
+                            (allowDel ? '<button type="button" onclick="window.VoithRequests.confirmDelete(' + req.id + ')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer inline-flex items-center gap-1" title="Excluir solicitação permanentemente"><svg class="vp-ico text-[11px]" aria-hidden="true"><use href="#i-trash"/></svg><span>Excluir</span></button>' : '') +
+                        '</div>' +
                     '</div>' +
                 '</div>';
             }).join('');
@@ -10950,6 +11271,44 @@ function applyRondaLab() {
                 await loadRequests(false);
             } catch (err) {
                 if (typeof showToast === 'function') showToast('Erro ao atualizar: ' + err.message, 'err');
+            }
+        }
+
+        async function deleteRequestById(id) {
+            if (!canDeleteRequests()) {
+                if (typeof showToast === 'function') showToast('Seu nível de hierarquia não permite excluir solicitações.', 'warn');
+                return;
+            }
+            try {
+                var r = await fetch(getSupabaseUrl() + '/rest/v1/voith_instrument_requests?id=eq.' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: getSupabaseHeaders({ 'Prefer': 'return=representation' })
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                var deleted = await r.json();
+                if (!Array.isArray(deleted) || !deleted.length) {
+                    throw new Error('Permissão DELETE não liberada no Supabase (execute o SQL de DELETE).');
+                }
+                _reqItems = _reqItems.filter(function (x) { return Number(x.id) !== Number(id); });
+                updatePendingBadge();
+                renderRequests();
+                if (typeof showToast === 'function') showToast('Solicitação excluída permanentemente.', 'ok');
+            } catch (err) {
+                if (typeof showToast === 'function') showToast('Erro ao excluir: ' + err.message, 'err');
+            }
+        }
+
+        function confirmDeleteRequest(id) {
+            var req = _reqItems.find(function (x) { return Number(x.id) === Number(id); });
+            var label = req ? (req.protocol + ' (' + req.instrument_name + ' — ' + req.requester_name + ')') : ('#' + id);
+            if (typeof window.openConfirmModal === 'function') {
+                window.openConfirmModal(
+                    'Excluir Solicitação',
+                    'Deseja excluir permanentemente a solicitação ' + label + '? Esta ação não pode ser desfeita.',
+                    function () { deleteRequestById(id); }
+                );
+            } else {
+                deleteRequestById(id);
             }
         }
 
@@ -11002,7 +11361,6 @@ function applyRondaLab() {
             }
         }
 
-        // Intercepta o clique em "Tipos de Login & Hierarquia" antes de qualquer handler externo
         document.addEventListener('click', function (e) {
             var btn = e.target && e.target.closest ? e.target.closest('#admTabRbac') : null;
             if (!btn) return;
@@ -11011,7 +11369,6 @@ function applyRondaLab() {
             if (typeof window.setAdminTab === 'function') window.setAdminTab('rbac');
         }, true);
 
-        // Hook em setAdminTab para integrar a aba "Tipos de Login & Hierarquia"
         var _origSetAdminTab = window.setAdminTab;
         window.setAdminTab = function (tab) {
             ensureRbacAdminTab();
@@ -11033,7 +11390,6 @@ function applyRondaLab() {
             }
         };
 
-        // Correção de camada: Redefinir Senha e Confirmar sempre na frente do Painel Admin
         var _origOpenResetPass = window.openResetPassModal;
         window.openResetPassModal = function (username) {
             if (typeof _origOpenResetPass === 'function') _origOpenResetPass(username);
@@ -11097,24 +11453,44 @@ function applyRondaLab() {
             load: loadRequests,
             render: renderRequests,
             setStatus: updateStatus,
+            confirmDelete: confirmDeleteRequest,
             openQrPosterModal: openQrPosterModal,
             closeQrPosterModal: closeQrPosterModal,
             printQrPoster: printQrPoster,
             loadHierarchyUsers: loadAdminHierarchyUsers,
             saveUserHierarchies: saveUserHierarchiesFromUI,
+            onUserHierSelectChange: function (sel) {
+                var u = sel.getAttribute('data-hier-user');
+                var tier = getTierMeta(parseInt(sel.value, 10) || 50);
+                var badge = document.querySelector('[data-hier-badge="' + u + '"]');
+                var av = document.querySelector('[data-hier-av="' + u + '"]');
+                if (badge) {
+                    badge.textContent = 'N' + tier.level + ' • ' + tier.code;
+                    badge.style.background = tier.bg;
+                    badge.style.color = tier.fg;
+                    badge.style.borderColor = tier.bd;
+                }
+                if (av) av.style.background = tier.av;
+                var hint = document.getElementById('vrHierUnsavedHint');
+                if (hint) hint.textContent = 'Alteração pendente — clique em "Salvar Hierarquias na Nuvem".';
+            },
             onPolicyModeChange: function () {
                 var sel = document.getElementById('reqPolicyModeSel');
                 var inp = document.getElementById('reqPolicyLoginsInp');
                 if (sel && inp) {
-                    inp.classList.toggle('hidden', sel.value !== 'CUSTOM_LOGINS' && sel.value !== 'HIGH_HIERARCHY');
+                    inp.placeholder = sel.value === 'CUSTOM_LOGINS'
+                        ? 'Obrigatório: logins autorizados (ex: julio, lucas)'
+                        : 'Ex: julio, lucas (separados por vírgula)';
                 }
             },
             savePolicyFromUI: function () {
                 if (!VoithDB.isAdmin()) return;
                 var mode = (document.getElementById('reqPolicyModeSel') || {}).value || 'EDITOR_ADMIN';
+                var delLvl = parseInt((document.getElementById('reqPolicyDelSel') || {}).value, 10);
+                if (isNaN(delLvl)) delLvl = 70;
                 var rawLogins = ((document.getElementById('reqPolicyLoginsInp') || {}).value || '')
                     .split(/[,;\s]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
-                saveAccessPolicyToCloud({ mode: mode, allowedLogins: rawLogins });
+                saveAccessPolicyToCloud({ mode: mode, allowedLogins: rawLogins, deleteMinLevel: delLvl });
             }
         };
 
