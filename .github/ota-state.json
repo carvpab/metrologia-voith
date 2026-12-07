@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-06",
-  "version": "16.25.3",
-  "changelog": "- Nova transição visual suave em formato circular ao alternar entre os modos claro e escuro a partir do botão de tema.\n- Mantida a estabilidade de barras de navegação, menus e notificações durante a troca de tema, evitando piscamentos na tela.\n- Otimização automática para o Modo Fábrica e para configurações de redução de movimento, garantindo troca instantânea e sem travamentos.",
-  "updatedAt": "2026-12-06T20:53:41.728Z"
+  "date": "2026-12-07",
+  "version": "16.25.4",
+  "changelog": "- Corrigida a exibição e ocultação adequada do botão de acesso ao Painel de Solicitações no menu lateral.\n- Corrigido o reconhecimento de permissões de acesso para perfis de liderança no Painel de Solicitações.\n- Aprimorada a geração do cartaz de impressão com QR Code para solicitação de instrumentos, garantindo o carregamento da imagem mesmo em conexões com instabilidade.",
+  "updatedAt": "2026-12-07T11:19:53.844Z"
 }
