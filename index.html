@@ -10302,9 +10302,21 @@ function applyRondaLab() {
         }
     })();
     </script>
-    <!-- === MÓDULO INTEGRADO: PAINEL DE SOLICITAÇÕES (QR CODE) COM HIERARQUIA === -->
+    <!-- === MÓDULO INTEGRADO: PAINEL DE SOLICITAÇÕES (QR CODE) COM HIERARQUIA EM NUVEM + MOBILE === -->
     <style id="voith-requests-panel-css">
-        #navBtnRequests.hidden { display: none !important; }
+        #navBtnRequests.hidden,
+        #mobNavBtnRequests.hidden {
+            display: none !important;
+        }
+        .ck-mob-nav.has-requests-tab {
+            grid-template-columns: repeat(5, 1fr) !important;
+        }
+        .ck-mob-nav.has-requests-tab .ck-mob-tab {
+            font-size: 9.5px;
+        }
+        .ck-mob-nav.has-requests-tab .ck-mob-badge {
+            right: 14%;
+        }
         .vp-req-card {
             border-left-width: 4px;
             transition: border-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -10337,9 +10349,13 @@ function applyRondaLab() {
     <script>
     (function () {
         var REQ_POLICY_KEY = 'voith_requests_access_policy_v1';
+        var SETTINGS_TABLE = 'voith_panel_settings';
+        var POLICY_ROW_KEY = 'requests_access_policy';
         var PUBLIC_QR_URL = 'https://carvpab.github.io/metrologia-voith/solicitar.html';
         var _reqItems = [];
         var _reqLoaded = false;
+        var _policyCloudMissing = false;
+        var _policySyncLabel = 'Cache local';
 
         function getAccessPolicy() {
             try {
@@ -10349,9 +10365,80 @@ function applyRondaLab() {
             return { mode: 'EDITOR_ADMIN', allowedLogins: [] };
         }
 
-        function saveAccessPolicy(policy) {
+        function setLocalAccessPolicy(policy) {
             try { localStorage.setItem(REQ_POLICY_KEY, JSON.stringify(policy)); } catch (e) {}
+            syncPolicyControls();
             syncRequestsNavVisibility();
+        }
+
+        function updatePolicySyncTag(text, ok) {
+            _policySyncLabel = text;
+            var el = document.getElementById('reqPolicySyncTag');
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ' + (ok
+                ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300');
+        }
+
+        async function loadAccessPolicyFromCloud() {
+            if (_policyCloudMissing) return;
+            try {
+                var url = getSupabaseUrl() + '/rest/v1/' + SETTINGS_TABLE + '?key=eq.' + POLICY_ROW_KEY + '&select=value,updated_at';
+                var r = await fetch(url, {
+                    headers: getSupabaseHeaders(),
+                    cache: 'no-store'
+                });
+                if (r.status === 404) {
+                    _policyCloudMissing = true;
+                    updatePolicySyncTag('Local (rode SQL no Supabase)', false);
+                    return;
+                }
+                if (!r.ok) return;
+                var rows = await r.json();
+                if (Array.isArray(rows) && rows[0] && rows[0].value && rows[0].value.mode) {
+                    var cloudPol = {
+                        mode: String(rows[0].value.mode),
+                        allowedLogins: Array.isArray(rows[0].value.allowedLogins)
+                            ? rows[0].value.allowedLogins.map(function (x) { return String(x).trim().toLowerCase(); }).filter(Boolean)
+                            : []
+                    };
+                    var curStr = JSON.stringify(getAccessPolicy());
+                    var nextStr = JSON.stringify(cloudPol);
+                    if (curStr !== nextStr) {
+                        setLocalAccessPolicy(cloudPol);
+                    }
+                    updatePolicySyncTag('Sincronizado na nuvem', true);
+                }
+            } catch (e) {}
+        }
+
+        async function saveAccessPolicyToCloud(policy) {
+            setLocalAccessPolicy(policy);
+            _policyCloudMissing = false;
+            var uname = (window.VoithDB && VoithDB.state && VoithDB.state.session && VoithDB.state.session.username) || 'admin';
+            try {
+                var r = await fetch(getSupabaseUrl() + '/rest/v1/' + SETTINGS_TABLE, {
+                    method: 'POST',
+                    headers: getSupabaseHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+                    body: JSON.stringify({
+                        key: POLICY_ROW_KEY,
+                        value: policy,
+                        updated_by: uname,
+                        updated_at: new Date().toISOString()
+                    })
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                updatePolicySyncTag('Sincronizado na nuvem', true);
+                if (typeof showToast === 'function') {
+                    showToast('Hierarquia salva na nuvem! Válida para todos os dispositivos.', 'ok');
+                }
+            } catch (err) {
+                updatePolicySyncTag('Salvo apenas localmente', false);
+                if (typeof showToast === 'function') {
+                    showToast('Salvo localmente. Verifique a tabela voith_panel_settings no Supabase (' + err.message + ').', 'warn');
+                }
+            }
         }
 
         function getUserRbacLevel() {
@@ -10445,6 +10532,21 @@ function applyRondaLab() {
                 labNav.insertAdjacentElement('afterend', btn);
             }
 
+            var mobNav = document.querySelector('.ck-mob-nav');
+            if (mobNav && !document.getElementById('mobNavBtnRequests')) {
+                var mBtn = document.createElement('button');
+                mBtn.id = 'mobNavBtnRequests';
+                mBtn.type = 'button';
+                mBtn.setAttribute('data-nav', 'requests');
+                mBtn.className = 'ck-mob-tab hidden';
+                mBtn.onclick = function () { navigateTo('requests'); };
+                mBtn.innerHTML =
+                    '<svg class="vp-ico" aria-hidden="true"><use href="#i-paste"/></svg>' +
+                    '<span>Pedidos</span>' +
+                    '<span id="mobNavRequests" class="ck-mob-badge hidden bg-rose-500 text-white">0</span>';
+                mobNav.appendChild(mBtn);
+            }
+
             var mainEl = document.querySelector('.ck-main main');
             if (mainEl && !document.getElementById('view-requests')) {
                 var sec = document.createElement('section');
@@ -10463,9 +10565,12 @@ function applyRondaLab() {
                             '</div>' +
                         '</div>' +
                         '<div id="reqHierarchyBox" class="admin-only vp-card rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">' +
-                            '<div>' +
-                                '<div class="font-extrabold text-[#004C97] dark:text-[#00A8E8] inline-flex items-center gap-1.5"><svg class="vp-ico" aria-hidden="true"><use href="#i-shield-halved"/></svg> Controle de Hierarquia do Painel</div>' +
-                                '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Defina quem pode visualizar e gerenciar as solicitações da fábrica dentro do sistema.</div>' +
+                            '<div class="space-y-1">' +
+                                '<div class="flex flex-wrap items-center gap-2">' +
+                                    '<span class="font-extrabold text-[#004C97] dark:text-[#00A8E8] inline-flex items-center gap-1.5"><svg class="vp-ico" aria-hidden="true"><use href="#i-shield-halved"/></svg> Controle de Hierarquia do Painel</span>' +
+                                    '<span id="reqPolicySyncTag" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">' + _policySyncLabel + '</span>' +
+                                '</div>' +
+                                '<div class="text-[11px] text-slate-500 dark:text-slate-400">Defina quem pode visualizar e gerenciar as solicitações em todos os computadores e celulares.</div>' +
                             '</div>' +
                             '<div class="flex flex-wrap items-center gap-2">' +
                                 '<select id="reqPolicyModeSel" onchange="window.VoithRequests.onPolicyModeChange()" class="px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] font-bold text-xs">' +
@@ -10475,7 +10580,7 @@ function applyRondaLab() {
                                     '<option value="CUSTOM_LOGINS">Somente Logins Autorizados + Admin</option>' +
                                 '</select>' +
                                 '<input type="text" id="reqPolicyLoginsInp" placeholder="Logins (ex: lucas, gestor)" class="hidden px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] text-xs font-mono w-52">' +
-                                '<button type="button" onclick="window.VoithRequests.savePolicyFromUI()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Aplicar</button>' +
+                                '<button type="button" onclick="window.VoithRequests.savePolicyFromUI()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Salvar na Nuvem</button>' +
                             '</div>' +
                         '</div>' +
                         '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
@@ -10555,6 +10660,7 @@ function applyRondaLab() {
 
             syncPolicyControls();
             syncRequestsNavVisibility();
+            loadAccessPolicyFromCloud();
         }
 
         function syncPolicyControls() {
@@ -10573,6 +10679,12 @@ function applyRondaLab() {
             var allowed = canAccessRequestsPanel();
             var navBtn = document.getElementById('navBtnRequests');
             if (navBtn) navBtn.classList.toggle('hidden', !allowed);
+
+            var mobBtn = document.getElementById('mobNavBtnRequests');
+            var mobNav = document.querySelector('.ck-mob-nav');
+            if (mobBtn) mobBtn.classList.toggle('hidden', !allowed);
+            if (mobNav) mobNav.classList.toggle('has-requests-tab', allowed);
+
             if (!allowed && window.VoithDB && VoithDB.state.view === 'requests') {
                 navigateTo('command');
             }
@@ -10587,6 +10699,11 @@ function applyRondaLab() {
             if (b) {
                 b.textContent = pend;
                 b.style.opacity = pend > 0 ? '1' : '0.45';
+            }
+            var mb = document.getElementById('mobNavRequests');
+            if (mb) {
+                mb.textContent = pend;
+                mb.classList.toggle('hidden', pend === 0);
             }
         }
 
@@ -10773,6 +10890,9 @@ function applyRondaLab() {
                     return;
                 }
                 VoithDB.state.view = 'requests';
+                if (!fromBack && typeof pushVoithBackGuard === 'function') {
+                    pushVoithBackGuard('view-requests', false);
+                }
                 ['command', 'inventory', 'custody', 'lab', 'requests'].forEach(function (v) {
                     var el = document.getElementById('view-' + v);
                     if (el) el.setAttribute('data-hidden', v === 'requests' ? 'false' : 'true');
@@ -10785,6 +10905,7 @@ function applyRondaLab() {
                 if (tEl) tEl.textContent = 'Solicitações';
                 if (sEl) sEl.textContent = 'Pedidos de instrumentos via QR Code e cartaz de impressão';
                 syncPolicyControls();
+                loadAccessPolicyFromCloud();
                 loadRequests(false);
                 return;
             }
@@ -10797,6 +10918,7 @@ function applyRondaLab() {
         window.applyAuthBodyClasses = function () {
             if (typeof _origApplyAuth === 'function') _origApplyAuth();
             syncRequestsNavVisibility();
+            loadAccessPolicyFromCloud();
         };
 
         window.VoithRequests = {
@@ -10818,8 +10940,7 @@ function applyRondaLab() {
                 var mode = (document.getElementById('reqPolicyModeSel') || {}).value || 'EDITOR_ADMIN';
                 var rawLogins = ((document.getElementById('reqPolicyLoginsInp') || {}).value || '')
                     .split(/[,;\s]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
-                saveAccessPolicy({ mode: mode, allowedLogins: rawLogins });
-                if (typeof showToast === 'function') showToast('Nível de acesso do painel de solicitações atualizado!', 'ok');
+                saveAccessPolicyToCloud({ mode: mode, allowedLogins: rawLogins });
             }
         };
 
@@ -10830,8 +10951,11 @@ function applyRondaLab() {
         }
 
         setInterval(function () {
-            if (!document.hidden && canAccessRequestsPanel()) {
-                loadRequests(false);
+            if (!document.hidden) {
+                loadAccessPolicyFromCloud();
+                if (canAccessRequestsPanel()) {
+                    loadRequests(false);
+                }
             }
         }, 30000);
     })();
