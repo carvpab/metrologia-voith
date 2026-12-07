@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
   "version": "16.25.4",
-  "changelog": "- Corrigida a exibição do Painel de Solicitações nos menus de navegação, incluindo atalho e contador de pendências na barra inferior para dispositivos móveis.\n- Implementada a sincronização em nuvem do controle de acesso ao Painel de Solicitações, permitindo que as regras e hierarquias definidas sejam aplicadas unificadamente em todos os computadores e celulares com indicador de status em tempo real.\n- Aprimorada a geração do cartaz de impressão com QR Code para solicitação de instrumentos, garantindo o carregamento da imagem mesmo em conexões com instabilidade.",
-  "updatedAt": "2026-12-07T11:41:19.879Z"
+  "changelog": "- Corrigida a exibição e o alinhamento visual do Painel de Solicitações nos menus principal e móvel, incluindo atalho com contador de pendências na barra inferior em celulares.\n- Implementada a gestão de hierarquia por usuário na aba de configurações administrativas, permitindo",
+  "updatedAt": "2026-12-07T12:13:14.020Z"
 }
