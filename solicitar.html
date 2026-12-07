@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOITH TURBO — Solicitação de Instrumentos (Qualidade)</title>
+    <meta name="theme-color" content="#001833">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23001833'/%3E%3Cpath d='M13 18h10l9 22 9-22h10L36 48h-8z' fill='%2300A8E8'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        try {
+            if (localStorage.getItem('voith_dark_mode_v312') === 'true') {
+                document.documentElement.classList.add('dark');
+            }
+        } catch (e) {}
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #F3F6FA;
+            --card: #FFFFFF;
+            --card-soft: #F7F9FC;
+            --border: #DCE4EE;
+            --text: #0F172A;
+            --muted: #64748B;
+            --navy: #001833;
+            --blue: #004C97;
+            --cyan: #00A8E8;
+            --ok: #10B981;
+            --warn: #F59E0B;
+            --danger: #E11D48;
+        }
+        html.dark {
+            --bg: #040C18;
+            --card: #091527;
+            --card-soft: #0D1D34;
+            --border: #172E4E;
+            --text: #F1F5F9;
+            --muted: #94A3B8;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+        .topbar {
+            background: linear-gradient(125deg, #001630 0%, #002C64 60%, #004C97 100%);
+            color: #FFFFFF;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .topbar-inner {
+            max-width: 980px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #004C97, #00A8E8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 20px;
+            color: #FFF;
+            box-shadow: 0 8px 18px rgba(0, 168, 232, 0.25);
+            flex-shrink: 0;
+        }
+        .brand-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            line-height: 1.1;
+        }
+        .brand-sub {
+            font-size: 11px;
+            font-weight: 700;
+            color: #7DD3FC;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.12);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 9px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 140ms ease, transform 110ms ease;
+        }
+        .btn-ghost:hover { background: rgba(255, 255, 255, 0.2); }
+        .btn-ghost:active { transform: scale(0.97); }
+        .container {
+            max-width: 980px;
+            margin: 22px auto 40px;
+            padding: 0 16px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+        }
+        .card-header {
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .pill-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(0, 168, 232, 0.14);
+            color: var(--blue);
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        html.dark .pill-tag { color: #38BDF8; }
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .subtitle {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+        @media (min-width: 640px) {
+            .grid-2 { grid-template-columns: 1fr 1fr; }
+        }
+        .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .field label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+        .req { color: var(--danger); }
+        input, select, textarea {
+            width: 100%;
+            padding: 11px 13px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            background: var(--card-soft);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 140ms ease, box-shadow 140ms ease;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.16);
+        }
+        textarea { resize: vertical; min-height: 88px; }
+        .hint { font-size: 11.5px; color: var(--muted); }
+        .urgency-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .urg-btn {
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            background: var(--card-soft);
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 140ms ease;
+        }
+        .urg-btn.active-normal { border-color: var(--blue); background: rgba(0, 76, 151, 0.12); color: var(--blue); }
+        .urg-btn.active-alta { border-color: var(--warn); background: rgba(245, 158, 11, 0.16); color: #B45309; }
+        .urg-btn.active-critica { border-color: var(--danger); background: rgba(225, 29, 72, 0.14); color: var(--danger); }
+        html.dark .urg-btn.active-normal { color: #7DD3FC; }
+        html.dark .urg-btn.active-alta { color: #FCD34D; }
+        html.dark .urg-btn.active-critica { color: #FDA4AF; }
+        .btn-primary {
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #004C97, #0077CC);
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 76, 151, 0.25);
+            transition: transform 110ms ease, opacity 140ms ease;
+        }
+        .btn-primary:hover { opacity: 0.94; }
+        .btn-primary:active { transform: scale(0.985); }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-secondary {
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card-soft);
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .alert-err {
+            display: none;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: rgba(225, 29, 72, 0.12);
+            border: 1px solid rgba(225, 29, 72, 0.35);
+            color: #BE123C;
+            font-size: 12.5px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        html.dark .alert-err { color: #FDA4AF; }
+        .success-box {
+            display: none;
+            text-align: center;
+            padding: 14px 6px;
+        }
+        .success-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: rgba(16, 185, 129, 0.15);
+            color: #10B981;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            font-size: 28px;
+            font-weight: 800;
+        }
+        .proto-badge {
+            display: inline-block;
+            margin: 10px 0 16px;
+            padding: 7px 14px;
+            border-radius: 10px;
+            background: var(--card-soft);
+            border: 1px dashed var(--cyan);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--blue);
+        }
+        html.dark .proto-badge { color: #38BDF8; }
+        .summary-list {
+            text-align: left;
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: grid;
+            gap: 6px;
+        }
+        /* Painel da Qualidade */
+        .hidden { display: none !important; }
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        @media (min-width: 640px) {
+            .kpi-row { grid-template-columns: repeat(4, 1fr); }
+        }
+        .kpi-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .kpi-lbl { font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+        .kpi-val { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-top: 2px; }
+        .req-card {
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--warn);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+        .req-card.st-SEPARADO { border-left-color: var(--cyan); }
+        .req-card.st-ENTREGUE { border-left-color: var(--ok); }
+        .req-card.st-RECUSADO { border-left-color: var(--danger); }
+        .req-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .b-PENDENTE { background: rgba(245, 158, 11, 0.18); color: #B45309; }
+        .b-SEPARADO { background: rgba(0, 168, 232, 0.18); color: #0369A1; }
+        .b-ENTREGUE { background: rgba(16, 185, 129, 0.18); color: #047857; }
+        .b-RECUSADO { background: rgba(225, 29, 72, 0.16); color: #BE123C; }
+        html.dark .b-PENDENTE { color: #FCD34D; }
+        html.dark .b-SEPARADO { color: #7DD3FC; }
+        html.dark .b-ENTREGUE { color: #6EE7B7; }
+        html.dark .b-RECUSADO { color: #FDA4AF; }
+        .req-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+        .act-btn {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .act-btn:hover { border-color: var(--cyan); }
+        /* Cartaz QR Code */
+        .qr-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            text-align: center;
+            padding: 20px;
+            border-radius: 16px;
+            background: #FFFFFF;
+            color: #0F172A;
+            border: 2px solid #004C97;
+            margin-top: 18px;
+        }
+        .qr-frame {
+            padding: 14px;
+            background: #FFFFFF;
+            border: 3px solid #001833;
+            border-radius: 16px;
+            display: inline-block;
+        }
+        .qr-frame img { display: block; width: 250px; height: 250px; }
+        .footer-note {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+        .footer-note a { color: var(--blue); font-weight: 700; text-decoration: none; }
+        html.dark .footer-note a { color: #38BDF8; }
+        @media print {
+            body { background: #FFFFFF !important; color: #000000 !important; }
+            .no-print { display: none !important; }
+            .container { max-width: 100%; margin: 0; padding: 0; }
+            .qr-box {
+                border: 3px solid #001833;
+                padding: 36px 28px;
+                margin: 0;
+                box-shadow: none;
+            }
+            .qr-frame img { width: 320px; height: 320px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar no-print">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-logo">V</div>
+                <div>
+                    <div class="brand-title">VOITH TURBO</div>
+                    <div class="brand-sub">Metrologia • Solicitação de Instrumentos</div>
+                </div>
+            </div>
+            <div class="top-actions">
+                <a href="./index.html" class="btn-ghost">Cockpit</a>
+                <button type="button" id="toggleModeBtn" class="btn-ghost" onclick="togglePageMode()">Painel Qualidade / QR</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- ==================== MODO 1: FORMULÁRIO DA FÁBRICA (DESTINO DO QR CODE) ==================== -->
+        <section id="factoryFormSection" class="card no-print">
+            <div class="card-header">
+                <span class="pill-tag">Qualidade &amp; Metrologia • Atendimento à Fábrica</span>
+                <h1>Solicitar Instrumento da Qualidade</h1>
+                <p class="subtitle">Preencha os dados abaixo para requisitar um instrumento sob posse da Qualidade. O pedido cai na hora no painel da Metrologia.</p>
+            </div>
+
+            <div id="formErrorBox" class="alert-err"></div>
+
+            <form id="requestForm" onsubmit="submitRequest(event)">
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="reqName">Seu Nome <span class="req">*</span></label>
+                        <input type="text" id="reqName" required placeholder="Ex: Carlos Silva" autocomplete="name">
+                    </div>
+                    <div class="field">
+                        <label for="reqBadge">Matrícula / Registro (Opcional)</label>
+                        <input type="text" id="reqBadge" placeholder="Ex: 10452" inputmode="numeric">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="reqInstrument">Instrumento Solicitado <span class="req">*</span></label>
+                    <input type="text" id="reqInstrument" list="dlQualityInstruments" required placeholder="Ex: Paquímetro Digital, Micrômetro Externo, Torquímetro...">
+                    <datalist id="dlQualityInstruments"></datalist>
+                    <span class="hint" id="instSuggestHint">Digite o nome ou código do instrumento (sugestões carregadas da base Voith).</span>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="reqRange">Medidas / Faixa Necessária <span class="req">*</span></label>
+                        <input type="text" id="reqRange" required placeholder="Ex: 0 - 300 mm, 25 - 50 mm, 20 - 200 Nm">
+                    </div>
+                    <div class="field">
+                        <label for="reqArea">Área / Setor <span class="req">*</span></label>
+                        <input type="text" id="reqArea" list="dlVoithAreas" required placeholder="Ex: Industrial, Ferroviária, Montagem...">
+                        <datalist id="dlVoithAreas">
+                            <option value="Voith Turbo (Industrial)">
+                            <option value="Voith Turbo (Ferroviária)">
+                            <option value="Voith Turbo (Qualidade)">
+                            <option value="Usinagem">
+                            <option value="Montagem">
+                            <option value="Manutenção">
+                            <option value="Recebimento / Inspeção">
+                            <option value="Bancada de Testes">
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="reqReason">Motivo da Solicitação <span class="req">*</span></label>
+                    <textarea id="reqReason" required placeholder="Ex: Medição de eixo da ordem 45812 / conferência de folga de rolamento na bancada P1..."></textarea>
+                </div>
+
+                <div class="field">
+                    <label>Prioridade</label>
+                    <div class="urgency-group">
+                        <button type="button" class="urg-btn active-normal" data-urg="Normal" onclick="setUrgency('Normal')">Normal</button>
+                        <button type="button" class="urg-btn" data-urg="Alta" onclick="setUrgency('Alta')">Alta (Hoje)</button>
+                        <button type="button" class="urg-btn" data-urg="Crítica" onclick="setUrgency('Crítica')">Crítica (Máq. Parada)</button>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-primary">Enviar Solicitação para a Qualidade</button>
+            </form>
+
+            <!-- Tela de Confirmação -->
+            <div id="successBox" class="success-box">
+                <div class="success-icon">✓</div>
+                <h2>Solicitação Registrada!</h2>
+                <p class="subtitle">A equipe da Qualidade já recebeu o seu pedido.</p>
+                <div id="successProto" class="proto-badge">SOL-0000</div>
+                <div id="successSummary" class="summary-list"></div>
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                    <button type="button" class="btn-secondary" onclick="copyLastRequest()">Copiar Resumo (Teams / WhatsApp)</button>
+                    <button type="button" class="btn-primary" style="width:auto; padding:10px 20px;" onclick="resetRequestForm()">Nova Solicitação</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== MODO 2: PAINEL DA QUALIDADE + CARTAZ QR CODE ==================== -->
+        <section id="qualityPanelSection" class="hidden">
+            <div class="no-print">
+                <div class="kpi-row">
+                    <div class="kpi-card">
+                        <div class="kpi-lbl">Pendentes</div>
+                        <div class="kpi-val" id="kpiPend" style="color:var(--warn)">0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-lbl">Em Separação</div>
+                        <div class="kpi-val" id="kpiSep" style="color:var(--cyan)">0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-lbl">Entregues</div>
+                        <div class="kpi-val" id="kpiEnt" style="color:var(--ok)">0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-lbl">Total Geral</div>
+                        <div class="kpi-val" id="kpiAll">0</div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom: 18px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div>
+                            <h1>Fila de Solicitações da Fábrica</h1>
+                            <p class="subtitle">Pedidos enviados via QR Code em tempo real.</p>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <select id="filterStatus" onchange="renderRequestsList()" style="width:auto; padding:8px 12px; font-size:12.5px;">
+                                <option value="">Todos os Status</option>
+                                <option value="PENDENTE" selected>Somente Pendentes</option>
+                                <option value="SEPARADO">Em Separação</option>
+                                <option value="ENTREGUE">Entregues</option>
+                                <option value="RECUSADO">Recusados</option>
+                            </select>
+                            <button type="button" class="btn-secondary" onclick="loadRequests()">Atualizar</button>
+                            <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:12.5px;" onclick="window.print()">Imprimir Cartaz QR Code</button>
+                        </div>
+                    </div>
+                    <div id="requestsListContainer">Carregando solicitações...</div>
+                </div>
+            </div>
+
+            <!-- Cartaz Oficial para Impressão (A4 / Porta da Qualidade / Bancadas) -->
+            <div class="qr-box" id="printableQrPoster">
+                <div style="font-size:12px; font-weight:800; letter-spacing:0.18em; color:#004C97; text-transform:uppercase;">
+                    VOITH TURBO BRASIL • QUALIDADE &amp; METROLOGIA
+                </div>
+                <h2 style="font-family:'Space Grotesk',sans-serif; font-size:26px; color:#001833; max-width:520px; line-height:1.15;">
+                    Solicitação de Instrumentos sob Posse da Qualidade
+                </h2>
+                <p style="font-size:14px; color:#475569; max-width:460px;">
+                    Aponte a câmera do celular para o QR Code abaixo e informe o <strong>instrumento</strong>, as <strong>medidas</strong>, sua <strong>área</strong> e o <strong>motivo</strong>.
+                </p>
+                <div class="qr-frame">
+                    <img id="qrCodeImg" alt="QR Code Solicitação de Instrumentos Voith Turbo" />
+                </div>
+                <div class="mono" id="qrUrlText" style="font-size:12px; color:#004C97; font-weight:700; word-break:break-all;"></div>
+                <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+                    <button type="button" class="btn-secondary" onclick="copyQrLink()">Copiar Link do QR Code</button>
+                    <button type="button" class="btn-primary" style="width:auto; padding:9px 18px; font-size:13px;" onclick="window.print()">Imprimir Cartaz (A4)</button>
+                </div>
+            </div>
+        </section>
+
+        <div class="footer-note no-print">
+            VOITH TURBO — Precision Metrology OS • <a href="./index.html">Voltar ao Painel Principal</a>
+        </div>
+    </main>
+
+    <script>
+        var CONFIG = {
+            SUPABASE_URL: 'https://sowiybqammlsiyyqtvyt.supabase.co',
+            SUPABASE_KEY: 'sb_publishable_Qy0V_Dl-GrAYOPVNHUp1zw_CLuekyz-',
+            PUBLIC_FORM_URL: 'https://carvpab.github.io/metrologia-voith/solicitar.html'
+        };
+
+        var currentUrgency = 'Normal';
+        var lastSubmittedText = '';
+        var allRequests = [];
+        var isQualityMode = new URLSearchParams(window.location.search).get('gestao') === '1';
+
+        function escHtml(v) {
+            return String(v == null ? '' : v)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function buildHeaders(extra) {
+            var h = Object.assign({
+                'Content-Type': 'application/json',
+                'apikey': CONFIG.SUPABASE_KEY
+            }, extra || {});
+            if (CONFIG.SUPABASE_KEY.indexOf('eyJ') === 0) {
+                h['Authorization'] = 'Bearer ' + CONFIG.SUPABASE_KEY;
+            }
+            return h;
+        }
+
+        function setUrgency(level) {
+            currentUrgency = level;
+            document.querySelectorAll('.urg-btn').forEach(function (btn) {
+                btn.className = 'urg-btn';
+                if (btn.dataset.urg === level) {
+                    if (level === 'Normal') btn.classList.add('active-normal');
+                    if (level === 'Alta') btn.classList.add('active-alta');
+                    if (level === 'Crítica') btn.classList.add('active-critica');
+                }
+            });
+        }
+
+        function updateModeUI() {
+            document.getElementById('factoryFormSection').classList.toggle('hidden', isQualityMode);
+            document.getElementById('qualityPanelSection').classList.toggle('hidden', !isQualityMode);
+            document.getElementById('toggleModeBtn').textContent = isQualityMode ? 'Abrir Formulário' : 'Painel Qualidade / QR';
+            if (isQualityMode) {
+                renderQrCode();
+                loadRequests();
+            }
+        }
+
+        function togglePageMode() {
+            isQualityMode = !isQualityMode;
+            updateModeUI();
+        }
+
+        function renderQrCode() {
+            var targetUrl = CONFIG.PUBLIC_FORM_URL;
+            document.getElementById('qrUrlText').textContent = targetUrl;
+            var img = document.getElementById('qrCodeImg');
+            var primary = 'https://api.qrserver.com/v1/create-qr-code/?size=420x420&ecc=H&margin=12&data=' + encodeURIComponent(targetUrl);
+            var fallback = 'https://quickchart.io/qr?size=420&ecLevel=H&margin=2&text=' + encodeURIComponent(targetUrl);
+            img.onerror = function () {
+                if (img.src !== fallback) img.src = fallback;
+            };
+            img.src = primary;
+        }
+
+        function copyQrLink() {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(CONFIG.PUBLIC_FORM_URL).then(function () {
+                    alert('Link copiado: ' + CONFIG.PUBLIC_FORM_URL);
+                });
+            }
+        }
+
+        async function loadInstrumentSuggestions() {
+            try {
+                var r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/voith_load_state', {
+                    method: 'POST',
+                    headers: buildHeaders(),
+                    body: '{}'
+                });
+                var data = await r.json();
+                if (!data || !Array.isArray(data.instrumentsData)) return;
+
+                var list = data.instrumentsData;
+                var qualItems = list.filter(function (i) {
+                    var hay = (String(i.setor || '') + ' ' + String(i.local || '') + ' ' + String(i.custodyHolder || '')).toLowerCase();
+                    return hay.indexOf('qualidade') !== -1 || hay.indexOf('metrolog') !== -1 || hay.indexOf('lab') !== -1;
+                });
+                var source = qualItems.length ? qualItems : list;
+
+                var dl = document.getElementById('dlQualityInstruments');
+                dl.innerHTML = source.map(function (i) {
+                    var faixa = [i.min, i.max].filter(Boolean).join(' ~ ');
+                    var lbl = i.code + ' — ' + i.desc + (faixa ? ' (' + faixa + ')' : '');
+                    return '<option value="' + escHtml(lbl) + '">';
+                }).join('');
+
+                var hint = document.getElementById('instSuggestHint');
+                if (hint) {
+                    hint.textContent = qualItems.length
+                        ? (qualItems.length + ' instrumento(s) da Qualidade disponíveis para sugestão rápida (ou digite livremente).')
+                        : 'Digite o nome ou código do instrumento desejado.';
+                }
+            } catch (e) {}
+        }
+
+        function generateProtocol() {
+            var d = new Date();
+            var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+            var rand = String(Math.floor(1000 + Math.random() * 9000));
+            return 'SOL-' + ymd + '-' + rand;
+        }
+
+        async function submitRequest(ev) {
+            ev.preventDefault();
+            var errBox = document.getElementById('formErrorBox');
+            var btn = document.getElementById('submitBtn');
+            errBox.style.display = 'none';
+
+            var name = document.getElementById('reqName').value.trim();
+            var badge = document.getElementById('reqBadge').value.trim();
+            var instRaw = document.getElementById('reqInstrument').value.trim();
+            var range = document.getElementById('reqRange').value.trim();
+            var area = document.getElementById('reqArea').value.trim();
+            var reason = document.getElementById('reqReason').value.trim();
+
+            if (!name || !instRaw || !range || !area || !reason) {
+                errBox.textContent = 'Preencha todos os campos obrigatórios (*).';
+                errBox.style.display = 'block';
+                return;
+            }
+
+            var codeMatch = instRaw.match(/^([A-Z]{1,4}\d{3,8})/i);
+            var proto = generateProtocol();
+            var payload = {
+                protocol: proto,
+                requester_name: name,
+                requester_badge: badge,
+                instrument_name: instRaw,
+                instrument_code: codeMatch ? codeMatch[1].toUpperCase() : '',
+                measurement_range: range,
+                area_sector: area,
+                reason: reason,
+                urgency: currentUrgency,
+                status: 'PENDENTE'
+            };
+
+            btn.disabled = true;
+            btn.textContent = 'Enviando solicitação...';
+
+            try {
+                var r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/voith_instrument_requests', {
+                    method: 'POST',
+                    headers: buildHeaders({ 'Prefer': 'return=representation' }),
+                    body: JSON.stringify(payload)
+                });
+                if (!r.ok) {
+                    var errTxt = await r.text();
+                    throw new Error('HTTP ' + r.status + ': ' + errTxt.slice(0, 160));
+                }
+
+                lastSubmittedText = [
+                    '*VOITH TURBO — SOLICITAÇÃO DE INSTRUMENTO*',
+                    'Protocolo: *' + proto + '*',
+                    'Solicitante: *' + name + '*' + (badge ? ' (Matr. ' + badge + ')' : ''),
+                    'Instrumento: *' + instRaw + '*',
+                    'Medidas / Faixa: ' + range,
+                    'Área / Setor: ' + area,
+                    'Prioridade: ' + currentUrgency,
+                    'Motivo: ' + reason
+                ].join('\n');
+
+                document.getElementById('requestForm').style.display = 'none';
+                document.getElementById('successProto').textContent = proto;
+                document.getElementById('successSummary').innerHTML =
+                    '<div><strong>Solicitante:</strong> ' + escHtml(name) + (badge ? ' (Matr. ' + escHtml(badge) + ')' : '') + '</div>' +
+                    '<div><strong>Instrumento:</strong> ' + escHtml(instRaw) + '</div>' +
+                    '<div><strong>Medidas / Faixa:</strong> ' + escHtml(range) + '</div>' +
+                    '<div><strong>Área / Setor:</strong> ' + escHtml(area) + '</div>' +
+                    '<div><strong>Prioridade:</strong> ' + escHtml(currentUrgency) + '</div>' +
+                    '<div><strong>Motivo:</strong> ' + escHtml(reason) + '</div>';
+                document.getElementById('successBox').style.display = 'block';
+            } catch (err) {
+                errBox.textContent = 'Não foi possível enviar agora. Verifique se a tabela voith_instrument_requests foi criada no Supabase. (' + err.message + ')';
+                errBox.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Enviar Solicitação para a Qualidade';
+            }
+        }
+
+        function copyLastRequest() {
+            if (navigator.clipboard && lastSubmittedText) {
+                navigator.clipboard.writeText(lastSubmittedText).then(function () {
+                    alert('Resumo copiado para a área de transferência!');
+                });
+            }
+        }
+
+        function resetRequestForm() {
+            document.getElementById('requestForm').reset();
+            setUrgency('Normal');
+            document.getElementById('successBox').style.display = 'none';
+            document.getElementById('requestForm').style.display = 'block';
+        }
+
+        async function loadRequests() {
+            var cont = document.getElementById('requestsListContainer');
+            cont.innerHTML = '<p class="subtitle">Consultando solicitações no Supabase...</p>';
+            try {
+                var r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/voith_instrument_requests?select=*&order=created_at.desc&limit=100', {
+                    headers: buildHeaders()
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                allRequests = await r.json();
+                renderRequestsList();
+            } catch (err) {
+                cont.innerHTML = '<p style="color:var(--danger);font-size:13px;font-weight:700;">Erro ao carregar fila (' + escHtml(err.message) + '). Confirme se o SQL da tabela foi executado no Supabase.</p>';
+            }
+        }
+
+        function renderRequestsList() {
+            var pend = 0, sep = 0, ent = 0;
+            allRequests.forEach(function (x) {
+                if (x.status === 'PENDENTE') pend++;
+                else if (x.status === 'SEPARADO') sep++;
+                else if (x.status === 'ENTREGUE') ent++;
+            });
+            document.getElementById('kpiPend').textContent = pend;
+            document.getElementById('kpiSep').textContent = sep;
+            document.getElementById('kpiEnt').textContent = ent;
+            document.getElementById('kpiAll').textContent = allRequests.length;
+
+            var f = document.getElementById('filterStatus').value;
+            var filtered = allRequests.filter(function (x) { return !f || x.status === f; });
+            var cont = document.getElementById('requestsListContainer');
+
+            if (!filtered.length) {
+                cont.innerHTML = '<p class="subtitle" style="padding:18px 0;text-align:center;">Nenhuma solicitação encontrada neste filtro.</p>';
+                return;
+            }
+
+            cont.innerHTML = filtered.map(function (req) {
+                var dt = req.created_at ? new Date(req.created_at).toLocaleString('pt-BR') : '-';
+                return '<div class="req-card st-' + escHtml(req.status) + '">' +
+                    '<div class="req-top">' +
+                        '<div><span class="mono" style="font-weight:700;color:var(--blue);font-size:12.5px;">' + escHtml(req.protocol) + '</span> • <strong>' + escHtml(req.requester_name) + '</strong>' + (req.requester_badge ? ' <span class="mono" style="font-size:11px;color:var(--muted);">(Matr. ' + escHtml(req.requester_badge) + ')</span>' : '') + '</div>' +
+                        '<div style="display:flex;align-items:center;gap:6px;">' +
+                            '<span class="badge b-' + escHtml(req.status) + '">' + escHtml(req.status) + '</span>' +
+                            '<span style="font-size:11px;color:var(--muted);">' + escHtml(dt) + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="font-size:14px;font-weight:800;margin-bottom:4px;">' + escHtml(req.instrument_name) + '</div>' +
+                    '<div style="font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:12px;margin-bottom:6px;">' +
+                        '<span><strong>Medidas:</strong> ' + escHtml(req.measurement_range) + '</span>' +
+                        '<span><strong>Área:</strong> ' + escHtml(req.area_sector) + '</span>' +
+                        '<span><strong>Prioridade:</strong> ' + escHtml(req.urgency || 'Normal') + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:13px;"><strong>Motivo:</strong> ' + escHtml(req.reason) + '</div>' +
+                    '<div class="req-actions">' +
+                        '<button type="button" class="act-btn" onclick="updateRequestStatus(' + req.id + ', \'SEPARADO\')">Marcar em Separação</button>' +
+                        '<button type="button" class="act-btn" onclick="updateRequestStatus(' + req.id + ', \'ENTREGUE\')" style="border-color:var(--ok);color:var(--ok);">Marcar Entregue</button>' +
+                        '<button type="button" class="act-btn" onclick="updateRequestStatus(' + req.id + ', \'RECUSADO\')" style="border-color:var(--danger);color:var(--danger);">Recusar</button>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        async function updateRequestStatus(id, newStatus) {
+            try {
+                var r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/voith_instrument_requests?id=eq.' + encodeURIComponent(id), {
+                    method: 'PATCH',
+                    headers: buildHeaders(),
+                    body: JSON.stringify({ status: newStatus, updated_at: new Date().toISOString() })
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                await loadRequests();
+            } catch (err) {
+                alert('Erro ao atualizar status: ' + err.message);
+            }
+        }
+
+        loadInstrumentSuggestions();
+        updateModeUI();
+        setInterval(function () {
+            if (isQualityMode && !document.hidden) loadRequests();
+        }, 30000);
+    </script>
+</body>
+</html>
