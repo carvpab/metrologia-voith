@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
   "version": "16.25.4",
-  "changelog": "- Corrigida a exibição e o alinhamento visual do Painel de Solicitações nos menus principal e móvel, incluindo atalho com contador de pendências em celulares e visualização aprimorada das informações nos cartões de pedido.\n- Implementada a gestão completa de hierarquia por usuário na aba de configurações administrativas, permitindo atribuir níveis de cargo e acesso para cada login com sincronização automática na nuvem.\n- Adicionada a opção de exclusão permanente de solicitações diretamente no painel, com confirmação de segurança antes da remoção.\n- Adicionados controles granulares de permissão para definir o nível mínimo de hierarquia exigido tanto para visualizar o painel quanto para autorizar a exclusão de solicitações.",
-  "updatedAt": "2026-12-07T12:29:17.409Z"
+  "changelog": "- Corrigida a exibição e o alinhamento visual do Painel de Solicitações nos menus principal e móvel, incluindo atalho com contador de pendências em celulares, simplificação da estrutura de navegação e visualização aprimorada das informações nos cartões de pedido.\n- Implementada a gestão completa de hierarquia por usuário na aba de configurações administrativas, permitindo atribuir níveis de cargo e acesso para cada login com sincronização automática na nuvem.\n- Adicionada a opção de exclusão permanente de solicitações diretamente no painel, com confirmação de segurança antes da remoção.\n- Adicionados controles granulares de permissão para definir o nível mínimo de hierarquia exigido tanto para visualizar o painel quanto para autorizar a exclusão de solicitações.",
+  "updatedAt": "2026-12-07T13:03:22.514Z"
 }
