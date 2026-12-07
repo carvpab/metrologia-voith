@@ -10302,5 +10302,551 @@ function applyRondaLab() {
         }
     })();
     </script>
+    <!-- === MÓDULO INTEGRADO: PAINEL DE SOLICITAÇÕES (QR CODE) COM HIERARQUIA === -->
+    <style id="voith-requests-panel-css">
+        .vp-req-card {
+            border-left-width: 4px;
+            transition: border-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .vp-req-card:hover { transform: translate3d(0, -1px, 0); }
+        .vp-req-st-PENDENTE { border-left-color: #F59E0B; }
+        .vp-req-st-SEPARADO { border-left-color: #00A8E8; }
+        .vp-req-st-ENTREGUE { border-left-color: #10B981; }
+        .vp-req-st-RECUSADO { border-left-color: #E11D48; }
+        .vp-prio-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .vp-prio-baixa { background: rgba(16, 185, 129, 0.14); color: #047857; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .vp-prio-normal { background: rgba(0, 76, 151, 0.12); color: #004C97; border: 1px solid rgba(0, 76, 151, 0.25); }
+        .vp-prio-alta { background: rgba(245, 158, 11, 0.16); color: #B45309; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .vp-prio-critica { background: rgba(225, 29, 72, 0.16); color: #BE123C; border: 1px solid rgba(225, 29, 72, 0.35); }
+        html.dark .vp-prio-baixa { color: #6EE7B7; }
+        html.dark .vp-prio-normal { color: #7DD3FC; }
+        html.dark .vp-prio-alta { color: #FCD34D; }
+        html.dark .vp-prio-critica { color: #FDA4AF; }
+    </style>
+
+    <script>
+    (function () {
+        var REQ_POLICY_KEY = 'voith_requests_access_policy_v1';
+        var PUBLIC_QR_URL = 'https://carvpab.github.io/metrologia-voith/solicitar.html';
+        var _reqItems = [];
+        var _reqLoaded = false;
+
+        function getAccessPolicy() {
+            try {
+                var raw = JSON.parse(localStorage.getItem(REQ_POLICY_KEY) || 'null');
+                if (raw && raw.mode) return raw;
+            } catch (e) {}
+            // Padrão: Somente Administradores e Editores autorizados (nunca Modo Consulta)
+            return { mode: 'EDITOR_ADMIN', allowedLogins: [] };
+        }
+
+        function saveAccessPolicy(policy) {
+            try { localStorage.setItem(REQ_POLICY_KEY, JSON.stringify(policy)); } catch (e) {}
+            syncRequestsNavVisibility();
+        }
+
+        function getUserRbacLevel() {
+            try {
+                var s = VoithDB && VoithDB.state && VoithDB.state.session;
+                if (!s) return 0;
+                if (s.isAdmin) return 100;
+                var uname = String(s.username || '').trim().toLowerCase();
+                for (var i = 0; i < localStorage.length; i++) {
+                    var k = localStorage.key(i) || '';
+                    if (/rbac/i.test(k)) {
+                        var obj = JSON.parse(localStorage.getItem(k) || 'null');
+                        if (obj && typeof obj === 'object') {
+                            var entry = obj[uname] || (obj.users && obj.users[uname]);
+                            if (entry && typeof entry === 'object') {
+                                if (typeof entry.level === 'number') return entry.level;
+                                var rStr = String(entry.role || entry.perfil || '').toLowerCase();
+                                if (/admin|gestor|gerent|coord|superv|lider|líder/.test(rStr)) return 70;
+                            }
+                        }
+                    }
+                }
+                return 50; // Editor padrão
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        function canAccessRequestsPanel() {
+            if (!window.VoithDB || !VoithDB.isEditor()) return false;
+            if (VoithDB.isAdmin()) return true;
+            var policy = getAccessPolicy();
+            var uname = String((VoithDB.state.session && VoithDB.state.session.username) || '').trim().toLowerCase();
+            if (policy.mode === 'ADMIN_ONLY') return false;
+            if (policy.mode === 'HIGH_HIERARCHY') {
+                if (getUserRbacLevel() >= 70) return true;
+                return (policy.allowedLogins || []).indexOf(uname) !== -1;
+            }
+            if (policy.mode === 'CUSTOM_LOGINS') {
+                return (policy.allowedLogins || []).indexOf(uname) !== -1;
+            }
+            return true; // EDITOR_ADMIN
+        }
+
+        function getSupabaseHeaders(extra) {
+            var cfg = window.VOITH_CONFIG || {};
+            var key = cfg.SUPABASE_KEY || '';
+            var h = Object.assign({ 'Content-Type': 'application/json', 'apikey': key }, extra || {});
+            if (key.indexOf('eyJ') === 0) h['Authorization'] = 'Bearer ' + key;
+            return h;
+        }
+
+        function getSupabaseUrl() {
+            var cfg = window.VOITH_CONFIG || {};
+            return String(cfg.SUPABASE_URL || 'https://sowiybqammlsiyyqtvyt.supabase.co').replace(/\/+$/, '');
+        }
+
+        function normalizePrioKey(p) {
+            var s = String(p || 'Normal').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            if (s.indexOf('crit') !== -1) return 'critica';
+            if (s.indexOf('alt') !== -1) return 'alta';
+            if (s.indexOf('baix') !== -1) return 'baixa';
+            return 'normal';
+        }
+
+        function getPrioLabel(p) {
+            var k = normalizePrioKey(p);
+            if (k === 'critica') return 'Crítica';
+            if (k === 'alta') return 'Alta';
+            if (k === 'baixa') return 'Baixa';
+            return 'Normal';
+        }
+
+        function injectRequestsUI() {
+            // 1. Botão na Sidebar (Workspaces)
+            var labNav = document.querySelector('#vpSidebar [data-nav="lab"]');
+            if (labNav && !document.getElementById('navBtnRequests')) {
+                var btn = document.createElement('button');
+                btn.id = 'navBtnRequests';
+                btn.type = 'button';
+                btn.setAttribute('data-nav', 'requests');
+                btn.className = 'ck-sb-item hidden';
+                btn.title = 'Solicitações da Fábrica (QR Code)';
+                btn.onclick = function () {
+                    navigateTo('requests');
+                    if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
+                };
+                btn.innerHTML =
+                    '<svg class="vp-ico w-5 text-center text-sm shrink-0" aria-hidden="true"><use href="#i-paste"/></svg>' +
+                    '<span class="ck-sb-label truncate flex-1">Solicitações</span>' +
+                    '<span id="navCountRequests" class="ck-sb-badge font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/35">0</span>';
+                labNav.insertAdjacentElement('afterend', btn);
+            }
+
+            // 2. Seção Workspace no <main>
+            var mainEl = document.querySelector('.ck-main main');
+            if (mainEl && !document.getElementById('view-requests')) {
+                var sec = document.createElement('section');
+                sec.id = 'view-requests';
+                sec.className = 'vp-view';
+                sec.setAttribute('data-hidden', 'true');
+                sec.innerHTML =
+                    '<div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-7 py-5 space-y-5">' +
+                        '<div class="flex flex-wrap items-center justify-between gap-3">' +
+                            '<div class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Gerencie os pedidos de instrumentos enviados pela fábrica via QR Code e emita o cartaz oficial.</div>' +
+                            '<div class="flex flex-wrap items-center gap-2 text-xs">' +
+                                '<button type="button" onclick="window.VoithRequests.openQrPosterModal()" class="px-3.5 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold cursor-pointer transition inline-flex items-center gap-1.5 shadow">' +
+                                    '<svg class="vp-ico" aria-hidden="true"><use href="#i-print"/></svg> Cartaz QR Code' +
+                                '</button>' +
+                                '<button type="button" onclick="window.VoithRequests.load(true)" class="px-3 py-2 rounded-lg bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] hover:border-[#004C97] font-bold cursor-pointer transition">Atualizar</button>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<!-- Controle de Hierarquia (visível somente para Admin) -->' +
+                        '<div id="reqHierarchyBox" class="admin-only vp-card rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">' +
+                            '<div>' +
+                                '<div class="font-extrabold text-[#004C97] dark:text-[#00A8E8] inline-flex items-center gap-1.5"><svg class="vp-ico" aria-hidden="true"><use href="#i-shield-halved"/></svg> Controle de Hierarquia do Painel</div>' +
+                                '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Defina quem pode visualizar e gerenciar as solicitações da fábrica dentro do sistema.</div>' +
+                            '</div>' +
+                            '<div class="flex flex-wrap items-center gap-2">' +
+                                '<select id="reqPolicyModeSel" onchange="window.VoithRequests.onPolicyModeChange()" class="px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] font-bold text-xs">' +
+                                    '<option value="ADMIN_ONLY">Somente Administradores</option>' +
+                                    '<option value="HIGH_HIERARCHY">Gestão / Supervisão + Admin</option>' +
+                                    '<option value="EDITOR_ADMIN">Editores (Qualidade) + Admin</option>' +
+                                    '<option value="CUSTOM_LOGINS">Somente Logins Autorizados + Admin</option>' +
+                                '</select>' +
+                                '<input type="text" id="reqPolicyLoginsInp" placeholder="Logins (ex: lucas, gestor)" class="hidden px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] text-xs font-mono w-52">' +
+                                '<button type="button" onclick="window.VoithRequests.savePolicyFromUI()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Aplicar</button>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<!-- KPIs -->' +
+                        '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+                            '<div class="vp-card rounded-xl p-4 border-l-4 border-l-amber-500">' +
+                                '<div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">Pendentes</div>' +
+                                '<div id="vrKpiPend" class="font-display text-3xl font-bold mt-1">0</div>' +
+                            '</div>' +
+                            '<div class="vp-card rounded-xl p-4 border-l-4 border-l-rose-500">' +
+                                '<div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">Prioridade Crítica</div>' +
+                                '<div id="vrKpiCrit" class="font-display text-3xl font-bold text-rose-600 dark:text-rose-400 mt-1">0</div>' +
+                            '</div>' +
+                            '<div class="vp-card rounded-xl p-4 border-l-4 border-l-sky-500">' +
+                                '<div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">Em Separação</div>' +
+                                '<div id="vrKpiSep" class="font-display text-3xl font-bold text-sky-600 dark:text-sky-400 mt-1">0</div>' +
+                            '</div>' +
+                            '<div class="vp-card rounded-xl p-4 border-l-4 border-l-emerald-500">' +
+                                '<div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Entregues</div>' +
+                                '<div id="vrKpiEnt" class="font-display text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<!-- Filtros e Fila -->' +
+                        '<div class="vp-card rounded-xl p-4 sm:p-5 space-y-4">' +
+                            '<div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">' +
+                                '<div class="relative flex-1 max-w-md">' +
+                                    '<svg class="vp-ico absolute left-3.5 top-3 text-slate-400 text-sm" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>' +
+                                    '<input type="text" id="vrSearchInp" oninput="window.VoithRequests.render()" placeholder="Buscar solicitante, instrumento, área ou protocolo..." class="w-full pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#004C97]">' +
+                                '</div>' +
+                                '<div class="flex flex-wrap items-center gap-2 text-xs">' +
+                                    '<select id="vrStatusSel" onchange="window.VoithRequests.render()" class="px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-bold">' +
+                                        '<option value="">Todos os Status</option>' +
+                                        '<option value="PENDENTE" selected>Somente Pendentes</option>' +
+                                        '<option value="SEPARADO">Em Separação</option>' +
+                                        '<option value="ENTREGUE">Entregues</option>' +
+                                        '<option value="RECUSADO">Recusados</option>' +
+                                    '</select>' +
+                                    '<select id="vrPrioSel" onchange="window.VoithRequests.render()" class="px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-bold">' +
+                                        '<option value="">Todas as Prioridades</option>' +
+                                        '<option value="critica">Crítica</option>' +
+                                        '<option value="alta">Alta</option>' +
+                                        '<option value="normal">Normal</option>' +
+                                        '<option value="baixa">Baixa</option>' +
+                                    '</select>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div id="vrListContainer" class="space-y-2.5"></div>' +
+                        '</div>' +
+                    '</div>';
+                mainEl.appendChild(sec);
+            }
+
+            // 3. Modal Prévia do Cartaz QR Code (limpo, sem URL)
+            if (!document.getElementById('qrPosterModal')) {
+                var m = document.createElement('div');
+                m.id = 'qrPosterModal';
+                m.className = 'fixed inset-0 bg-[#001229]/75 vp-modal-overlay hidden flex items-center justify-center p-4';
+                m.style.zIndex = '130';
+                m.onclick = function (e) { if (e.target === m) window.VoithRequests.closeQrPosterModal(); };
+                m.innerHTML =
+                    '<div class="bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">' +
+                        '<div class="bg-[#001833] text-white px-5 py-3.5 flex items-center justify-between">' +
+                            '<h3 class="font-display font-bold text-sm">Cartaz para Impressão (QR Code)</h3>' +
+                            '<button type="button" onclick="window.VoithRequests.closeQrPosterModal()" class="text-white/80 hover:text-white text-lg font-bold cursor-pointer">&times;</button>' +
+                        '</div>' +
+                        '<div class="p-6 text-center space-y-4 bg-white text-slate-900">' +
+                            '<div class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#004C97]">VOITH TURBO BRASIL • QUALIDADE &amp; METROLOGIA</div>' +
+                            '<h2 class="font-display text-2xl font-bold text-[#001833] leading-tight">Solicitação de Instrumentos</h2>' +
+                            '<p class="text-xs text-slate-600 max-w-xs mx-auto">Aponte a câmera do celular para o QR Code abaixo e informe o <strong>instrumento</strong>, as <strong>medidas</strong>, sua <strong>área</strong> e o <strong>motivo</strong>.</p>' +
+                            '<div class="inline-block p-3.5 bg-white border-2 border-[#001833] rounded-2xl">' +
+                                '<img id="vrModalQrImg" alt="QR Code Solicitação de Instrumentos" style="width:220px;height:220px;display:block;">' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="px-5 py-3.5 bg-[#F7F9FC] dark:bg-[#061121] border-t border-[#DCE4EE] dark:border-[#172E4E] flex justify-end gap-2">' +
+                            '<button type="button" onclick="window.VoithRequests.closeQrPosterModal()" class="px-4 py-2 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] text-xs font-bold cursor-pointer">Fechar</button>' +
+                            '<button type="button" onclick="window.VoithRequests.printQrPoster()" class="px-4 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5"><svg class="vp-ico" aria-hidden="true"><use href="#i-print"/></svg> Imprimir Cartaz (A4)</button>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(m);
+            }
+
+            syncPolicyControls();
+            syncRequestsNavVisibility();
+        }
+
+        function syncPolicyControls() {
+            var pol = getAccessPolicy();
+            var sel = document.getElementById('reqPolicyModeSel');
+            var inp = document.getElementById('reqPolicyLoginsInp');
+            if (sel) sel.value = pol.mode || 'EDITOR_ADMIN';
+            if (inp) {
+                inp.value = (pol.allowedLogins || []).join(', ');
+                var showLogins = pol.mode === 'CUSTOM_LOGINS' || pol.mode === 'HIGH_HIERARCHY';
+                inp.classList.toggle('hidden', !showLogins);
+            }
+        }
+
+        function syncRequestsNavVisibility() {
+            var allowed = canAccessRequestsPanel();
+            var navBtn = document.getElementById('navBtnRequests');
+            if (navBtn) navBtn.classList.toggle('hidden', !allowed);
+            if (!allowed && window.VoithDB && VoithDB.state.view === 'requests') {
+                navigateTo('command');
+            }
+            if (allowed && !_reqLoaded) {
+                loadRequests(false);
+            }
+        }
+
+        function updatePendingBadge() {
+            var pend = _reqItems.filter(function (x) { return x.status === 'PENDENTE'; }).length;
+            var b = document.getElementById('navCountRequests');
+            if (b) {
+                b.textContent = pend;
+                b.style.opacity = pend > 0 ? '1' : '0.45';
+            }
+        }
+
+        async function loadRequests(manual) {
+            if (!canAccessRequestsPanel()) return;
+            var cont = document.getElementById('vrListContainer');
+            if (manual && cont) cont.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Atualizando fila de solicitações...</div>';
+            try {
+                var r = await fetch(getSupabaseUrl() + '/rest/v1/voith_instrument_requests?select=*&order=created_at.desc&limit=150', {
+                    headers: getSupabaseHeaders(),
+                    cache: 'no-store'
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                _reqItems = await r.json();
+                _reqLoaded = true;
+                updatePendingBadge();
+                renderRequests();
+                if (manual && typeof showToast === 'function') showToast('Solicitações atualizadas (' + _reqItems.length + ').', 'ok');
+            } catch (err) {
+                if (cont) cont.innerHTML = '<div class="p-4 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-bold">Erro ao carregar solicitações (' + escHtml(err.message) + ').</div>';
+            }
+        }
+
+        function renderRequests() {
+            var pend = 0, crit = 0, sep = 0, ent = 0;
+            _reqItems.forEach(function (x) {
+                if (x.status === 'PENDENTE') {
+                    pend++;
+                    if (normalizePrioKey(x.urgency) === 'critica') crit++;
+                } else if (x.status === 'SEPARADO') sep++;
+                else if (x.status === 'ENTREGUE') ent++;
+            });
+
+            var setT = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+            setT('vrKpiPend', pend);
+            setT('vrKpiCrit', crit);
+            setT('vrKpiSep', sep);
+            setT('vrKpiEnt', ent);
+
+            var cont = document.getElementById('vrListContainer');
+            if (!cont) return;
+
+            var q = typeof normStr === 'function' ? normStr((document.getElementById('vrSearchInp') || {}).value) : '';
+            var fSt = (document.getElementById('vrStatusSel') || {}).value || '';
+            var fPr = (document.getElementById('vrPrioSel') || {}).value || '';
+
+            var prioWeight = { critica: 4, alta: 3, normal: 2, baixa: 1 };
+            var filtered = _reqItems.filter(function (x) {
+                if (fSt && x.status !== fSt) return false;
+                if (fPr && normalizePrioKey(x.urgency) !== fPr) return false;
+                if (q) {
+                    var hay = normStr([x.protocol, x.requester_name, x.requester_badge, x.instrument_name, x.instrument_code, x.measurement_range, x.area_sector, x.reason, x.urgency].join(' '));
+                    if (hay.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+
+            // Ordena pendentes por prioridade mais alta primeiro
+            filtered.sort(function (a, b) {
+                if (a.status === 'PENDENTE' && b.status === 'PENDENTE') {
+                    var dw = (prioWeight[normalizePrioKey(b.urgency)] || 2) - (prioWeight[normalizePrioKey(a.urgency)] || 2);
+                    if (dw !== 0) return dw;
+                }
+                return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+            });
+
+            if (!filtered.length) {
+                cont.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">Nenhuma solicitação encontrada com os filtros atuais.</div>';
+                return;
+            }
+
+            cont.innerHTML = filtered.map(function (req) {
+                var dt = req.created_at ? new Date(req.created_at).toLocaleString('pt-BR') : '-';
+                var pKey = normalizePrioKey(req.urgency);
+                var pLbl = getPrioLabel(req.urgency);
+                var stCls = req.status === 'ENTREGUE' ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                    : (req.status === 'SEPARADO' ? 'bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                    : (req.status === 'RECUSADO' ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                    : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'));
+
+                var matchedInst = req.instrument_code && VoithDB.state.instruments.find(function (i) {
+                    return String(i.code || '').toUpperCase() === String(req.instrument_code || '').toUpperCase();
+                });
+
+                return '<div class="vp-req-card vp-req-st-' + escHtml(req.status) + ' p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0D1D34] border border-[#DCE4EE] dark:border-[#172E4E] space-y-2 text-xs">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                        '<div class="flex flex-wrap items-center gap-2">' +
+                            '<span class="font-mono font-extrabold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(req.protocol) + '</span>' +
+                            '<span class="font-bold text-sm">' + escHtml(req.requester_name) + '</span>' +
+                            (req.requester_badge ? '<span class="font-mono text-[11px] text-slate-400">(Matr. ' + escHtml(req.requester_badge) + ')</span>' : '') +
+                        '</div>' +
+                        '<div class="flex flex-wrap items-center gap-1.5">' +
+                            '<span class="vp-prio-badge vp-prio-' + pKey + '">' + escHtml(pLbl) + '</span>' +
+                            '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ' + stCls + '">' + escHtml(req.status) + '</span>' +
+                            '<span class="font-mono text-[10px] text-slate-400">' + escHtml(dt) + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="font-extrabold text-sm text-slate-900 dark:text-white">' + escHtml(req.instrument_name) + '</div>' +
+                    '<div class="flex flex-wrap gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300">' +
+                        '<span><strong>Medidas:</strong> ' + escHtml(req.measurement_range) + '</span>' +
+                        '<span><strong>Área:</strong> ' + escHtml(req.area_sector) + '</span>' +
+                    '</div>' +
+                    '<div class="text-slate-600 dark:text-slate-300"><strong>Motivo:</strong> ' + escHtml(req.reason) + '</div>' +
+                    '<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">' +
+                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'SEPARADO\')" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">Em Separação</button>' +
+                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'ENTREGUE\')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Marcar Entregue</button>' +
+                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'RECUSADO\')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-300 font-bold cursor-pointer">Recusar</button>' +
+                        (matchedInst ? '<button type="button" onclick="openCustodyForItem(' + matchedInst.id + ')" class="ml-auto px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">Registrar Cautela</button>' : '') +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        async function updateStatus(id, newStatus) {
+            if (!canAccessRequestsPanel()) return;
+            try {
+                var r = await fetch(getSupabaseUrl() + '/rest/v1/voith_instrument_requests?id=eq.' + encodeURIComponent(id), {
+                    method: 'PATCH',
+                    headers: getSupabaseHeaders(),
+                    body: JSON.stringify({ status: newStatus, updated_at: new Date().toISOString() })
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                if (typeof showToast === 'function') showToast('Status atualizado para ' + newStatus + '.', 'ok');
+                await loadRequests(false);
+            } catch (err) {
+                if (typeof showToast === 'function') showToast('Erro ao atualizar: ' + err.message, 'err');
+            }
+        }
+
+        function getQrSrc() {
+            return 'https://api.qrserver.com/v1/create-qr-code/?size=460x460&ecc=H&margin=12&data=' + encodeURIComponent(PUBLIC_QR_URL);
+        }
+
+        function openQrPosterModal() {
+            var m = document.getElementById('qrPosterModal');
+            var img = document.getElementById('vrModalQrImg');
+            if (img) {
+                var fb = 'https://quickchart.io/qr?size=460&ecLevel=H&margin=2&text=' + encodeURIComponent(PUBLIC_QR_URL);
+                img.onerror = function () { if (img.src !== fb) img.src = fb; };
+                img.src = getQrSrc();
+            }
+            if (m) m.classList.remove('hidden');
+        }
+
+        function closeQrPosterModal() {
+            var m = document.getElementById('qrPosterModal');
+            if (m) m.classList.add('hidden');
+        }
+
+        function printQrPoster() {
+            var w = window.open('', '_blank', 'width=820,height=960');
+            if (!w) { window.print(); return; }
+            var qrUrl = getQrSrc();
+            var fbUrl = 'https://quickchart.io/qr?size=460&ecLevel=H&margin=2&text=' + encodeURIComponent(PUBLIC_QR_URL);
+            w.document.write(
+                '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Solicitação de Instrumentos — Voith Turbo</title>' +
+                '<style>' +
+                    'body{font-family:Segoe UI,Arial,sans-serif;margin:0;padding:36px;background:#fff;color:#0F172A;display:flex;align-items:center;justify-content:center;min-height:100vh;box-sizing:border-box}' +
+                    '.poster{width:100%;max-width:640px;border:3px solid #001833;border-radius:24px;padding:44px 36px;text-align:center}' +
+                    '.kicker{font-size:13px;font-weight:800;letter-spacing:0.18em;color:#004C97;text-transform:uppercase;margin-bottom:14px}' +
+                    'h1{font-size:34px;font-weight:800;color:#001833;margin:0 0 14px;line-height:1.15}' +
+                    'p{font-size:16px;color:#475569;margin:0 auto 28px;max-width:460px;line-height:1.5}' +
+                    '.frame{display:inline-block;padding:18px;border:4px solid #001833;border-radius:22px;background:#fff}' +
+                    '.frame img{display:block;width:320px;height:320px}' +
+                    '.no-p{margin-top:26px}' +
+                    '.btn{padding:10px 22px;background:#004C97;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}' +
+                    '@media print{.no-p{display:none} body{padding:0;min-height:auto}}' +
+                '</style></head><body>' +
+                '<div class="poster">' +
+                    '<div class="kicker">VOITH TURBO BRASIL • QUALIDADE &amp; METROLOGIA</div>' +
+                    '<h1>Solicitação de Instrumentos</h1>' +
+                    '<p>Aponte a câmera do celular para o QR Code abaixo e informe o <strong>instrumento</strong>, as <strong>medidas</strong>, sua <strong>área</strong> e o <strong>motivo</strong>.</p>' +
+                    '<div class="frame"><img src="' + qrUrl + '" onerror="this.onerror=null;this.src=\'' + fbUrl + '\'" alt="QR Code Solicitação de Instrumentos"></div>' +
+                    '<div class="no-p"><button class="btn" onclick="window.print()">Imprimir / Salvar PDF</button></div>' +
+                '</div></body></html>'
+            );
+            w.document.close();
+        }
+
+        // Hook seguro em navigateTo e applyAuthBodyClasses
+        var _origNavigateTo = window.navigateTo;
+        window.navigateTo = function (view, fromBack) {
+            if (view === 'requests') {
+                if (!canAccessRequestsPanel()) {
+                    if (typeof showToast === 'function') showToast('Acesso restrito ao nível de hierarquia autorizado.', 'warn');
+                    if (typeof _origNavigateTo === 'function') _origNavigateTo('command', fromBack);
+                    return;
+                }
+                VoithDB.state.view = 'requests';
+                ['command', 'inventory', 'custody', 'lab', 'requests'].forEach(function (v) {
+                    var el = document.getElementById('view-' + v);
+                    if (el) el.setAttribute('data-hidden', v === 'requests' ? 'false' : 'true');
+                });
+                document.querySelectorAll('[data-nav]').forEach(function (b) {
+                    b.classList.toggle('is-active', b.dataset.nav === 'requests');
+                });
+                var tEl = document.getElementById('topbarViewTitle');
+                var sEl = document.getElementById('topbarViewSub');
+                if (tEl) tEl.textContent = 'Solicitações';
+                if (sEl) sEl.textContent = 'Pedidos de instrumentos via QR Code e cartaz de impressão';
+                syncPolicyControls();
+                loadRequests(false);
+                return;
+            }
+            var reqSec = document.getElementById('view-requests');
+            if (reqSec) reqSec.setAttribute('data-hidden', 'true');
+            if (typeof _origNavigateTo === 'function') _origNavigateTo(view, fromBack);
+        };
+
+        var _origApplyAuth = window.applyAuthBodyClasses;
+        window.applyAuthBodyClasses = function () {
+            if (typeof _origApplyAuth === 'function') _origApplyAuth();
+            syncRequestsNavVisibility();
+        };
+
+        window.VoithRequests = {
+            load: loadRequests,
+            render: renderRequests,
+            setStatus: updateStatus,
+            openQrPosterModal: openQrPosterModal,
+            closeQrPosterModal: closeQrPosterModal,
+            printQrPoster: printQrPoster,
+            onPolicyModeChange: function () {
+                var sel = document.getElementById('reqPolicyModeSel');
+                var inp = document.getElementById('reqPolicyLoginsInp');
+                if (sel && inp) {
+                    inp.classList.toggle('hidden', sel.value !== 'CUSTOM_LOGINS' && sel.value !== 'HIGH_HIERARCHY');
+                }
+            },
+            savePolicyFromUI: function () {
+                if (!VoithDB.isAdmin()) return;
+                var mode = (document.getElementById('reqPolicyModeSel') || {}).value || 'EDITOR_ADMIN';
+                var rawLogins = ((document.getElementById('reqPolicyLoginsInp') || {}).value || '')
+                    .split(/[,;\s]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+                saveAccessPolicy({ mode: mode, allowedLogins: rawLogins });
+                if (typeof showToast === 'function') showToast('Nível de acesso do painel de solicitações atualizado!', 'ok');
+            }
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', injectRequestsUI);
+        } else {
+            injectRequestsUI();
+        }
+
+        setInterval(function () {
+            if (!document.hidden && canAccessRequestsPanel()) {
+                loadRequests(false);
+            }
+        }, 30000);
+    })();
+    </script>
 </body>
 </html>
