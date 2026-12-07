@@ -346,4 +346,205 @@
                 <div class="field">
                     <label>Prioridade</label>
                     <div class="urgency-group">
-                        <button type="button" class="urg-btn" data-urg="Baixa" onclick="setUrgency('Baixa')">Baixa
+                        <button type="button" class="urg-btn" data-urg="Baixa" onclick="setUrgency('Baixa')">Baixa</button>
+                        <button type="button" class="urg-btn active-normal" data-urg="Normal" onclick="setUrgency('Normal')">Normal</button>
+                        <button type="button" class="urg-btn" data-urg="Alta" onclick="setUrgency('Alta')">Alta</button>
+                        <button type="button" class="urg-btn" data-urg="Crítica" onclick="setUrgency('Crítica')">Crítica</button>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-primary">Enviar solicitação de instrumento</button>
+            </form>
+
+            <div id="successBox" class="success-box">
+                <div class="success-icon">✓</div>
+                <h2>Solicitação Registrada!</h2>
+                <p class="subtitle">A equipe da Qualidade já recebeu o seu pedido.</p>
+                <div id="successProto" class="proto-badge">SOL-0000</div>
+                <div id="successSummary" class="summary-list"></div>
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                    <button type="button" class="btn-secondary" onclick="copyLastRequest()">Copiar Resumo (Teams / WhatsApp)</button>
+                    <button type="button" class="btn-primary" style="width:auto; padding:10px 20px;" onclick="resetRequestForm()">Nova Solicitação</button>
+                </div>
+            </div>
+        </section>
+
+        <div class="footer-note">VOITH TURBO — Precision Metrology OS</div>
+    </main>
+
+    <script>
+        var CONFIG = {
+            SUPABASE_URL: 'https://sowiybqammlsiyyqtvyt.supabase.co',
+            SUPABASE_KEY: 'sb_publishable_Qy0V_Dl-GrAYOPVNHUp1zw_CLuekyz-'
+        };
+
+        var currentUrgency = 'Normal';
+        var lastSubmittedText = '';
+
+        function escHtml(v) {
+            return String(v == null ? '' : v)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function buildHeaders(extra) {
+            var h = Object.assign({
+                'Content-Type': 'application/json',
+                'apikey': CONFIG.SUPABASE_KEY
+            }, extra || {});
+            if (CONFIG.SUPABASE_KEY.indexOf('eyJ') === 0) {
+                h['Authorization'] = 'Bearer ' + CONFIG.SUPABASE_KEY;
+            }
+            return h;
+        }
+
+        function setUrgency(level) {
+            currentUrgency = level;
+            document.querySelectorAll('.urg-btn').forEach(function (btn) {
+                btn.className = 'urg-btn';
+                if (btn.dataset.urg === level) {
+                    if (level === 'Baixa') btn.classList.add('active-baixa');
+                    if (level === 'Normal') btn.classList.add('active-normal');
+                    if (level === 'Alta') btn.classList.add('active-alta');
+                    if (level === 'Crítica') btn.classList.add('active-critica');
+                }
+            });
+        }
+
+        async function loadInstrumentSuggestions() {
+            try {
+                var r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/voith_load_state', {
+                    method: 'POST',
+                    headers: buildHeaders(),
+                    body: '{}'
+                });
+                var data = await r.json();
+                if (!data || !Array.isArray(data.instrumentsData)) return;
+
+                var list = data.instrumentsData;
+                var qualItems = list.filter(function (i) {
+                    var hay = (String(i.setor || '') + ' ' + String(i.local || '') + ' ' + String(i.custodyHolder || '')).toLowerCase();
+                    return hay.indexOf('qualidade') !== -1 || hay.indexOf('metrolog') !== -1 || hay.indexOf('lab') !== -1;
+                });
+                var source = qualItems.length ? qualItems : list;
+
+                var dl = document.getElementById('dlQualityInstruments');
+                dl.innerHTML = source.map(function (i) {
+                    var faixa = [i.min, i.max].filter(Boolean).join(' ~ ');
+                    var lbl = i.code + ' — ' + i.desc + (faixa ? ' (' + faixa + ')' : '');
+                    return '<option value="' + escHtml(lbl) + '">';
+                }).join('');
+
+                var hint = document.getElementById('instSuggestHint');
+                if (hint) {
+                    hint.textContent = qualItems.length
+                        ? (qualItems.length + ' instrumento(s) da Qualidade disponíveis para sugestão rápida (ou digite livremente).')
+                        : 'Digite o nome ou código do instrumento desejado.';
+                }
+            } catch (e) {}
+        }
+
+        function generateProtocol() {
+            var d = new Date();
+            var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+            var rand = String(Math.floor(1000 + Math.random() * 9000));
+            return 'SOL-' + ymd + '-' + rand;
+        }
+
+        async function submitRequest(ev) {
+            ev.preventDefault();
+            var errBox = document.getElementById('formErrorBox');
+            var btn = document.getElementById('submitBtn');
+            errBox.style.display = 'none';
+
+            var name = document.getElementById('reqName').value.trim();
+            var badge = document.getElementById('reqBadge').value.trim();
+            var instRaw = document.getElementById('reqInstrument').value.trim();
+            var range = document.getElementById('reqRange').value.trim();
+            var area = document.getElementById('reqArea').value.trim();
+            var reason = document.getElementById('reqReason').value.trim();
+
+            if (!name || !instRaw || !range || !area || !reason) {
+                errBox.textContent = 'Preencha todos os campos obrigatórios (*).';
+                errBox.style.display = 'block';
+                return;
+            }
+
+            var codeMatch = instRaw.match(/^([A-Z]{1,4}\d{3,8})/i);
+            var proto = generateProtocol();
+            var payload = {
+                protocol: proto,
+                requester_name: name,
+                requester_badge: badge,
+                instrument_name: instRaw,
+                instrument_code: codeMatch ? codeMatch[1].toUpperCase() : '',
+                measurement_range: range,
+                area_sector: area,
+                reason: reason,
+                urgency: currentUrgency,
+                status: 'PENDENTE'
+            };
+
+            btn.disabled = true;
+            btn.textContent = 'Enviando...';
+
+            try {
+                var r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/voith_instrument_requests', {
+                    method: 'POST',
+                    headers: buildHeaders({ 'Prefer': 'return=representation' }),
+                    body: JSON.stringify(payload)
+                });
+                if (!r.ok) {
+                    var errTxt = await r.text();
+                    throw new Error('HTTP ' + r.status + ': ' + errTxt.slice(0, 160));
+                }
+
+                lastSubmittedText = [
+                    '*VOITH TURBO — SOLICITAÇÃO DE INSTRUMENTO*',
+                    'Protocolo: *' + proto + '*',
+                    'Solicitante: *' + name + '*' + (badge ? ' (Matr. ' + badge + ')' : ''),
+                    'Instrumento: *' + instRaw + '*',
+                    'Medidas / Faixa: ' + range,
+                    'Área / Setor: ' + area,
+                    'Prioridade: ' + currentUrgency,
+                    'Motivo: ' + reason
+                ].join('\n');
+
+                document.getElementById('requestForm').style.display = 'none';
+                document.getElementById('successProto').textContent = proto;
+                document.getElementById('successSummary').innerHTML =
+                    '<div><strong>Solicitante:</strong> ' + escHtml(name) + (badge ? ' (Matr. ' + escHtml(badge) + ')' : '') + '</div>' +
+                    '<div><strong>Instrumento:</strong> ' + escHtml(instRaw) + '</div>' +
+                    '<div><strong>Medidas / Faixa:</strong> ' + escHtml(range) + '</div>' +
+                    '<div><strong>Área / Setor:</strong> ' + escHtml(area) + '</div>' +
+                    '<div><strong>Prioridade:</strong> ' + escHtml(currentUrgency) + '</div>' +
+                    '<div><strong>Motivo:</strong> ' + escHtml(reason) + '</div>';
+                document.getElementById('successBox').style.display = 'block';
+            } catch (err) {
+                errBox.textContent = 'Não foi possível enviar agora. (' + err.message + ')';
+                errBox.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Enviar solicitação de instrumento';
+            }
+        }
+
+        function copyLastRequest() {
+            if (navigator.clipboard && lastSubmittedText) {
+                navigator.clipboard.writeText(lastSubmittedText).then(function () {
+                    alert('Resumo copiado para a área de transferência!');
+                });
+            }
+        }
+
+        function resetRequestForm() {
+            document.getElementById('requestForm').reset();
+            setUrgency('Normal');
+            document.getElementById('successBox').style.display = 'none';
+            document.getElementById('requestForm').style.display = 'block';
+        }
+
+        loadInstrumentSuggestions();
+    </script>
+</body>
+</html>
