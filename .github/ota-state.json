@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
   "version": "16.25.4",
-  "changelog": "- Corrigida a exibição e ocultação adequada do botão de acesso ao Painel de Solicitações no menu lateral.\n- Corrigido o reconhecimento de permissões de acesso para perfis de liderança no Painel de Solicitações.\n- Aprimorada a geração do cartaz de impressão com QR Code para solicitação de instrumentos, garantindo o carregamento da imagem mesmo em conexões com instabilidade.",
-  "updatedAt": "2026-12-07T11:19:53.844Z"
+  "changelog": "- Corrigida a exibição do Painel de Solicitações nos menus de navegação, incluindo atalho e contador de pendências na barra inferior para dispositivos móveis.\n- Implementada a sincronização em nuvem do controle de acesso ao Painel de Solicitações, permitindo que as regras e hierarquias definidas sejam aplicadas unificadamente em todos os computadores e celulares com indicador de status em tempo real.\n- Aprimorada a geração do cartaz de impressão com QR Code para solicitação de instrumentos, garantindo o carregamento da imagem mesmo em conexões com instabilidade.",
+  "updatedAt": "2026-12-07T11:41:19.879Z"
 }
