@@ -56,37 +56,91 @@
     return true;
   };
 
-  const levenshtein = (a, b) => {
+  const damerauLevenshtein = (a, b) => {
     const m = a.length, n = b.length;
     if (!m) return n;
     if (!n) return m;
-    let prev = Array.from({ length: n + 1 }, (_, j) => j);
-    let curr = new Array(n + 1);
+    const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) d[i][0] = i;
+    for (let j = 0; j <= n; j++) d[0][j] = j;
     for (let i = 1; i <= m; i++) {
-      curr[0] = i;
       for (let j = 1; j <= n; j++) {
-        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
       }
-      const tmp = prev; prev = curr; curr = tmp;
     }
-    return prev[n];
+    return d[m][n];
   };
 
-  const fuzzyWordMatch = (queryToken, haystackWords) => {
-    if (!queryToken) return true;
+  const _phonCache = new Map();
+  const phoneticNorm = (s) => {
+    const k = String(s || "");
+    if (_phonCache.has(k)) return _phonCache.get(k);
+    let t = norm(k);
+    if (!t || /\d/.test(t) || t.length < 4) {
+      _phonCache.set(k, t);
+      return t;
+    }
+    t = t
+      .replace(/ch/g, "#1").replace(/lh/g, "#2").replace(/nh/g, "#3")
+      .replace(/ph/g, "f")
+      .replace(/h/g, "")
+      .replace(/#1/g, "x").replace(/#2/g, "lh").replace(/#3/g, "nh")
+      .replace(/qu(?=[ei])/g, "k").replace(/qu/g, "ku")
+      .replace(/c(?=[ei])/g, "s").replace(/c/g, "k")
+      .replace(/g(?=[ei])/g, "j")
+      .replace(/z/g, "s")
+      .replace(/y/g, "i")
+      .replace(/w/g, "v")
+      .replace(/([a-z])\1+/g, "$1");
+    if (_phonCache.size > 4000) _phonCache.clear();
+    _phonCache.set(k, t);
+    return t;
+  };
+
+  const fuzzyTokenScore = (queryToken, haystackWords) => {
+    if (!queryToken) return 10;
+    const qt = norm(queryToken);
+    const qPhon = phoneticNorm(qt);
+    const qHasDigit = /\d/.test(qt);
+    let best = 0;
+
     for (let i = 0; i < haystackWords.length; i++) {
       const w = haystackWords[i];
       if (!w) continue;
-      if (w.includes(queryToken) || queryToken.includes(w)) return true;
-      if (queryToken.length >= 4 && w.length >= 4) {
-        const maxDist = queryToken.length >= 7 ? 2 : 1;
-        if (Math.abs(w.length - queryToken.length) <= maxDist && levenshtein(queryToken, w) <= maxDist) return true;
-        if (w.length > queryToken.length && levenshtein(queryToken, w.slice(0, queryToken.length)) <= 1) return true;
+      if (w === qt) return 100;
+      if (w.startsWith(qt)) { best = Math.max(best, 90); continue; }
+      if (qt.length >= 3 && w.includes(qt)) { best = Math.max(best, 78); continue; }
+      // Bloqueia falso positivo com palavras curtas (ex: "meghometro" casando com "m" de "M 180X4")
+      if (w.length >= 4 && w.length >= qt.length - 2 && qt.includes(w)) { best = Math.max(best, 72); continue; }
+
+      if (qHasDigit || qt.length < 4 || w.length < 4) continue;
+
+      const wPhon = phoneticNorm(w);
+      if (wPhon === qPhon) { best = Math.max(best, 94); continue; }
+      if (qPhon.length >= 4 && wPhon.startsWith(qPhon)) { best = Math.max(best, 84); continue; }
+
+      const maxDist = qt.length >= 8 ? 2 : 1;
+      if (Math.abs(w.length - qt.length) <= maxDist) {
+        const dist = damerauLevenshtein(qt, w);
+        if (dist <= maxDist) { best = Math.max(best, dist === 1 ? 70 : 52); continue; }
+      }
+      if (Math.abs(wPhon.length - qPhon.length) <= maxDist) {
+        const pDist = damerauLevenshtein(qPhon, wPhon);
+        if (pDist <= maxDist) { best = Math.max(best, pDist === 1 ? 66 : 48); continue; }
+      }
+      if (w.length > qt.length && qt.length >= 5) {
+        const prefDist = damerauLevenshtein(qt, w.slice(0, qt.length));
+        if (prefDist <= 1) best = Math.max(best, 60);
       }
     }
-    return false;
+    return best;
   };
 
+  const fuzzyWordMatch = (queryToken, haystackWords) => fuzzyTokenScore(queryToken, haystackWords) > 0;
   const parseDateInfo = (raw) => {
     if (raw == null || raw === "") return { valid: false, exempt: false, str: "", ym: "", date: null, daysLeft: null };
     if (raw instanceof Date && !isNaN(raw.getTime())) {
@@ -1512,36 +1566,43 @@
       const rng = getItemRange(it, cached);
       const hayStr = cached ? cached._search : norm(`${it.code} ${it.desc} ${it.setor} ${it.local} ${it.resp} ${it.cc} ${it.obs} ${it.custodyHolder || ""} ${rng.display} ${eff}`);
       const words = cached ? cached._words : hayStr.split(/[^a-z0-9]+/).filter(Boolean);
+      const primaryWords = norm(`${it.code} ${it.desc}`).split(/[^a-z0-9]+/).filter(Boolean);
 
+      let textScore = 0;
       for (let i = 0; i < pq.textTokens.length; i++) {
         const tk = pq.textTokens[i];
         const stem = tk.length > 4 && tk.endsWith("s") ? tk.slice(0, -1) : tk;
-        if (!fuzzyWordMatch(tk, words) && !(stem !== tk && fuzzyWordMatch(stem, words))) return 0;
+        const scMain = fuzzyTokenScore(tk, words);
+        const scStem = stem !== tk ? fuzzyTokenScore(stem, words) : 0;
+        const bestSc = Math.max(scMain, scStem);
+        if (bestSc <= 0) return 0;
+        const inPrimary = fuzzyTokenScore(tk, primaryWords) > 0 || (stem !== tk && fuzzyTokenScore(stem, primaryWords) > 0);
+        textScore += bestSc + (inPrimary ? 25 : 0);
       }
 
-      if (!pq.rangeFilter) return 10;
+      if (!pq.rangeFilter) return textScore || 10;
 
       const rf = pq.rangeFilter;
       if (rf.isRange) {
         if (rng.min !== null && rng.max !== null && rng.min <= rf.min && rng.max >= rf.max) {
           const exact = rng.min === rf.min && rng.max === rf.max ? 100 : 0;
           const tightness = Math.max(0, 50 - Math.log10(Math.max(1, (rng.max - rng.min) - (rf.max - rf.min) + 1)) * 10);
-          return 60 + exact + tightness;
+          return textScore + 60 + exact + tightness;
         }
         return 0;
       }
 
       const v = rf.val;
       if (rng.min !== null && rng.max !== null && rng.min <= v && rng.max >= v) {
-        if (rng.max === v) return 200;
-        if (rng.min === v) return 160;
+        if (rng.max === v) return textScore + 200;
+        if (rng.min === v) return textScore + 160;
         const span = Math.max(1, rng.max - rng.min);
-        return 80 + Math.max(0, 40 - Math.log10(span) * 8);
+        return textScore + 80 + Math.max(0, 40 - Math.log10(span) * 8);
       }
 
       const numTok = String(rf.rawTokens[0] || "").replace(",", ".");
       if (numTok && (rng.min === null || rng.max === null || pq.textTokens.length === 0)) {
-        if (words.some((w) => w === numTok || (numTok.length >= 4 && w.includes(numTok)))) return 40;
+        if (words.some((w) => w === numTok || (numTok.length >= 4 && w.includes(numTok)))) return textScore + 40;
       }
       return 0;
     };
@@ -1555,7 +1616,7 @@
         const sc = scoreInstrument(pool[i], pq, ref);
         if (sc > 0) scored.push({ it: pool[i], sc, idx: i });
       }
-      if (pq.rangeFilter) {
+      if (pq.rangeFilter || pq.textTokens.length > 0) {
         scored.sort((a, b) => (b.sc - a.sc) || (a.idx - b.idx));
       }
       return scored.map((x) => x.it);
