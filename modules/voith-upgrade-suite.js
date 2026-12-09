@@ -1437,8 +1437,131 @@
     renderTab();
   };
 
-  /* ==================== 6. BUSCA FUZZY (INVENTÁRIO E CTRL+K) ==================== */
+  /* ==================== 6. BUSCA INTELIGENTE: FUZZY + MEDIDA (HERO, INVENTÁRIO E CTRL+K) ==================== */
   const installFuzzySearch = () => {
+    const STOP_WORDS = new Set([
+      "de", "da", "do", "dos", "das", "em", "no", "na", "nos", "nas",
+      "com", "sem", "para", "pra", "pro", "por", "que", "um", "uma",
+      "uns", "umas", "o", "a", "os", "as", "e", "ou", "ate", "entre",
+      "meca", "medir", "mede", "medida", "faixa", "capacidade",
+      "mm", "cm", "pol", "nm", "kgf", "bar", "psi"
+    ]);
+
+    const parseSmartQuery = (rawQuery) => {
+      const q = norm(rawQuery);
+      const wantsOver = /\bvencid/.test(q);
+      const wantsNoLoc = /\bsem local\b/.test(q);
+      const wantsCust = /\b(cautel|em posse)\b/.test(q);
+
+      const compact = q.replace(/\s+/g, "");
+      const looksLikeCode = /^[a-z]{1,4}[-]?\d{3,}[a-z0-9-]*$/i.test(compact) || /^\d{5,}$/.test(compact);
+
+      let work = q
+        .replace(/\b(vencidos?|vencidas?|sem local|cautelas?|em posse)\b/g, " ")
+        .replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ");
+
+      let rangeFilter = null;
+      if (!looksLikeCode) {
+        const rm = work.match(/(?:^|[\s(])(-?\d+(?:[.,]\d+)?)\s*(?:mm|cm|m|pol|nm|kgf|bar|psi)?\s*(?:~|\ba\b|\bate\b|\u2013|\u2014|-)\s*(-?\d+(?:[.,]\d+)?)\s*(?:mm|cm|m|pol|nm|kgf|bar|psi)?(?=$|[\s),.;])/i);
+        if (rm) {
+          const a = toNum(rm[1]), b = toNum(rm[2]);
+          if (a !== null && b !== null) {
+            rangeFilter = { isRange: true, min: Math.min(a, b), max: Math.max(a, b), rawTokens: [rm[1], rm[2]] };
+            work = work.replace(rm[0], " ");
+          }
+        } else {
+          const sm = work.match(/(?:^|[\s(])(-?\d+(?:[.,]\d+)?)(?:\s*(?:mm|cm|pol|nm|kgf|bar|psi|kg|g))?(?=$|[\s),.;])/i);
+          if (sm) {
+            const v = toNum(sm[1]);
+            if (v !== null) {
+              rangeFilter = { isRange: false, val: v, rawTokens: [sm[1]] };
+              work = work.replace(sm[0], " ");
+            }
+          }
+        }
+      }
+
+      const textTokens = work
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+
+      return { q, wantsOver, wantsNoLoc, wantsCust, looksLikeCode, rangeFilter, textTokens };
+    };
+
+    const getItemRange = (it, cached) => {
+      if (cached && cached.min !== null && cached.max !== null) {
+        return { min: cached.min, max: cached.max, display: cached.faixa || "" };
+      }
+      const descStr = String(it.desc || "");
+      const mR = descStr.match(/(-?\d+(?:[.,]\d+)?)\s*(?:mm|cm|m|pol|"|'|nm|kgf|bar|psi)?\s*(?:~|\ba\b|\bat[e\u00e9]\b|\u2013|\u2014|-)\s*(-?\d+(?:[.,]\d+)?)\s*(?:mm|cm|m|pol|"|'|nm|kgf|bar|psi)?/i);
+      const mU = !mR ? descStr.match(/\b(\d+(?:[.,]\d+)?)\s*(mm|cm|pol|nm|kgf|bar|psi)\b/i) : null;
+      const fallbackFaixa = mR ? mR[0] : (mU ? `0 ~ ${mU[1]} ${mU[2]}` : "");
+      return parseRange(it.min, it.max, it.faixa || fallbackFaixa);
+    };
+
+    const scoreInstrument = (it, pq, ref) => {
+      const eff = typeof window.getEffectiveStatus === "function" ? window.getEffectiveStatus(it, ref) : String(it.status || "");
+      const hasCust = Boolean(String(it.custodyHolder || "").trim());
+      const loc = String(it.local || "").trim();
+
+      if (pq.wantsOver && eff !== "VENCIDA") return 0;
+      if (pq.wantsNoLoc && loc) return 0;
+      if (pq.wantsCust && !hasCust) return 0;
+
+      const cached = FleetStore.map.get(String(it.code || "").toUpperCase());
+      const rng = getItemRange(it, cached);
+      const hayStr = cached ? cached._search : norm(`${it.code} ${it.desc} ${it.setor} ${it.local} ${it.resp} ${it.cc} ${it.obs} ${it.custodyHolder || ""} ${rng.display} ${eff}`);
+      const words = cached ? cached._words : hayStr.split(/[^a-z0-9]+/).filter(Boolean);
+
+      for (let i = 0; i < pq.textTokens.length; i++) {
+        const tk = pq.textTokens[i];
+        const stem = tk.length > 4 && tk.endsWith("s") ? tk.slice(0, -1) : tk;
+        if (!fuzzyWordMatch(tk, words) && !(stem !== tk && fuzzyWordMatch(stem, words))) return 0;
+      }
+
+      if (!pq.rangeFilter) return 10;
+
+      const rf = pq.rangeFilter;
+      if (rf.isRange) {
+        if (rng.min !== null && rng.max !== null && rng.min <= rf.min && rng.max >= rf.max) {
+          const exact = rng.min === rf.min && rng.max === rf.max ? 100 : 0;
+          const tightness = Math.max(0, 50 - Math.log10(Math.max(1, (rng.max - rng.min) - (rf.max - rf.min) + 1)) * 10);
+          return 60 + exact + tightness;
+        }
+        return 0;
+      }
+
+      const v = rf.val;
+      if (rng.min !== null && rng.max !== null && rng.min <= v && rng.max >= v) {
+        if (rng.max === v) return 200;
+        if (rng.min === v) return 160;
+        const span = Math.max(1, rng.max - rng.min);
+        return 80 + Math.max(0, 40 - Math.log10(span) * 8);
+      }
+
+      const numTok = String(rf.rawTokens[0] || "").replace(",", ".");
+      if (numTok && (rng.min === null || rng.max === null || pq.textTokens.length === 0)) {
+        if (words.some((w) => w === numTok || (numTok.length >= 4 && w.includes(numTok)))) return 40;
+      }
+      return 0;
+    };
+
+    const runSmartFilter = (pool, rawQuery) => {
+      FleetStore.sync();
+      const pq = parseSmartQuery(rawQuery);
+      const ref = window.VoithDB ? window.VoithDB.getRefDate() : new Date();
+      const scored = [];
+      for (let i = 0; i < pool.length; i++) {
+        const sc = scoreInstrument(pool[i], pq, ref);
+        if (sc > 0) scored.push({ it: pool[i], sc, idx: i });
+      }
+      if (pq.rangeFilter) {
+        scored.sort((a, b) => (b.sc - a.sc) || (a.idx - b.idx));
+      }
+      return scored.map((x) => x.it);
+    };
+
+    // 1. Inventário (tabela e cartões)
     if (!window.__vuFuzzyInvWrapped && typeof window.getFilteredInventory === "function") {
       window.__vuFuzzyInvWrapped = true;
       const origGetFiltered = window.getFilteredInventory;
@@ -1446,7 +1569,10 @@
         const res = origGetFiltered.apply(this, arguments);
         const st = window.VoithDB && window.VoithDB.state;
         const qRaw = st && st.filters && String(st.filters.search || "").trim();
-        if (res.length > 0 || !qRaw || qRaw.length < 3) return res;
+        if (!qRaw || qRaw.length < 2) return res;
+
+        const pq = parseSmartQuery(qRaw);
+        if (res.length > 0 && !pq.rangeFilter) return res;
 
         const savedSearch = st.filters.search;
         st.filters.search = "";
@@ -1454,18 +1580,67 @@
         try { pool = origGetFiltered.apply(this, arguments); }
         finally { st.filters.search = savedSearch; }
 
-        const tokens = norm(qRaw).replace(/\b(da|do|de|em|com)\b/g, " ").split(/\s+/).filter((w) => w.length >= 2);
-        if (!tokens.length) return res;
-
-        FleetStore.sync();
-        return pool.filter((it) => {
-          const cached = FleetStore.map.get(String(it.code || "").toUpperCase());
-          const words = cached ? cached._words : norm(`${it.code} ${it.desc} ${it.setor} ${it.local} ${it.resp} ${it.custodyHolder || ""}`).split(/[^a-z0-9]+/).filter(Boolean);
-          return tokens.every((tk) => fuzzyWordMatch(tk, words));
-        });
+        const smart = runSmartFilter(pool, qRaw);
+        return smart.length ? smart : res;
       };
     }
 
+    // 2. Busca Rápida da Tela Inicial (Hero Banner)
+    if (!window.__vuFuzzyHeroWrapped && typeof window.renderHeroQuickSearch === "function") {
+      window.__vuFuzzyHeroWrapped = true;
+      const origHero = window.renderHeroQuickSearch;
+      window.renderHeroQuickSearch = function () {
+        const inp = document.getElementById("heroQuickSearchInput");
+        const box = document.getElementById("heroQuickSearchResults");
+        const clr = document.getElementById("heroQuickSearchClear");
+        if (!inp || !box) return origHero.apply(this, arguments);
+        const raw = String(inp.value || "").trim();
+        if (clr) clr.classList.toggle("hidden", !raw);
+        if (!raw) {
+          box.classList.add("hidden");
+          box.style.display = "none";
+          box.innerHTML = "";
+          return;
+        }
+
+        const list = (window.VoithDB && window.VoithDB.state && window.VoithDB.state.instruments) || [];
+        const matches = runSmartFilter(list, raw);
+        const top = matches.slice(0, 6);
+        if (!top.length) {
+          box.innerHTML = `<div class="px-4 py-3 text-xs text-slate-300">Nenhum instrumento encontrado para "${escHtml(raw)}".</div>`;
+          box.classList.remove("hidden");
+          box.style.display = "block";
+          return;
+        }
+
+        const ref = window.VoithDB ? window.VoithDB.getRefDate() : new Date();
+        let rowsHtml = top.map((it) => {
+          const eff = typeof window.getEffectiveStatus === "function" ? window.getEffectiveStatus(it, ref) : (it.status || "");
+          const hasCust = Boolean(String(it.custodyHolder || "").trim());
+          const cached = FleetStore.map.get(String(it.code || "").toUpperCase());
+          const rng = getItemRange(it, cached);
+          const dateTxt = typeof window.toBRDateStr === "function" ? (window.toBRDateStr(it.proxCal) || "-") : (it.proxCal || "-");
+          const badgeHtml = typeof window.getStatusBadgeHtml === "function" ? window.getStatusBadgeHtml(eff) : statusBadgeHtml(eff);
+          return `<button type="button" onclick="clearHeroQuickSearch(); ${hasCust ? `openCustodyItemDetail(${it.id})` : `openInspectorModal(${it.id})`}" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center justify-between gap-3 cursor-pointer transition">` +
+            `<div class="min-w-0">` +
+              `<div class="flex items-center gap-2">` +
+                `<span class="font-mono font-extrabold text-xs text-[#00A8E8]">${escHtml(it.code)}</span>` +
+                `<span class="text-xs font-bold text-white truncate">${escHtml(it.desc)}</span>` +
+              `</div>` +
+              `<div class="text-[11px] text-slate-300 truncate mt-0.5">${rng.display ? `Faixa: <span class="font-mono text-sky-300">${escHtml(rng.display)}</span> &bull; ` : ""}${escHtml(it.local || "Sem local")} &bull; Val.: ${escHtml(dateTxt)}${hasCust ? ` &bull; <span class="text-amber-300 font-bold">Em posse: ${escHtml(it.custodyHolder)}</span>` : ""}</div>` +
+            `</div>` +
+            `<div class="shrink-0">${badgeHtml}</div>` +
+          `</button>`;
+        }).join("");
+
+        rowsHtml += `<button type="button" onclick="submitHeroQuickSearch()" class="w-full px-4 py-2 text-center text-[11px] font-extrabold text-[#00A8E8] hover:bg-white/10 cursor-pointer">Ver todos os ${matches.length} resultado(s) no Invent\u00e1rio &rarr;</button>`;
+        box.innerHTML = rowsHtml;
+        box.classList.remove("hidden");
+        box.style.display = "block";
+      };
+    }
+
+    // 3. Spotlight Global (Ctrl + K)
     if (!window.__vuFuzzyCmdWrapped && typeof window.renderCommandPalette === "function") {
       window.__vuFuzzyCmdWrapped = true;
       const origCmd = window.renderCommandPalette;
@@ -1474,22 +1649,29 @@
         const inp = document.getElementById("cmdSearchInput");
         const listEl = document.getElementById("cmdResultsList");
         if (!inp || !listEl) return;
-        const q = norm(inp.value);
-        if (q.length < 3 || !listEl.textContent.includes("Nenhum resultado")) return;
+        const raw = String(inp.value || "").trim();
+        if (raw.length < 2) return;
 
-        FleetStore.sync();
-        const tokens = q.split(/\s+/).filter((w) => w.length >= 2);
-        const hits = FleetStore.list.filter((it) => tokens.every((tk) => fuzzyWordMatch(tk, it._words))).slice(0, 10);
+        const pq = parseSmartQuery(raw);
+        if (!listEl.textContent.includes("Nenhum resultado") && !pq.rangeFilter) return;
+
+        const list = (window.VoithDB && window.VoithDB.state && window.VoithDB.state.instruments) || [];
+        const hits = runSmartFilter(list, raw).slice(0, 10);
         if (!hits.length) return;
 
+        const ref = window.VoithDB ? window.VoithDB.getRefDate() : new Date();
         listEl.innerHTML =
-          `<div style="padding:5px 10px;font-size:10.5px;font-weight:800;color:#0284c7;text-transform:uppercase;">Sugest\u00f5es aproximadas (Busca Fuzzy)</div>` +
-          hits.map((it) =>
-            `<button type="button" data-fcmd="${it.id}" class="w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F3F6FA] dark:hover:bg-[#132846]">` +
-              `<div class="min-w-0"><div class="text-xs font-bold truncate">${escHtml(it.code)} \u2014 ${escHtml(it.desc)}</div><div class="text-[11px] truncate text-slate-400">${escHtml(it.effStatus)} &bull; ${escHtml(it.local || "Sem local")}</div></div>` +
-              `<span class="text-[10px] font-extrabold uppercase text-sky-600">FUZZY</span>` +
-            `</button>`
-          ).join("");
+          `<div style="padding:5px 10px;font-size:10.5px;font-weight:800;color:#0284c7;text-transform:uppercase;">Resultados Inteligentes (${hits.length})</div>` +
+          hits.map((it) => {
+            const eff = typeof window.getEffectiveStatus === "function" ? window.getEffectiveStatus(it, ref) : (it.status || "");
+            const cached = FleetStore.map.get(String(it.code || "").toUpperCase());
+            const rng = getItemRange(it, cached);
+            return `<button type="button" data-fcmd="${it.id}" class="w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F3F6FA] dark:hover:bg-[#132846]">` +
+              `<div class="min-w-0"><div class="text-xs font-bold truncate">${escHtml(it.code)} \u2014 ${escHtml(it.desc)}</div><div class="text-[11px] truncate text-slate-400">${rng.display ? `Faixa: ${escHtml(rng.display)} &bull; ` : ""}${escHtml(eff)} &bull; ${escHtml(it.local || "Sem local")}</div></div>` +
+              `<span class="text-[10px] font-extrabold uppercase text-sky-600">${pq.rangeFilter ? "FAIXA" : "FUZZY"}</span>` +
+            `</button>`;
+          }).join("");
+
         listEl.querySelectorAll("[data-fcmd]").forEach((b) => {
           b.onclick = () => {
             if (typeof window.closeCommandPalette === "function") window.closeCommandPalette();
@@ -1499,7 +1681,7 @@
       };
     }
   };
-
+  
   /* ==================== 7. BOTÃO CLONAR + RENOVAÇÃO RÁPIDA + SUBSTITUTO + LER IMAGEM NO INSPECTOR ==================== */
   const cloneCurrentInspectorItem = async () => {
     const idVal = Number((document.getElementById("inspId") || {}).value || -1);
