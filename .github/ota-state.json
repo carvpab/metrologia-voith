@@ -1,6 +1,6 @@
 {
   "date": "2026-12-09",
   "version": "16.25.5",
-  "changelog": "- Implementada busca inteligente por faixa de medição e capacidade, permitindo pesquisar instrumentos diretamente por valores numéricos e unidades de medida.\n- Adicionada identificação automática de condições na busca, permitindo filtrar por termos como vencidos, sem local, em posse ou cautela diretamente no inventário, na tela inicial e no menu de atalho.\n- Melhorada a busca rápida da tela inicial, exibindo resultados instantâneos detalhados com faixa de medida, localização, validade, responsável pela posse e atalho direto para o inventário.\n- Aprimorada a busca global pelo atalho de teclado, destacando claramente os instrumentos encontrados por compatibilidade de medida ou termos aproximados.",
-  "updatedAt": "2026-12-09T12:27:16.671Z"
+  "changelog": "- Implementada busca inteligente por faixa de medição e capacidade, permitindo pesquisar instrumentos diretamente por valores numéricos e unidades de medida.\n- Adicionada identificação automática de condições na busca, permitindo filtrar por termos como vencidos, sem local, em posse ou",
+  "updatedAt": "2026-12-09T19:44:18.943Z"
 }
