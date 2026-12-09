@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-07",
-  "version": "16.25.4",
-  "changelog": "- Corrigida a exibição e o alinhamento visual do Painel de Solicitações nos menus principal e móvel, incluindo atalho com contador de pendências em celulares, simplificação da estrutura de navegação e visualização aprimorada das informações nos cartões de pedido.\n- Implementada a gestão completa de hierarquia por usuário na aba de configurações administrativas, permitindo atribuir níveis de cargo e acesso para cada login com sincronização automática na nuvem.\n- Adicionada a opção de exclusão permanente de solicitações diretamente no painel, com confirmação de segurança antes da remoção.\n- Adicionados controles granulares de permissão para definir o nível mínimo de hierarquia exigido tanto para visualizar o painel quanto para autorizar a exclusão de solicitações.",
-  "updatedAt": "2026-12-07T13:03:22.514Z"
+  "date": "2026-12-09",
+  "version": "16.25.5",
+  "changelog": "- Implementada busca inteligente por faixa de medição e capacidade, permitindo pesquisar instrumentos diretamente por valores numéricos e unidades de medida.\n- Adicionada identificação automática de condições na busca, permitindo filtrar por termos como vencidos, sem local, em posse ou cautela diretamente no inventário, na tela inicial e no menu de atalho.\n- Melhorada a busca rápida da tela inicial, exibindo resultados instantâneos detalhados com faixa de medida, localização, validade, responsável pela posse e atalho direto para o inventário.\n- Aprimorada a busca global pelo atalho de teclado, destacando claramente os instrumentos encontrados por compatibilidade de medida ou termos aproximados.",
+  "updatedAt": "2026-12-09T12:27:16.671Z"
 }
