@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-09",
-  "version": "16.25.5",
-  "changelog": "- Implementada busca inteligente por faixa de medição e capacidade, permitindo pesquisar instrumentos diretamente por valores numéricos e unidades de medida.\n- Adicionada identificação automática de condições na busca, permitindo filtrar por termos como vencidos, sem local, em posse ou",
-  "updatedAt": "2026-12-09T19:44:18.943Z"
+  "date": "2026-12-10",
+  "version": "16.25.6",
+  "changelog": "- Implementada a aprovação direta de solicitações via QR Code com abertura automática da cautela, registrando responsável, matrícula, data, horário, setor e local de devolução.\n- Adicionada busca e seleção inteligente de instrumentos para vincular rapidamente o equipamento adequado da frota ao atendimento do pedido.\n- Criado alerta de Trava Metrológica na aprovação, exigindo confirmação e justificativa obrigatória para liberar equipamentos vencidos, em reparo ou aguardando calibração.\n- Aprimorada a barra de pesquisa no painel de solicitações, permitindo filtrar também pelo número de matrícula do solicitante e pelas notas da qualidade.\n- Incluídos botões de acesso rápido nas solicitações concluídas para visualizar a cautela ativa ou abrir a ficha detalhada do instrumento entregue.",
+  "updatedAt": "2026-12-10T10:55:29.351Z"
 }
