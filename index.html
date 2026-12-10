@@ -10307,6 +10307,31 @@ function applyRondaLab() {
         #resetPassModal { z-index: 2147483640 !important; }
         #confirmModal { z-index: 2147483642 !important; }
         #vrApproveModal { z-index: 2147483639 !important; }
+        #vrNewRequestModal { z-index: 2147483639 !important; }
+        .vr-urg-btn {
+            padding: 8px 10px;
+            border-radius: 9px;
+            border: 1.5px solid #DCE4EE;
+            background: #F7F9FC;
+            color: #0F172A;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+        }
+        html.dark .vr-urg-btn {
+            border-color: #23426B;
+            background: #061121;
+            color: #E2E8F0;
+        }
+        .vr-urg-btn.is-baixa { border-color: #10B981; background: rgba(16, 185, 129, 0.14); color: #047857; }
+        .vr-urg-btn.is-normal { border-color: #004C97; background: rgba(0, 76, 151, 0.12); color: #004C97; }
+        .vr-urg-btn.is-alta { border-color: #F59E0B; background: rgba(245, 158, 11, 0.16); color: #B45309; }
+        .vr-urg-btn.is-critica { border-color: #E11D48; background: rgba(225, 29, 72, 0.15); color: #BE123C; }
+        html.dark .vr-urg-btn.is-baixa { color: #6EE7B7; }
+        html.dark .vr-urg-btn.is-normal { border-color: #00A8E8; color: #7DD3FC; }
+        html.dark .vr-urg-btn.is-alta { color: #FCD34D; }
+        html.dark .vr-urg-btn.is-critica { color: #FDA4AF; }
         #qrPosterModal { z-index: 2147483638 !important; }
         #navBtnRequests.hidden,
         #mobNavBtnRequests.hidden,
@@ -11160,6 +11185,123 @@ function applyRondaLab() {
         }
 
         /* ==================== ABA HIERARQUIA NO PAINEL ADMIN ==================== */
+        var _newReqUrgency = 'Normal';
+
+        function setNewReqUrgency(level) {
+            _newReqUrgency = level || 'Normal';
+            var keyMap = { 'Baixa': 'is-baixa', 'Normal': 'is-normal', 'Alta': 'is-alta', 'Crítica': 'is-critica' };
+            document.querySelectorAll('#vrNewRequestModal [data-vrurg]').forEach(function (b) {
+                b.className = 'vr-urg-btn';
+                if (b.getAttribute('data-vrurg') === _newReqUrgency && keyMap[_newReqUrgency]) {
+                    b.classList.add(keyMap[_newReqUrgency]);
+                }
+            });
+        }
+
+        function populateNewReqDatalist() {
+            var dl = document.getElementById('vrDlQualityInsts');
+            if (!dl) return;
+            var list = (window.VoithDB && VoithDB.state && VoithDB.state.instruments) || [];
+            var qualItems = list.filter(function (i) {
+                var hay = (String(i.setor || '') + ' ' + String(i.local || '') + ' ' + String(i.custodyHolder || '')).toLowerCase();
+                return hay.indexOf('qualidade') !== -1 || hay.indexOf('metrolog') !== -1 || hay.indexOf('lab') !== -1;
+            });
+            var source = qualItems.length ? qualItems : list;
+            dl.innerHTML = source.map(function (i) {
+                var faixa = [i.min, i.max].filter(Boolean).join(' ~ ');
+                var lbl = i.code + ' — ' + i.desc + (faixa ? ' (' + faixa + ')' : '');
+                return '<option value="' + escHtml(lbl) + '">';
+            }).join('');
+        }
+
+        function openNewRequestModal() {
+            var m = document.getElementById('vrNewRequestModal');
+            var form = document.getElementById('vrNewReqForm');
+            var err = document.getElementById('vrNrErr');
+            if (!m) return;
+            if (form) form.reset();
+            if (err) { err.textContent = ''; err.classList.add('hidden'); }
+            setNewReqUrgency('Normal');
+            populateNewReqDatalist();
+            m.classList.remove('hidden');
+            var nameInp = document.getElementById('vrNrName');
+            if (nameInp) setTimeout(function () { nameInp.focus(); }, 50);
+        }
+
+        function closeNewRequestModal() {
+            var m = document.getElementById('vrNewRequestModal');
+            if (m) m.classList.add('hidden');
+        }
+
+        function fillNewReqMe() {
+            var dn = (window.VoithDB && VoithDB.state && VoithDB.state.session && (VoithDB.state.session.displayName || VoithDB.state.session.username)) || '';
+            var el = document.getElementById('vrNrName');
+            if (el && dn) el.value = dn;
+        }
+
+        function onNewReqInstInput(val) {
+            var rangeInp = document.getElementById('vrNrRange');
+            if (!rangeInp || String(rangeInp.value || '').trim()) return;
+            var m = String(val || '').match(/\(([^()]+)\)\s*$/);
+            if (m && m[1]) rangeInp.value = m[1].trim();
+        }
+
+        async function submitNewRequestModal(ev) {
+            if (ev) ev.preventDefault();
+            var err = document.getElementById('vrNrErr');
+            var btn = document.getElementById('vrNrSubmitBtn');
+            if (err) err.classList.add('hidden');
+
+            var name = (document.getElementById('vrNrName').value || '').trim();
+            var badge = (document.getElementById('vrNrBadge').value || '').trim();
+            var instRaw = (document.getElementById('vrNrInst').value || '').trim();
+            var range = (document.getElementById('vrNrRange').value || '').trim();
+            var area = (document.getElementById('vrNrArea').value || '').trim();
+            var reason = (document.getElementById('vrNrReason').value || '').trim();
+
+            if (!name || !badge || !instRaw || !range || !area || !reason) {
+                if (err) { err.textContent = 'Preencha todos os campos obrigatórios (*).'; err.classList.remove('hidden'); }
+                return;
+            }
+
+            var d = new Date();
+            var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+            var proto = 'SOL-' + ymd + '-' + String(Math.floor(1000 + Math.random() * 9000));
+            var codeMatch = instRaw.match(/^([A-Z]{1,4}\d{3,8})/i);
+
+            if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+            try {
+                var r = await fetch(getSupabaseUrl() + '/rest/v1/voith_instrument_requests', {
+                    method: 'POST',
+                    headers: getSupabaseHeaders({ 'Prefer': 'return=representation' }),
+                    body: JSON.stringify({
+                        protocol: proto,
+                        requester_name: name,
+                        requester_badge: badge,
+                        instrument_name: instRaw,
+                        instrument_code: codeMatch ? codeMatch[1].toUpperCase() : '',
+                        measurement_range: range,
+                        area_sector: area,
+                        reason: reason,
+                        urgency: _newReqUrgency,
+                        status: 'PENDENTE'
+                    })
+                });
+                if (!r.ok) {
+                    var txt = await r.text();
+                    throw new Error('HTTP ' + r.status + ': ' + txt.slice(0, 140));
+                }
+                closeNewRequestModal();
+                await loadRequests(false);
+                if (typeof showToast === 'function') {
+                    showToast('Solicitação ' + proto + ' registrada na fila!', 'ok');
+                }
+            } catch (e) {
+                if (err) { err.textContent = 'Erro ao enviar solicitação (' + e.message + ').'; err.classList.remove('hidden'); }
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Enviar solicitação de instrumento'; }
+            }
+        }
         function ensureRbacAdminTab() {
             var otaPane = document.getElementById('admPaneOta');
             if (!otaPane) return;
@@ -11373,6 +11515,9 @@ function applyRondaLab() {
                         '<div class="flex flex-wrap items-center justify-between gap-3">' +
                             '<div class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Aprove solicitações da fábrica (QR Code) para abrir a cautela automaticamente com data, hora e matrícula.</div>' +
                             '<div class="flex flex-wrap items-center gap-2 text-xs">' +
+                                '<button type="button" onclick="window.VoithRequests.openNewRequestModal()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer transition inline-flex items-center gap-1.5 shadow">' +
+                                    '<svg class="vp-ico" aria-hidden="true"><use href="#i-plus"/></svg> Solicitar Instrumento' +
+                                '</button>' +
                                 '<button type="button" onclick="window.VoithRequests.openQrPosterModal()" class="px-3.5 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold cursor-pointer transition inline-flex items-center gap-1.5 shadow">' +
                                     '<svg class="vp-ico" aria-hidden="true"><use href="#i-print"/></svg> Cartaz QR Code' +
                                 '</button>' +
@@ -11508,6 +11653,68 @@ function applyRondaLab() {
                         '</div>' +
                     '</div>';
                 document.body.appendChild(am);
+            }
+            if (!document.getElementById('vrNewRequestModal')) {
+                var nm = document.createElement('div');
+                nm.id = 'vrNewRequestModal';
+                nm.className = 'fixed inset-0 bg-[#001229]/75 vp-modal-overlay hidden flex items-center justify-center p-3 sm:p-4';
+                nm.onclick = function (e) { if (e.target === nm) window.VoithRequests.closeNewRequestModal(); };
+                nm.innerHTML =
+                    '<div class="bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[92vh] flex flex-col">' +
+                        '<div class="bg-[#001833] text-white px-5 py-4 flex items-center justify-between shrink-0">' +
+                            '<div>' +
+                                '<div class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#00A8E8]">Qualidade &amp; Metrologia</div>' +
+                                '<h3 class="font-display font-bold text-base mt-0.5">Solicitação de Instrumentos</h3>' +
+                            '</div>' +
+                            '<button type="button" onclick="window.VoithRequests.closeNewRequestModal()" class="text-white/80 hover:text-white text-lg font-bold cursor-pointer">&times;</button>' +
+                        '</div>' +
+                        '<form id="vrNewReqForm" onsubmit="window.VoithRequests.submitNewRequestModal(event)" class="p-5 space-y-3.5 overflow-y-auto flex-1 text-xs">' +
+                            '<div id="vrNrErr" class="hidden p-2.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-300 font-bold"></div>' +
+                            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                                '<div>' +
+                                    '<div class="flex items-center justify-between mb-1"><label class="text-[10px] font-bold uppercase text-slate-500">Solicitante *</label><button type="button" onclick="window.VoithRequests.fillNewReqMe()" class="text-[10px] font-bold text-[#004C97] dark:text-[#00A8E8] hover:underline cursor-pointer">Usar meu nome</button></div>' +
+                                    '<input type="text" id="vrNrName" required placeholder="Ex: Carlos Silva" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold">' +
+                                '</div>' +
+                                '<div>' +
+                                    '<label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Matrícula / Registro *</label>' +
+                                    '<input type="text" id="vrNrBadge" required inputmode="numeric" placeholder="Ex: 10452" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-mono text-xs font-semibold">' +
+                                '</div>' +
+                            '</div>' +
+                            '<div>' +
+                                '<label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Instrumento Solicitado *</label>' +
+                                '<input type="text" id="vrNrInst" list="vrDlQualityInsts" oninput="window.VoithRequests.onNewReqInstInput(this.value)" required placeholder="Ex: Paquímetro Digital, Micrômetro, Torquímetro..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold">' +
+                                '<datalist id="vrDlQualityInsts"></datalist>' +
+                            '</div>' +
+                            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                                '<div>' +
+                                    '<label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Medidas / Faixa Necessária *</label>' +
+                                    '<input type="text" id="vrNrRange" required placeholder="Ex: 0 - 300 mm, 20 - 200 Nm" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs">' +
+                                '</div>' +
+                                '<div>' +
+                                    '<label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Área / Setor *</label>' +
+                                    '<input type="text" id="vrNrArea" list="dlSetores" required placeholder="Ex: Industrial, Ferroviária..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs">' +
+                                '</div>' +
+                            '</div>' +
+                            '<div>' +
+                                '<label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Motivo da Solicitação *</label>' +
+                                '<textarea id="vrNrReason" required rows="3" placeholder="Ex: Medição de eixo da ordem 45812..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></textarea>' +
+                            '</div>' +
+                            '<div>' +
+                                '<label class="block text-[10px] font-bold uppercase text-slate-500 mb-1.5">Prioridade</label>' +
+                                '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
+                                    '<button type="button" data-vrurg="Baixa" onclick="window.VoithRequests.setNewReqUrgency(\'Baixa\')" class="vr-urg-btn">Baixa</button>' +
+                                    '<button type="button" data-vrurg="Normal" onclick="window.VoithRequests.setNewReqUrgency(\'Normal\')" class="vr-urg-btn is-normal">Normal</button>' +
+                                    '<button type="button" data-vrurg="Alta" onclick="window.VoithRequests.setNewReqUrgency(\'Alta\')" class="vr-urg-btn">Alta</button>' +
+                                    '<button type="button" data-vrurg="Crítica" onclick="window.VoithRequests.setNewReqUrgency(\'Crítica\')" class="vr-urg-btn">Crítica</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="flex justify-end gap-2 pt-3 border-t border-[#DCE4EE] dark:border-[#172E4E]">' +
+                                '<button type="button" onclick="window.VoithRequests.closeNewRequestModal()" class="px-4 py-2 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] text-xs font-bold cursor-pointer">Cancelar</button>' +
+                                '<button type="submit" id="vrNrSubmitBtn" class="px-5 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white text-xs font-extrabold cursor-pointer">Enviar solicitação de instrumento</button>' +
+                            '</div>' +
+                        '</form>' +
+                    '</div>';
+                document.body.appendChild(nm);
             }
 
             ensureRbacAdminTab();
@@ -11795,6 +12002,7 @@ function applyRondaLab() {
         window.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 closeApproveModal();
+                closeNewRequestModal();
                 closeQrPosterModal();
             }
         });
@@ -11883,6 +12091,12 @@ function applyRondaLab() {
             load: loadRequests,
             render: renderRequests,
             setStatus: updateStatus,
+            openNewRequestModal: openNewRequestModal,
+            closeNewRequestModal: closeNewRequestModal,
+            setNewReqUrgency: setNewReqUrgency,
+            submitNewRequestModal: submitNewRequestModal,
+            fillNewReqMe: fillNewReqMe,
+            onNewReqInstInput: onNewReqInstInput,
             approveAndCustody: handleApproveClick,
             closeApproveModal: closeApproveModal,
             filterApproveList: renderApprovePickerList,
