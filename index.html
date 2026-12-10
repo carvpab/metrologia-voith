@@ -10302,10 +10302,11 @@ function applyRondaLab() {
         }
     })();
     </script>
-  <!-- === MÓDULO INTEGRADO: SOLICITAÇÕES + HIERARQUIA PRO (NUVEM) + EXCLUSÃO + MOBILE === -->
+ <!-- === MÓDULO INTEGRADO: SOLICITAÇÕES + CAUTELA AUTOMÁTICA + HIERARQUIA PRO (NUVEM) + MOBILE === -->
     <style id="voith-requests-panel-css">
         #resetPassModal { z-index: 2147483640 !important; }
         #confirmModal { z-index: 2147483642 !important; }
+        #vrApproveModal { z-index: 2147483639 !important; }
         #qrPosterModal { z-index: 2147483638 !important; }
         #navBtnRequests.hidden,
         #mobNavBtnRequests.hidden,
@@ -10337,7 +10338,7 @@ function applyRondaLab() {
         .vp-req-meta {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px 18px;
+            gap: 6px 14px;
             align-items: center;
         }
         .vp-req-meta-chip {
@@ -10367,6 +10368,33 @@ function applyRondaLab() {
         html.dark .vp-prio-normal { color: #7DD3FC; }
         html.dark .vp-prio-alta { color: #FCD34D; }
         html.dark .vp-prio-critica { color: #FDA4AF; }
+
+        /* Modal Aprovação + Seleção Rápida de Instrumento */
+        .vr-pick-item {
+            width: 100%;
+            text-align: left;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1.5px solid #DCE4EE;
+            background: #FFFFFF;
+            cursor: pointer;
+            transition: border-color 140ms ease, background-color 140ms ease;
+        }
+        .vr-pick-item:hover { border-color: #00A8E8; }
+        .vr-pick-item.is-selected {
+            border-color: #004C97;
+            background: #EFF6FF;
+            box-shadow: 0 0 0 2px rgba(0, 168, 232, 0.25);
+        }
+        html.dark .vr-pick-item {
+            background: #091527;
+            border-color: #172E4E;
+        }
+        html.dark .vr-pick-item:hover { border-color: #38BDF8; }
+        html.dark .vr-pick-item.is-selected {
+            border-color: #00A8E8;
+            background: #0D2342;
+        }
 
         /* Layout Aprimorado do Painel de Hierarquia */
         .vh-wrap { display: flex; flex-direction: column; gap: 16px; }
@@ -10426,12 +10454,7 @@ function applyRondaLab() {
             background: #061121;
             border-top-color: #172E4E;
         }
-
-        .vh-ladder {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
+        .vh-ladder { display: flex; flex-wrap: wrap; gap: 6px; }
         .vh-tier-chip {
             display: inline-flex;
             align-items: center;
@@ -10451,7 +10474,6 @@ function applyRondaLab() {
             background: rgba(15, 23, 42, 0.08);
         }
         html.dark .vh-tier-num { background: rgba(255, 255, 255, 0.12); }
-
         .vh-user-list { display: flex; flex-direction: column; gap: 8px; }
         .vh-user-row {
             display: flex;
@@ -10466,18 +10488,9 @@ function applyRondaLab() {
             transition: border-color 140ms ease;
         }
         .vh-user-row:hover { border-color: #93C5FD; }
-        html.dark .vh-user-row {
-            background: #061121;
-            border-color: #172E4E;
-        }
+        html.dark .vh-user-row { background: #061121; border-color: #172E4E; }
         html.dark .vh-user-row:hover { border-color: #00A8E8; }
-        .vh-user-info {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            min-width: 190px;
-            flex: 1;
-        }
+        .vh-user-info { display: flex; align-items: center; gap: 11px; min-width: 190px; flex: 1; }
         .vh-avatar {
             width: 36px;
             height: 36px;
@@ -10491,12 +10504,7 @@ function applyRondaLab() {
             color: #FFFFFF;
             flex-shrink: 0;
         }
-        .vh-user-controls {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px;
-        }
+        .vh-user-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .vh-select {
             padding: 7px 11px;
             border-radius: 9px;
@@ -10514,11 +10522,7 @@ function applyRondaLab() {
             border-color: #00A8E8;
             box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.16);
         }
-        html.dark .vh-select {
-            background: #0D1D34;
-            border-color: #23426B;
-            color: #F1F5F9;
-        }
+        html.dark .vh-select { background: #0D1D34; border-color: #23426B; color: #F1F5F9; }
         .vh-input {
             width: 100%;
             padding: 8px 11px;
@@ -10534,19 +10538,9 @@ function applyRondaLab() {
             border-color: #00A8E8;
             box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.16);
         }
-        html.dark .vh-input {
-            background: #0D1D34;
-            border-color: #23426B;
-            color: #F1F5F9;
-        }
-        .vh-rules-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
-        }
-        @media (min-width: 640px) {
-            .vh-rules-grid { grid-template-columns: 1fr 1fr; }
-        }
+        html.dark .vh-input { background: #0D1D34; border-color: #23426B; color: #F1F5F9; }
+        .vh-rules-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 640px) { .vh-rules-grid { grid-template-columns: 1fr 1fr; } }
         .vh-field-lbl {
             display: block;
             font-size: 10.5px;
@@ -10581,6 +10575,8 @@ function applyRondaLab() {
         var _reqLoaded = false;
         var _settingsCloudMissing = false;
         var _policySyncLabel = 'Cache local';
+        var _approvingBusy = false;
+        var _approveCtx = { req: null, selectedInstId: null };
 
         var HIERARCHY_TIERS = [
             { level: 10,  code: 'CONSULTA',    label: 'Consulta / Visitante',      bg: '#F1F5F9', fg: '#475569', bd: '#CBD5E1', av: '#64748B' },
@@ -10806,6 +10802,364 @@ function applyRondaLab() {
             }).join('');
         }
 
+        /* ==================== MOTOR DE APROVAÇÃO + CAUTELA AUTOMÁTICA ==================== */
+        function findExactInstrumentForRequest(req) {
+            var list = (window.VoithDB && VoithDB.state && VoithDB.state.instruments) || [];
+            var code = String(req.instrument_code || '').trim().toUpperCase();
+            if (!code && req.instrument_name) {
+                var m = String(req.instrument_name).match(/^([A-Z]{1,4}\d{3,8})/i);
+                if (m) code = m[1].toUpperCase();
+            }
+            if (!code) return null;
+            return list.find(function (i) {
+                return String(i.code || '').trim().toUpperCase() === code;
+            }) || null;
+        }
+
+        function isInstrumentIrregular(it) {
+            if (!it) return false;
+            var eff = typeof getEffectiveStatus === 'function' ? getEffectiveStatus(it) : String(it.status || '');
+            return eff === 'VENCIDA' || eff === 'EM REPARO' || eff === 'AGUARDANDO CALIBRAÇÃO';
+        }
+
+        function findSuggestedInstruments(req, searchText) {
+            var list = (window.VoithDB && VoithDB.state && VoithDB.state.instruments) || [];
+            var q = typeof normStr === 'function' ? normStr(searchText || '') : String(searchText || '').toLowerCase();
+            var reqNameNorm = typeof normStr === 'function' ? normStr(req.instrument_name || '') : '';
+            var reqRangeNorm = typeof normStr === 'function' ? normStr(req.measurement_range || '') : '';
+            var stopW = { de: 1, da: 1, do: 1, para: 1, com: 1, mm: 1, cm: 1, pol: 1, nm: 1 };
+            var reqTokens = reqNameNorm.split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 3 && !stopW[w]; });
+            var rangeNums = (reqRangeNorm.match(/\d+(?:[.,]\d+)?/g) || []).map(function (n) { return parseFloat(n.replace(',', '.')); }).filter(function (n) { return !isNaN(n); });
+            var targetMax = rangeNums.length ? Math.max.apply(null, rangeNums) : null;
+
+            var scored = [];
+            list.forEach(function (it) {
+                var hay = typeof normStr === 'function' ? normStr([it.code, it.desc, it.min, it.max, it.local, it.setor].join(' ')) : '';
+                if (q) {
+                    var qWords = q.split(/\s+/).filter(Boolean);
+                    for (var i = 0; i < qWords.length; i++) {
+                        if (hay.indexOf(qWords[i]) === -1) return;
+                    }
+                }
+                var sc = 0;
+                if (req.instrument_code && String(it.code || '').toUpperCase() === String(req.instrument_code).toUpperCase()) sc += 500;
+                var descNorm = typeof normStr === 'function' ? normStr(it.desc || '') : '';
+                var matchedTokens = 0;
+                reqTokens.forEach(function (tk) {
+                    var stem = tk.length > 4 && tk.charAt(tk.length - 1) === 's' ? tk.slice(0, -1) : tk;
+                    if (descNorm.indexOf(stem) !== -1 || hay.indexOf(stem) !== -1) matchedTokens++;
+                });
+                if (!q && reqTokens.length && matchedTokens === 0 && sc === 0) return;
+                sc += matchedTokens * 45;
+
+                if (targetMax !== null) {
+                    var maxVal = parseFloat(String(it.max || '').replace(',', '.').replace(/[^0-9.-]/g, ''));
+                    var minVal = parseFloat(String(it.min || '0').replace(',', '.').replace(/[^0-9.-]/g, ''));
+                    if (!isNaN(maxVal) && !isNaN(minVal) && minVal <= targetMax && maxVal >= targetMax) {
+                        sc += maxVal === targetMax ? 60 : 35;
+                    }
+                }
+
+                var isFree = !String(it.custodyHolder || '').trim();
+                var eff = typeof getEffectiveStatus === 'function' ? getEffectiveStatus(it) : '';
+                if (isFree) sc += 40;
+                if (eff === 'EM DIA') sc += 30;
+                else if (eff === 'PRÓXIMA DO VENCIMENTO') sc += 15;
+                if (q) sc += 10;
+
+                if (sc > 0) scored.push({ it: it, sc: sc });
+            });
+
+            scored.sort(function (a, b) { return b.sc - a.sc; });
+            return scored.slice(0, 12).map(function (x) { return x.it; });
+        }
+
+        async function executeApproveAndOpenCustody(req, it, formOpts) {
+            if (_approvingBusy) return false;
+            if (!window.VoithDB || !VoithDB.isEditor()) {
+                if (typeof openLoginModal === 'function') openLoginModal();
+                return false;
+            }
+            if (!req || !it) return false;
+
+            _approvingBusy = true;
+            try {
+                var nowObj = new Date();
+                var nowHm = nowObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                var holder = String((formOpts && formOpts.holder) || req.requester_name || '').trim();
+                var badge = String((formOpts && formOpts.badge != null ? formOpts.badge : req.requester_badge) || '').trim();
+                var sector = String((formOpts && formOpts.sector) || req.area_sector || it.setor || '').trim();
+                var returnTo = String((formOpts && formOpts.returnTo) || it.local || 'Qualidade / Metrologia').trim();
+                var dateOnly = toBRDateStr((formOpts && formOpts.dateBr) || todayBR()) || todayBR();
+                var timeHm = String((formOpts && formOpts.timeHm) || nowHm).trim() || nowHm;
+                var rawReason = String((formOpts && formOpts.reason) || req.reason || 'Solicitação via QR Code').trim();
+                var overrideWarn = String((formOpts && formOpts.overrideWarn) || '').trim();
+
+                var prefix = '[' + req.protocol + (badge ? ' • Matr. ' + badge : '') + '] ';
+                var reasonFull = rawReason.indexOf(req.protocol) === -1 ? (prefix + rawReason) : rawReason;
+
+                VoithDB.pushUndo('Aprovar Solicitação ' + req.protocol);
+
+                var snap = VoithDB.makeItemSnapshot(it);
+                it._baseRev = it.rev || 1;
+                it._baseSnapshot = snap;
+                it.custodyHolder = holder;
+                it.custodyReturnTo = returnTo;
+                it.custodyDate = dateOnly + ' ' + timeHm;
+                it.custodyTime = timeHm;
+                it.custodyReason = reasonFull;
+
+                var eff = typeof getEffectiveStatus === 'function' ? getEffectiveStatus(it) : String(it.status || '');
+                var auditEv = {
+                    module: 'Cautela',
+                    action: 'Aprovação QR',
+                    target: it.code,
+                    field: 'Posse',
+                    before: snap.custodyHolder || 'Livre',
+                    after: holder + (badge ? ' (Matr. ' + badge + ')' : ''),
+                    details: 'Solicitação ' + req.protocol + ' aprovada • ' + dateOnly + ' ' + timeHm + (overrideWarn ? ' | ' + overrideWarn : '')
+                };
+
+                var receipt = {
+                    id: Date.now(),
+                    eventType: 'RETIRADA',
+                    instrumentId: it.id,
+                    instrumentCode: it.code,
+                    instrumentDesc: it.desc,
+                    instrumentStatus: eff,
+                    holderName: holder,
+                    holderBadge: badge,
+                    holderSector: sector,
+                    returnTo: returnTo,
+                    reason: reasonFull,
+                    overrideWarning: overrideWarn,
+                    signatureData: '',
+                    clientPlatform: window.VOITH_PLATFORM || 'WEB'
+                };
+
+                var opName = (VoithDB.state.session && (VoithDB.state.session.displayName || VoithDB.state.session.username)) || '';
+
+                var results = await Promise.all([
+                    VoithCloud.saveDelta({ instUpsert: [it] }, [auditEv]),
+                    VoithCloud.callRpc({ action: 'save_custody_receipt', receipt: receipt }, true)
+                ]);
+
+                var rRes = results[1];
+                receipt.receiptCode = (rRes && rRes.receiptCode) || ('CT-' + String(receipt.id).slice(-5));
+                receipt.integrityHash = (rRes && rRes.integrityHash) || 'OFFLINE-QUEUED';
+                receipt.createdAt = nowObj.toISOString();
+                receipt.operatorName = opName;
+                if (Array.isArray(VoithDB.state.receipts)) {
+                    VoithDB.state.receipts.unshift(receipt);
+                }
+
+                var noteSummary = 'Cautela ' + receipt.receiptCode + ' aberta em ' + dateOnly + ' às ' + timeHm + ' (' + it.code + ' • ' + holder + (badge ? ' • Matr. ' + badge : '') + ')';
+
+                var patchRes = await fetch(getSupabaseUrl() + '/rest/v1/voith_instrument_requests?id=eq.' + encodeURIComponent(req.id), {
+                    method: 'PATCH',
+                    headers: getSupabaseHeaders(),
+                    body: JSON.stringify({
+                        status: 'ENTREGUE',
+                        instrument_code: it.code,
+                        quality_notes: noteSummary,
+                        updated_at: new Date().toISOString()
+                    })
+                });
+                if (!patchRes.ok) throw new Error('HTTP ' + patchRes.status + ' ao atualizar solicitação');
+
+                closeApproveModal();
+                if (typeof renderAllViews === 'function') renderAllViews();
+                if (typeof updateSidebarCounts === 'function') updateSidebarCounts();
+                await loadRequests(false);
+
+                if (typeof showToast === 'function') {
+                    showToast('Aprovado! Cautela aberta para ' + holder + ' (' + it.code + ' • ' + dateOnly + ' ' + timeHm + ').', 'ok');
+                }
+                return true;
+            } catch (err) {
+                if (typeof showToast === 'function') {
+                    showToast('Erro ao aprovar e abrir cautela: ' + err.message, 'err');
+                }
+                return false;
+            } finally {
+                _approvingBusy = false;
+            }
+        }
+
+        function handleApproveClick(reqId) {
+            if (!canAccessRequestsPanel()) return;
+            var req = _reqItems.find(function (x) { return Number(x.id) === Number(reqId); });
+            if (!req) return;
+
+            var exactInst = findExactInstrumentForRequest(req);
+            var isFree = exactInst && !String(exactInst.custodyHolder || '').trim();
+            var isIrreg = exactInst && isInstrumentIrregular(exactInst);
+
+            if (exactInst && isFree && !isIrreg) {
+                executeApproveAndOpenCustody(req, exactInst, null);
+                return;
+            }
+
+            openApproveModal(req, exactInst);
+        }
+
+        function openApproveModal(req, preMatchedInst) {
+            var m = document.getElementById('vrApproveModal');
+            if (!m) return;
+            _approveCtx.req = req;
+            _approveCtx.selectedInstId = preMatchedInst ? preMatchedInst.id : null;
+
+            var nowObj = new Date();
+            var nowHm = nowObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            document.getElementById('vrApProto').textContent = req.protocol || 'SOL';
+            document.getElementById('vrApReqSummary').innerHTML =
+                '<strong>' + escHtml(req.instrument_name) + '</strong>' +
+                ' • Medidas: <span class="font-mono">' + escHtml(req.measurement_range || '-') + '</span>' +
+                ' • Área: <strong>' + escHtml(req.area_sector || '-') + '</strong>';
+
+            var warnEl = document.getElementById('vrApAlertBox');
+            if (!preMatchedInst) {
+                warnEl.textContent = 'O solicitante não informou o código exato do instrumento. Selecione abaixo qual unidade física você está entregando para abrir a cautela automaticamente.';
+                warnEl.className = 'p-3 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-400/30 text-sky-800 dark:text-sky-200 text-xs font-semibold';
+            } else if (String(preMatchedInst.custodyHolder || '').trim()) {
+                warnEl.textContent = 'Atenção: ' + preMatchedInst.code + ' consta atualmente em posse de "' + preMatchedInst.custodyHolder + '". Escolha outro instrumento livre abaixo ou confirme a transferência.';
+                warnEl.className = 'p-3 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-400/30 text-amber-800 dark:text-amber-200 text-xs font-semibold';
+            } else {
+                var effW = typeof getEffectiveStatus === 'function' ? getEffectiveStatus(preMatchedInst) : '';
+                warnEl.textContent = 'Trava Metrológica: ' + preMatchedInst.code + ' está com status "' + effW + '". Escolha outro instrumento em dia abaixo ou justifique para liberar.';
+                warnEl.className = 'p-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-200 text-xs font-semibold';
+            }
+
+            document.getElementById('vrApSearchInp').value = '';
+            document.getElementById('vrApHolderInp').value = req.requester_name || '';
+            document.getElementById('vrApBadgeInp').value = req.requester_badge || '';
+            document.getElementById('vrApSectorInp').value = req.area_sector || '';
+            document.getElementById('vrApDateInp').value = todayBR();
+            document.getElementById('vrApTimeInp').value = nowHm;
+            document.getElementById('vrApReturnInp').value = (preMatchedInst && preMatchedInst.local) ? preMatchedInst.local : 'Qualidade / Metrologia';
+            document.getElementById('vrApReasonInp').value = req.reason || '';
+
+            renderApprovePickerList();
+            syncApproveSelectionState();
+            m.classList.remove('hidden');
+        }
+
+        function closeApproveModal() {
+            var m = document.getElementById('vrApproveModal');
+            if (m) m.classList.add('hidden');
+            _approveCtx.req = null;
+            _approveCtx.selectedInstId = null;
+        }
+
+        function renderApprovePickerList() {
+            var cont = document.getElementById('vrApPickList');
+            if (!cont || !_approveCtx.req) return;
+            var q = (document.getElementById('vrApSearchInp') || {}).value || '';
+            var items = findSuggestedInstruments(_approveCtx.req, q);
+            if (!items.length) {
+                cont.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">Nenhum instrumento encontrado. Digite o código ou nome acima para buscar na frota completa.</div>';
+                return;
+            }
+            cont.innerHTML = items.map(function (it) {
+                var sel = Number(_approveCtx.selectedInstId) === Number(it.id);
+                var eff = typeof getEffectiveStatus === 'function' ? getEffectiveStatus(it) : '';
+                var hasCust = Boolean(String(it.custodyHolder || '').trim());
+                var rangeTxt = [it.min, it.max].filter(Boolean).join(' ~ ');
+                return '<button type="button" onclick="window.VoithRequests.pickApproveInst(' + it.id + ')" class="vr-pick-item' + (sel ? ' is-selected' : '') + '">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                        '<div class="min-w-0 flex items-center gap-2">' +
+                            '<span class="font-mono font-extrabold text-xs text-[#004C97] dark:text-[#00A8E8]">' + escHtml(it.code) + '</span>' +
+                            '<span class="font-bold text-xs truncate">' + escHtml(it.desc) + '</span>' +
+                        '</div>' +
+                        '<div class="shrink-0">' + (typeof getStatusBadgeHtml === 'function' ? getStatusBadgeHtml(eff) : escHtml(eff)) + '</div>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 mt-1">' +
+                        (rangeTxt ? '<span class="font-mono">Faixa: ' + escHtml(rangeTxt) + '</span>' : '') +
+                        '<span>Local: <strong>' + escHtml(it.local || 'Sem local') + '</strong></span>' +
+                        (hasCust ? '<span class="text-amber-700 dark:text-amber-300 font-bold">Em posse: ' + escHtml(it.custodyHolder) + '</span>' : '<span class="text-emerald-600 dark:text-emerald-400 font-bold">Livre</span>') +
+                    '</div>' +
+                '</button>';
+            }).join('');
+        }
+
+        function pickApproveInst(instId) {
+            _approveCtx.selectedInstId = Number(instId);
+            var it = (VoithDB.state.instruments || []).find(function (x) { return Number(x.id) === Number(instId); });
+            if (it) {
+                var retInp = document.getElementById('vrApReturnInp');
+                if (retInp) retInp.value = it.local || 'Qualidade / Metrologia';
+            }
+            renderApprovePickerList();
+            syncApproveSelectionState();
+        }
+
+        function syncApproveSelectionState() {
+            var it = (VoithDB.state.instruments || []).find(function (x) { return Number(x.id) === Number(_approveCtx.selectedInstId); });
+            var btn = document.getElementById('vrApConfirmBtn');
+            var lockBox = document.getElementById('vrApLockBox');
+            var selLbl = document.getElementById('vrApSelectedLbl');
+
+            if (!it) {
+                if (btn) { btn.disabled = true; btn.textContent = 'Selecione um Instrumento'; }
+                if (lockBox) lockBox.classList.add('hidden');
+                if (selLbl) selLbl.textContent = 'Nenhum instrumento selecionado';
+                return;
+            }
+
+            if (selLbl) selLbl.textContent = 'Selecionado: ' + it.code + ' — ' + it.desc;
+            if (btn) { btn.disabled = false; btn.textContent = 'Aprovar & Abrir Cautela (' + it.code + ')'; }
+
+            var irreg = isInstrumentIrregular(it);
+            if (lockBox) {
+                lockBox.classList.toggle('hidden', !irreg);
+                if (irreg) {
+                    var eff = typeof getEffectiveStatus === 'function' ? getEffectiveStatus(it) : '';
+                    document.getElementById('vrApLockTitle').textContent = 'TRAVA METROLÓGICA (' + eff + ')';
+                    document.getElementById('vrApLockChk').checked = false;
+                    document.getElementById('vrApLockJust').value = '';
+                }
+            }
+        }
+
+        function submitApproveModal() {
+            if (!_approveCtx.req) return;
+            var it = (VoithDB.state.instruments || []).find(function (x) { return Number(x.id) === Number(_approveCtx.selectedInstId); });
+            if (!it) {
+                if (typeof showToast === 'function') showToast('Selecione o instrumento que será entregue.', 'warn');
+                return;
+            }
+            var holder = (document.getElementById('vrApHolderInp').value || '').trim();
+            if (!holder) {
+                if (typeof showToast === 'function') showToast('Informe quem está retirando o instrumento.', 'err');
+                return;
+            }
+
+            var overrideWarn = '';
+            var lockBox = document.getElementById('vrApLockBox');
+            if (lockBox && !lockBox.classList.contains('hidden')) {
+                var ack = document.getElementById('vrApLockChk').checked;
+                var just = (document.getElementById('vrApLockJust').value || '').trim();
+                if (!ack || !just) {
+                    if (typeof showToast === 'function') showToast('Trava Metrológica: marque a ciência e informe a justificativa.', 'err');
+                    return;
+                }
+                overrideWarn = document.getElementById('vrApLockTitle').textContent + ': ' + just;
+            }
+
+            executeApproveAndOpenCustody(_approveCtx.req, it, {
+                holder: holder,
+                badge: (document.getElementById('vrApBadgeInp').value || '').trim(),
+                sector: (document.getElementById('vrApSectorInp').value || '').trim(),
+                dateBr: (document.getElementById('vrApDateInp').value || '').trim(),
+                timeHm: (document.getElementById('vrApTimeInp').value || '').trim(),
+                returnTo: (document.getElementById('vrApReturnInp').value || '').trim(),
+                reason: (document.getElementById('vrApReasonInp').value || '').trim(),
+                overrideWarn: overrideWarn
+            });
+        }
+
+        /* ==================== ABA HIERARQUIA NO PAINEL ADMIN ==================== */
         function ensureRbacAdminTab() {
             var otaPane = document.getElementById('admPaneOta');
             if (!otaPane) return;
@@ -10843,7 +11197,7 @@ function applyRondaLab() {
                             '<div class="vh-card-head">' +
                                 '<div>' +
                                     '<div class="vh-card-title"><svg class="vp-ico" aria-hidden="true"><use href="#i-shield-halved"/></svg> Controle de Acesso — Painel de Solicitações (QR Code)</div>' +
-                                    '<div class="vh-card-sub">Configure quem pode visualizar, atender e excluir pedidos vindos da fábrica.</div>' +
+                                    '<div class="vh-card-sub">Configure quem pode visualizar, aprovar e excluir pedidos vindos da fábrica.</div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="vh-card-body">' +
@@ -10972,6 +11326,7 @@ function applyRondaLab() {
             }
         }
 
+        /* ==================== INJEÇÃO DE INTERFACE ==================== */
         function injectRequestsUI() {
             var labNav = document.querySelector('#vpSidebar [data-nav="lab"]');
             if (labNav && !document.getElementById('navBtnRequests')) {
@@ -11016,7 +11371,7 @@ function applyRondaLab() {
                 sec.innerHTML =
                     '<div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-7 py-5 space-y-5">' +
                         '<div class="flex flex-wrap items-center justify-between gap-3">' +
-                            '<div class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Gerencie os pedidos de instrumentos enviados pela fábrica via QR Code e emita o cartaz oficial.</div>' +
+                            '<div class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Aprove solicitações da fábrica (QR Code) para abrir a cautela automaticamente com data, hora e matrícula.</div>' +
                             '<div class="flex flex-wrap items-center gap-2 text-xs">' +
                                 '<button type="button" onclick="window.VoithRequests.openQrPosterModal()" class="px-3.5 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold cursor-pointer transition inline-flex items-center gap-1.5 shadow">' +
                                     '<svg class="vp-ico" aria-hidden="true"><use href="#i-print"/></svg> Cartaz QR Code' +
@@ -11046,7 +11401,7 @@ function applyRondaLab() {
                             '<div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">' +
                                 '<div class="relative flex-1 max-w-md">' +
                                     '<svg class="vp-ico absolute left-3.5 top-3 text-slate-400 text-sm" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>' +
-                                    '<input type="text" id="vrSearchInp" oninput="window.VoithRequests.render()" placeholder="Buscar solicitante, instrumento, área ou protocolo..." class="w-full pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#004C97]">' +
+                                    '<input type="text" id="vrSearchInp" oninput="window.VoithRequests.render()" placeholder="Buscar solicitante, matrícula, instrumento, área ou protocolo..." class="w-full pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#004C97]">' +
                                 '</div>' +
                                 '<div class="flex flex-wrap items-center gap-2 text-xs">' +
                                     '<select id="vrStatusSel" onchange="window.VoithRequests.render()" class="px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-bold">' +
@@ -11096,6 +11451,63 @@ function applyRondaLab() {
                         '</div>' +
                     '</div>';
                 document.body.appendChild(m);
+            }
+
+            if (!document.getElementById('vrApproveModal')) {
+                var am = document.createElement('div');
+                am.id = 'vrApproveModal';
+                am.className = 'fixed inset-0 bg-[#001229]/75 vp-modal-overlay hidden flex items-center justify-center p-3 sm:p-4';
+                am.onclick = function (e) { if (e.target === am) window.VoithRequests.closeApproveModal(); };
+                am.innerHTML =
+                    '<div class="bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col">' +
+                        '<div class="bg-[#001833] text-white px-5 py-4 flex items-center justify-between shrink-0">' +
+                            '<div>' +
+                                '<div class="flex items-center gap-2">' +
+                                    '<span id="vrApProto" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#00A8E8] text-[#001429]">SOL</span>' +
+                                    '<span class="text-[11px] text-sky-300 font-bold uppercase tracking-wider">Aprovar &amp; Abrir Cautela</span>' +
+                                '</div>' +
+                                '<div id="vrApReqSummary" class="text-xs text-slate-200 mt-1">-</div>' +
+                            '</div>' +
+                            '<button type="button" onclick="window.VoithRequests.closeApproveModal()" class="text-white/80 hover:text-white text-lg font-bold cursor-pointer">&times;</button>' +
+                        '</div>' +
+                        '<div class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">' +
+                            '<div id="vrApAlertBox"></div>' +
+                            '<div class="space-y-2">' +
+                                '<div class="flex items-center justify-between gap-2">' +
+                                    '<label class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">1. Escolha o Instrumento da Frota *</label>' +
+                                    '<span id="vrApSelectedLbl" class="font-mono text-[10px] font-bold text-[#004C97] dark:text-[#00A8E8] truncate"></span>' +
+                                '</div>' +
+                                '<input type="text" id="vrApSearchInp" oninput="window.VoithRequests.filterApproveList()" placeholder="Buscar código (ex: AC401573) ou nome do instrumento..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold">' +
+                                '<div id="vrApPickList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>' +
+                            '</div>' +
+                            '<div id="vrApLockBox" class="hidden bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 rounded-xl p-3 space-y-2">' +
+                                '<div id="vrApLockTitle" class="font-extrabold text-rose-700 dark:text-rose-300">TRAVA METROLÓGICA</div>' +
+                                '<label class="flex items-center gap-2 cursor-pointer text-rose-800 dark:text-rose-200"><input type="checkbox" id="vrApLockChk" class="rounded"><span>Confirmo ciência do status irregular para esta entrega.</span></label>' +
+                                '<input type="text" id="vrApLockJust" placeholder="Justificativa obrigatória para auditoria..." class="w-full px-3 py-1.5 bg-white dark:bg-[#091527] border border-rose-300 dark:border-rose-500/40 rounded-lg text-xs">' +
+                            '</div>' +
+                            '<div class="pt-3 border-t border-[#DCE4EE] dark:border-[#172E4E] space-y-3">' +
+                                '<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">2. Dados da Cautela (Preenchidos Automaticamente)</div>' +
+                                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+                                    '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Quem Pegou *</label><input type="text" id="vrApHolderInp" class="w-full px-3 py-1.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-bold text-xs"></div>' +
+                                    '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Matrícula</label><input type="text" id="vrApBadgeInp" class="w-full px-3 py-1.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-mono text-xs"></div>' +
+                                '</div>' +
+                                '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">' +
+                                    '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Data</label><input type="text" id="vrApDateInp" oninput="maskBRDate(this)" maxlength="10" class="w-full px-3 py-1.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-mono text-xs font-bold"></div>' +
+                                    '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Horário</label><input type="text" id="vrApTimeInp" maxlength="5" class="w-full px-3 py-1.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-mono text-xs font-bold"></div>' +
+                                    '<div class="col-span-2 sm:col-span-1"><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Área / Setor</label><input type="text" id="vrApSectorInp" class="w-full px-3 py-1.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div>' +
+                                '</div>' +
+                                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+                                    '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Devolver Para</label><input type="text" id="vrApReturnInp" list="dlDestinos" class="w-full px-3 py-1.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold"></div>' +
+                                    '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Motivo</label><input type="text" id="vrApReasonInp" class="w-full px-3 py-1.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="px-5 py-3.5 bg-[#F7F9FC] dark:bg-[#061121] border-t border-[#DCE4EE] dark:border-[#172E4E] flex justify-end gap-2 shrink-0">' +
+                            '<button type="button" onclick="window.VoithRequests.closeApproveModal()" class="px-4 py-2 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] text-xs font-bold cursor-pointer">Cancelar</button>' +
+                            '<button type="button" id="vrApConfirmBtn" onclick="window.VoithRequests.submitApproveModal()" disabled class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-extrabold cursor-pointer">Aprovar &amp; Abrir Cautela</button>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(am);
             }
 
             ensureRbacAdminTab();
@@ -11194,7 +11606,7 @@ function applyRondaLab() {
                 if (fSt && x.status !== fSt) return false;
                 if (fPr && normalizePrioKey(x.urgency) !== fPr) return false;
                 if (q) {
-                    var hay = normStr([x.protocol, x.requester_name, x.requester_badge, x.instrument_name, x.instrument_code, x.measurement_range, x.area_sector, x.reason, x.urgency].join(' '));
+                    var hay = normStr([x.protocol, x.requester_name, x.requester_badge, x.instrument_name, x.instrument_code, x.measurement_range, x.area_sector, x.reason, x.urgency, x.quality_notes].join(' '));
                     if (hay.indexOf(q) === -1) return false;
                 }
                 return true;
@@ -11217,21 +11629,34 @@ function applyRondaLab() {
                 var dt = req.created_at ? new Date(req.created_at).toLocaleString('pt-BR') : '-';
                 var pKey = normalizePrioKey(req.urgency);
                 var pLbl = getPrioLabel(req.urgency);
-                var stCls = req.status === 'ENTREGUE' ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                var isDelivered = req.status === 'ENTREGUE';
+                var stCls = isDelivered ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                     : (req.status === 'SEPARADO' ? 'bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                     : (req.status === 'RECUSADO' ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
                     : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'));
 
-                var matchedInst = req.instrument_code && VoithDB.state.instruments.find(function (i) {
-                    return String(i.code || '').toUpperCase() === String(req.instrument_code || '').toUpperCase();
-                });
+                var matchedInst = findExactInstrumentForRequest(req);
+                var instInCustody = matchedInst && Boolean(String(matchedInst.custodyHolder || '').trim());
+
+                var actionsHtml = '';
+                if (isDelivered) {
+                    actionsHtml =
+                        (matchedInst
+                            ? '<button type="button" onclick="' + (instInCustody ? ('openCustodyItemDetail(' + matchedInst.id + ')') : ('openInspectorModal(' + matchedInst.id + ')')) + '" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer inline-flex items-center gap-1.5">' + (instInCustody ? 'Ver Cautela Ativa (' + escHtml(matchedInst.code) + ')' : 'Abrir Ficha (' + escHtml(matchedInst.code) + ')') + '</button>'
+                            : '<span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Solicitação entregue</span>');
+                } else {
+                    actionsHtml =
+                        '<button type="button" onclick="window.VoithRequests.approveAndCustody(' + req.id + ')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer inline-flex items-center gap-1.5 shadow"><svg class="vp-ico text-[11px]" aria-hidden="true"><use href="#i-handshake"/></svg><span>Aprovar &amp; Abrir Cautela</span></button>' +
+                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'SEPARADO\')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">Em Separação</button>' +
+                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'RECUSADO\')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-300 font-bold cursor-pointer">Recusar</button>';
+                }
 
                 return '<div class="vp-req-card vp-req-st-' + escHtml(req.status) + ' p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0D1D34] border border-[#DCE4EE] dark:border-[#172E4E] space-y-2.5 text-xs">' +
                     '<div class="flex flex-wrap items-center justify-between gap-2">' +
                         '<div class="flex flex-wrap items-center gap-2">' +
                             '<span class="font-mono font-extrabold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(req.protocol) + '</span>' +
                             '<span class="font-bold text-sm">' + escHtml(req.requester_name) + '</span>' +
-                            (req.requester_badge ? '<span class="font-mono text-[11px] text-slate-400">(Matr. ' + escHtml(req.requester_badge) + ')</span>' : '') +
+                            (req.requester_badge ? '<span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">(Matr. ' + escHtml(req.requester_badge) + ')</span>' : '') +
                         '</div>' +
                         '<div class="flex flex-wrap items-center gap-1.5">' +
                             '<span class="vp-prio-badge vp-prio-' + pKey + '">' + escHtml(pLbl) + '</span>' +
@@ -11245,13 +11670,11 @@ function applyRondaLab() {
                         '<span class="vp-req-meta-chip"><strong>Área:</strong> ' + escHtml(req.area_sector) + '</span>' +
                     '</div>' +
                     '<div class="text-slate-600 dark:text-slate-300"><strong>Motivo:</strong> ' + escHtml(req.reason) + '</div>' +
+                    (req.quality_notes ? '<div class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/30 text-emerald-800 dark:text-emerald-300 font-semibold text-[11px]">✓ ' + escHtml(req.quality_notes) + '</div>' : '') +
                     '<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#DCE4EE] dark:border-[#172E4E]">' +
-                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'SEPARADO\')" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">Em Separação</button>' +
-                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'ENTREGUE\')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Marcar Entregue</button>' +
-                        '<button type="button" onclick="window.VoithRequests.setStatus(' + req.id + ', \'RECUSADO\')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 text-rose-700 dark:text-rose-300 font-bold cursor-pointer">Recusar</button>' +
+                        actionsHtml +
                         '<div class="ml-auto flex items-center gap-1.5">' +
-                            (matchedInst ? '<button type="button" onclick="openCustodyForItem(' + matchedInst.id + ')" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">Registrar Cautela</button>' : '') +
-                            (allowDel ? '<button type="button" onclick="window.VoithRequests.confirmDelete(' + req.id + ')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer inline-flex items-center gap-1" title="Excluir solicitação permanentemente"><svg class="vp-ico text-[11px]" aria-hidden="true"><use href="#i-trash"/></svg><span>Excluir</span></button>' : '') +
+                            (allowDel ? '<button type="button" onclick="window.VoithRequests.confirmDelete(' + req.id + ')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer inline-flex items-center gap-1" title="Excluir solicitação permanentemente"><svg class="vp-ico text-[11px]" aria-hidden="true"><use href="#i-trash"/></svg><span>Excluir</span></button>' : '') +
                         '</div>' +
                     '</div>' +
                 '</div>';
@@ -11287,7 +11710,7 @@ function applyRondaLab() {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 var deleted = await r.json();
                 if (!Array.isArray(deleted) || !deleted.length) {
-                    throw new Error('Permissão DELETE não liberada no Supabase (execute o SQL de DELETE).');
+                    throw new Error('Permissão DELETE não liberada no Supabase.');
                 }
                 _reqItems = _reqItems.filter(function (x) { return Number(x.id) !== Number(id); });
                 updatePendingBadge();
@@ -11369,6 +11792,13 @@ function applyRondaLab() {
             if (typeof window.setAdminTab === 'function') window.setAdminTab('rbac');
         }, true);
 
+        window.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeApproveModal();
+                closeQrPosterModal();
+            }
+        });
+
         var _origSetAdminTab = window.setAdminTab;
         window.setAdminTab = function (tab) {
             ensureRbacAdminTab();
@@ -11432,7 +11862,7 @@ function applyRondaLab() {
                 var tEl = document.getElementById('topbarViewTitle');
                 var sEl = document.getElementById('topbarViewSub');
                 if (tEl) tEl.textContent = 'Solicitações';
-                if (sEl) sEl.textContent = 'Pedidos de instrumentos via QR Code e cartaz de impressão';
+                if (sEl) sEl.textContent = 'Pedidos de instrumentos via QR Code e abertura automática de cautela';
                 loadSettingsFromCloud();
                 loadRequests(false);
                 return;
@@ -11453,6 +11883,11 @@ function applyRondaLab() {
             load: loadRequests,
             render: renderRequests,
             setStatus: updateStatus,
+            approveAndCustody: handleApproveClick,
+            closeApproveModal: closeApproveModal,
+            filterApproveList: renderApprovePickerList,
+            pickApproveInst: pickApproveInst,
+            submitApproveModal: submitApproveModal,
             confirmDelete: confirmDeleteRequest,
             openQrPosterModal: openQrPosterModal,
             closeQrPosterModal: closeQrPosterModal,
