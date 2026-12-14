@@ -399,13 +399,18 @@
         if (/aguardando|reparo|laborat/i.test(norm(effStatus))) this.labCodes.add(code);
 
         const searchStr = norm(`${code} ${desc} ${setor} ${local} ${resp} ${cc} ${o.custodyHolder || ""} ${range.display} ${effStatus}`);
+        const wordsArr = searchStr.split(/[^a-z0-9]+/).filter(Boolean);
+        const primaryArr = norm(`${code} ${desc}`).split(/[^a-z0-9]+/).filter(Boolean);
         const item = {
           id: o.id, raw: o, code, desc, setor, local, resp, cc, obs, effStatus,
           validade: dateInfo.str || String(o.proxCal || "").trim(),
           dateInfo, faixa: range.display, hasFaixa: range.hasFaixa, min: range.min, max: range.max,
           typeId: typeInfo.id, typeLabel: typeInfo.label,
           _search: searchStr,
-          _words: searchStr.split(/[^a-z0-9]+/).filter(Boolean)
+          _words: wordsArr,
+          _phonWords: wordsArr.map((w) => phoneticNorm(w)),
+          _primaryWords: primaryArr,
+          _primaryPhonWords: primaryArr.map((w) => phoneticNorm(w))
         };
 
         if (!dupGroups.has(code)) dupGroups.set(code, []);
@@ -1566,17 +1571,19 @@
       const rng = getItemRange(it, cached);
       const hayStr = cached ? cached._search : norm(`${it.code} ${it.desc} ${it.setor} ${it.local} ${it.resp} ${it.cc} ${it.obs} ${it.custodyHolder || ""} ${rng.display} ${eff}`);
       const words = cached ? cached._words : hayStr.split(/[^a-z0-9]+/).filter(Boolean);
-      const primaryWords = norm(`${it.code} ${it.desc}`).split(/[^a-z0-9]+/).filter(Boolean);
+      const phonWords = cached ? cached._phonWords : null;
+      const primaryWords = cached ? cached._primaryWords : norm(`${it.code} ${it.desc}`).split(/[^a-z0-9]+/).filter(Boolean);
+      const primaryPhonWords = cached ? cached._primaryPhonWords : null;
 
       let textScore = 0;
       for (let i = 0; i < pq.textTokens.length; i++) {
         const tk = pq.textTokens[i];
         const stem = tk.length > 4 && tk.endsWith("s") ? tk.slice(0, -1) : tk;
-        const scMain = fuzzyTokenScore(tk, words);
-        const scStem = stem !== tk ? fuzzyTokenScore(stem, words) : 0;
+        const scMain = fuzzyTokenScore(tk, words, phonWords);
+        const scStem = stem !== tk ? fuzzyTokenScore(stem, words, phonWords) : 0;
         const bestSc = Math.max(scMain, scStem);
         if (bestSc <= 0) return 0;
-        const inPrimary = fuzzyTokenScore(tk, primaryWords) > 0 || (stem !== tk && fuzzyTokenScore(stem, primaryWords) > 0);
+        const inPrimary = fuzzyTokenScore(tk, primaryWords, primaryPhonWords) > 0 || (stem !== tk && fuzzyTokenScore(stem, primaryWords, primaryPhonWords) > 0);
         textScore += bestSc + (inPrimary ? 25 : 0);
       }
 
