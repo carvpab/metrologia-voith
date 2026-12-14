@@ -1,0 +1,73 @@
+name: Validar Sintaxe JS & HTML
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Checar sintaxe de todos os módulos JS e scripts inline
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const vm = require("vm");
+            const { execFileSync } = require("child_process");
+
+            let failed = false;
+
+            // 1. Valida sw.js e todos os arquivos em modules/*.js
+            const jsFiles = [];
+            if (fs.existsSync("sw.js")) jsFiles.push("sw.js");
+            if (fs.existsSync("modules")) {
+              for (const f of fs.readdirSync("modules")) {
+                if (f.endsWith(".js")) jsFiles.push(path.join("modules", f));
+              }
+            }
+
+            for (const file of jsFiles) {
+              try {
+                execFileSync(process.execPath, ["--check", file], { stdio: "pipe" });
+                console.log("OK:", file);
+              } catch (err) {
+                failed = true;
+                console.error("ERRO DE SINTAXE EM", file);
+                console.error(err.stderr ? err.stderr.toString() : err.message);
+              }
+            }
+
+            // 2. Valida blocos <script> inline em index.html e solicitar.html
+            for (const htmlFile of ["index.html", "solicitar.html"]) {
+              if (!fs.existsSync(htmlFile)) continue;
+              const html = fs.readFileSync(htmlFile, "utf8");
+              const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+              let m, idx = 0;
+              while ((m = re.exec(html)) !== null) {
+                idx++;
+                const code = (m[1] || "").trim();
+                if (!code) continue;
+                try {
+                  new vm.Script(code, { filename: `${htmlFile}#script-${idx}` });
+                  console.log(`OK: ${htmlFile} [script #${idx}]`);
+                } catch (err) {
+                  failed = true;
+                  console.error(`ERRO DE SINTAXE EM ${htmlFile} [script #${idx}]:`, err.message);
+                }
+              }
+            }
+
+            if (failed) process.exit(1);
+            console.log("Todos os arquivos passaram na validação de sintaxe!");
+          '
