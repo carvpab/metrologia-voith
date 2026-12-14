@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VOITH TURBO — Precision Metrology OS</title>
-    <meta name="theme-color" content="#001833">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23001833'/%3E%3Cpath d='M13 18h10l9 22 9-22h10L36 48h-8z' fill='%2300A8E8'/%3E%3C/svg%3E">
     <!-- Anti-FOUC: aplica Dark Mode antes da primeira pintura (0ms flash) -->
     <script>try{if(localStorage.getItem('voith_dark_mode_v312')==='true')document.documentElement.classList.add('dark');}catch(e){}</script>
-    <script>try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}if('caches' in window){caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('voith')!==-1)caches.delete(k);});});}}catch(e){}</script>
+    <script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}</script>
     <!-- Pré-conexão e pré-carregamento paralelo do Supabase (PostgreSQL) -->
     <link rel="preconnect" href="https://sowiybqammlsiyyqtvyt.supabase.co" crossorigin>
     <!-- Configuração Centralizada Voith v12 (Pronta p/ Supabase ou futura API Corporativa do TI) -->
@@ -9584,7 +9584,9 @@ function applyRondaLab() {
 
     </script>
 <!-- Integração Voith Upgrade Suite v4.4 -->
-    <script defer src="./modules/voith-upgrade-suite.js?v=e7ee038"></script>
+    <script defer src="./modules/voith-upgrade-suite.js?v=ff69c35"></script>
+    <script defer src="./modules/voith-visual-pro.js"></script>
+    <script defer src="./modules/voith-inventory-pro.js"></script>
     <script defer>
         (function () {
             var retries = 0;
