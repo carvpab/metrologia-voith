@@ -1,9 +1,8 @@
 /* ============================================================================
- * VOITH TURBO — VISUAL PRO ENGINE (v1.0)
+ * VOITH TURBO — VISUAL PRO ENGINE (v1.1)
  * - Mapa Visual Interativo da Fábrica (Armários & Bancadas por Zona)
- * - Central de Notificações Unificada (Sino no Topo)
  * - Tendência nos KPIs (Sparklines SVG + Delta Histórico)
- * - Transição Fluida de Números no Simulador de Horizonte + Skeletons
+ * - Transição Fluida de Números no Simulador de Horizonte
  * ============================================================================ */
 (function () {
   'use strict';
@@ -14,28 +13,13 @@
   var _floorViewMode = (function () {
     try { return localStorage.getItem(FLOOR_MODE_KEY) || 'map'; } catch (e) { return 'map'; }
   })();
-  var _pendingRequestsCache = [];
-  var _lastReqFetchMs = 0;
   var _animFrames = {};
-  var _notifOpen = false;
 
   function injectVisualStyles() {
     if (document.getElementById('vp-visual-pro-css')) return;
     var st = document.createElement('style');
     st.id = 'vp-visual-pro-css';
     st.textContent = [
-      /* Sino & Dropdown de Notificações (renderizado no body p/ não sofrer cortes no mobile) */
-      '#vpNotifPanel{position:fixed;top:60px;right:14px;width:min(380px,calc(100vw - 24px));max-height:min(76vh,540px);z-index:2147483300;background:#FFFFFF;color:#0F172A;border:1px solid #DCE4EE;border-radius:16px;box-shadow:0 24px 60px rgba(0,18,41,0.28);display:flex;flex-direction:column;overflow:hidden;animation:ckModalPop 160ms cubic-bezier(0.22,1,0.36,1);}',
-      'html.dark #vpNotifPanel{background:#091527;color:#F1F5F9;border-color:#23426B;box-shadow:0 24px 60px rgba(0,0,0,0.6);}',
-      'body.vp-factory-mode #vpNotifPanel{background:#0A0A0A!important;border-color:#FACC15!important;color:#FFFFFF!important;}',
-      '#vpNotifPanel.hidden{display:none!important;}',
-      '.vp-notif-item{width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid #EEF2F7;display:flex;align-items:flex-start;gap:10px;cursor:pointer;transition:background-color 120ms ease;}',
-      '.vp-notif-item:hover{background:#F3F6FA;}',
-      'html.dark .vp-notif-item{border-bottom-color:#172E4E;}',
-      'html.dark .vp-notif-item:hover{background:#0D1D34;}',
-      '.vp-notif-dot{width:8px;height:8px;border-radius:999px;margin-top:5px;flex-shrink:0;}',
-      '#vpNotifBadge.is-pulse{animation:ckSoftPulse 1.6s ease-in-out infinite;}',
-
       /* Planta Visual Interativa da Fábrica */
       '.vp-map-blueprint{background-image:linear-gradient(rgba(0,76,151,0.055) 1px,transparent 1px),linear-gradient(90deg,rgba(0,76,151,0.055) 1px,transparent 1px);background-size:20px 20px;background-color:#F8FAFD;border:1px solid #DCE4EE;border-radius:14px;padding:14px;}',
       'html.dark .vp-map-blueprint{background-image:linear-gradient(rgba(56,189,248,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.06) 1px,transparent 1px);background-color:#050F1E;border-color:#172E4E;}',
@@ -181,23 +165,20 @@
     var cur = computeFleetSnapshotForDate(inst, ref);
     recordDailyKpiSnapshot(cur);
 
-    // Animação suave dos números principais
     animateNumericText('heroCompliancePct', cur.pct, { decimals: 1, suffix: '%' });
     animateNumericText('kpiOverdue', cur.overdue, { decimals: 0 });
     animateNumericText('kpiSoon', cur.soon, { decimals: 0 });
     animateNumericText('kpiCustody', cur.custody, { decimals: 0 });
     animateNumericText('kpiMappedPct', cur.mappedPct, { decimals: 0, suffix: '%' });
 
-    // Série de 5 pontos reais (-60d, -45d, -30d, -15d, ref) para sparkline & delta
     var offsets = [-60, -45, -30, -15, 0];
     var series = offsets.map(function (dOff) {
       var d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + dOff, 12, 0, 0);
       return computeFleetSnapshotForDate(inst, d);
     });
-    var baseSnap = isSim ? computeFleetSnapshotForDate(inst, new Date()) : series[2]; // Hoje vs 30d atrás
+    var baseSnap = isSim ? computeFleetSnapshotForDate(inst, new Date()) : series[2];
     var refLabel = isSim ? 'vs Hoje' : 'vs 30d';
 
-    // 1. Delta no Anel de Conformidade
     var gaugeEl = document.getElementById('heroCompliancePct');
     if (gaugeEl && gaugeEl.parentElement) {
       var gDeltaEl = document.getElementById('vpHeroDeltaTag');
@@ -214,7 +195,6 @@
       gDeltaEl.style.color = dPct >= 0 ? '#6EE7B7' : '#FDA4AF';
     }
 
-    // Helper para injetar Sparkline + Delta nos 4 KPIs
     function mountCardTrend(numId, sparkVals, deltaNum, suffix, lowerIsBetter, color) {
       var numEl = document.getElementById(numId);
       if (!numEl) return;
@@ -241,7 +221,6 @@
     mountCardTrend('kpiOverdue', series.map(function (x) { return x.overdue; }), cur.overdue - baseSnap.overdue, '', true, '#E11D48');
     mountCardTrend('kpiSoon', series.map(function (x) { return x.soon; }), cur.soon - baseSnap.soon, '', true, '#F59E0B');
 
-    // Histórico real para Cautela e Mapeamento (usa localStorage quando disponível)
     var storedHist = {};
     try { storedHist = JSON.parse(localStorage.getItem(KPI_HIST_KEY) || '{}'); } catch (e) {}
     var hKeys = Object.keys(storedHist).sort();
@@ -269,7 +248,6 @@
     if (!grid || !grid.parentElement) return;
     var card = grid.parentElement;
 
-    // Injetar botão alternador Mapa Visual / Cartões no cabeçalho da seção
     var hdrRow = grid.previousElementSibling;
     if (hdrRow && !document.getElementById('vpFloorModeToggle')) {
       var rightWrap = document.createElement('div');
@@ -396,211 +374,7 @@
       '</div>';
   }
 
-  /* ==================== 4. CENTRAL DE NOTIFICAÇÕES (SINO NO TOPO) ==================== */
-  function injectNotificationBell() {
-    var topbarRight = document.getElementById('systemMenuWrap') && document.getElementById('systemMenuWrap').parentElement;
-    if (!topbarRight) return;
-
-    if (!document.getElementById('vpNotifBtn')) {
-      var btn = document.createElement('button');
-      btn.id = 'vpNotifBtn';
-      btn.type = 'button';
-      btn.onclick = function (e) { e.stopPropagation(); toggleNotifPanel(); };
-      btn.className = 'relative w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-white dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] text-slate-600 dark:text-slate-200 flex items-center justify-center cursor-pointer transition shrink-0';
-      btn.title = 'Central de Notificações';
-      btn.setAttribute('aria-label', 'Central de Notificações');
-      btn.innerHTML =
-        '<svg class="vp-ico text-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' +
-        '<span id="vpNotifBadge" class="ck-undo-dot hidden" style="background:#E11D48">0</span>';
-
-      var anchor = document.getElementById('themeToggleBtn') || document.getElementById('systemMenuWrap');
-      topbarRight.insertBefore(btn, anchor);
-    }
-
-    if (!document.getElementById('vpNotifPanel')) {
-      var panel = document.createElement('div');
-      panel.id = 'vpNotifPanel';
-      panel.className = 'hidden';
-      panel.onclick = function (e) { e.stopPropagation(); };
-      panel.innerHTML =
-        '<div class="bg-[#001833] text-white px-4 py-3 flex items-center justify-between shrink-0">' +
-          '<div class="flex items-center gap-2">' +
-            '<span class="font-display font-bold text-sm">Central de Notificações</span>' +
-            '<span id="vpNotifPanelCount" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#00A8E8] text-[#001429]">0</span>' +
-          '</div>' +
-          '<button type="button" onclick="window.VoithVisualPro.closeNotifPanel()" class="text-white/75 hover:text-white text-lg font-bold cursor-pointer">&times;</button>' +
-        '</div>' +
-        '<div id="vpNotifList" class="overflow-y-auto flex-1"></div>' +
-        '<div class="px-4 py-2.5 bg-[#F7F9FC] dark:bg-[#061121] border-t border-[#DCE4EE] dark:border-[#172E4E] flex items-center justify-between text-[11px] text-slate-500">' +
-          '<span id="vpNotifSyncInfo">Banco SQL: OK</span>' +
-          '<button type="button" onclick="window.VoithVisualPro.refreshNotifications(true)" class="font-bold text-[#004C97] dark:text-[#00A8E8] hover:underline cursor-pointer">Atualizar</button>' +
-        '</div>';
-      document.body.appendChild(panel);
-    }
-  }
-
-  async function fetchPendingRequestsForBell(force) {
-    if (!window.VoithDB || !VoithDB.isEditor()) { _pendingRequestsCache = []; return; }
-    var now = Date.now();
-    if (!force && (now - _lastReqFetchMs) < 25000) return;
-    _lastReqFetchMs = now;
-    try {
-      var cfg = window.VOITH_CONFIG || {};
-      var url = String(cfg.SUPABASE_URL || 'https://sowiybqammlsiyyqtvyt.supabase.co').replace(/\/+$/, '') +
-        '/rest/v1/voith_instrument_requests?status=eq.PENDENTE&select=id,protocol,requester_name,instrument_name,urgency,created_at&order=created_at.desc&limit=15';
-      var key = cfg.SUPABASE_KEY || '';
-      var hdrs = { 'Content-Type': 'application/json', 'apikey': key };
-      if (key.indexOf('eyJ') === 0) hdrs['Authorization'] = 'Bearer ' + key;
-      var r = await fetch(url, { headers: hdrs, cache: 'no-store' });
-      if (r.ok) _pendingRequestsCache = await r.json();
-    } catch (e) {}
-  }
-
-  function buildNotificationItems() {
-    var items = [];
-    var st = VoithDB && VoithDB.state;
-    if (!st) return items;
-    var ref = VoithDB.getRefDate();
-
-    // 1. Solicitações QR Pendentes (prioridade máxima)
-    (_pendingRequestsCache || []).forEach(function (req) {
-      var isCrit = /cr[ií]t|alt/i.test(String(req.urgency || ''));
-      items.push({
-        color: isCrit ? '#E11D48' : '#F59E0B',
-        tag: 'QR • ' + (req.urgency || 'Normal'),
-        title: req.protocol + ' — ' + req.instrument_name,
-        sub: 'Solicitado por ' + req.requester_name,
-        action: function () { navigateTo('requests'); }
-      });
-    });
-
-    // 2. Fila Offline (Outbox)
-    if (st.outbox && st.outbox.length > 0) {
-      items.push({
-        color: '#F59E0B',
-        tag: 'SYNC',
-        title: st.outbox.length + ' alteração(ões) pendentes offline',
-        sub: 'Clique para tentar reenviar ao Supabase agora',
-        action: function () { if (typeof retryOfflineSyncNow === 'function') retryOfflineSyncNow(); }
-      });
-    }
-
-    // 3. Lab SLA Atrasado
-    var lateLab = (st.history || []).filter(function (h) {
-      if (h.status === 'CONCLUÍDO') return false;
-      var dp = parseDateBR(h.datePrev);
-      return dp && daysBetween(ref, dp) < 0;
-    });
-    lateLab.slice(0, 5).forEach(function (h) {
-      var dLate = Math.abs(daysBetween(ref, parseDateBR(h.datePrev)) || 0);
-      items.push({
-        color: '#E11D48',
-        tag: 'LAB +' + dLate + 'd',
-        title: h.code + ' — ' + (h.desc || 'Em laboratório'),
-        sub: (h.lab || 'Laboratório externo') + ' • Previsto: ' + toBRDateStr(h.datePrev),
-        action: function () { jumpToLabFilter('ATRASADO'); }
-      });
-    });
-
-    // 4. Cautelas abertas há +7 dias
-    var lateCust = (st.instruments || []).filter(function (it) {
-      if (!String(it.custodyHolder || '').trim()) return false;
-      var dc = parseDateBR(it.custodyDate);
-      return dc && daysBetween(dc, ref) > 7;
-    });
-    lateCust.slice(0, 5).forEach(function (it) {
-      var days = daysBetween(parseDateBR(it.custodyDate), ref);
-      items.push({
-        color: '#0284C7',
-        tag: 'CAUTELA ' + days + 'd',
-        title: it.code + ' com ' + it.custodyHolder,
-        sub: (it.desc || '') + ' • Retirado em ' + toBRDateStr(it.custodyDate),
-        action: function () { openCustodyItemDetail(it.id); }
-      });
-    });
-
-    // 5. Resumo de vencimentos nos próximos 7 dias
-    var weekDue = (st.instruments || []).filter(function (it) {
-      var ef = getEffectiveStatus(it, ref);
-      if (ef === 'AGUARDANDO CALIBRAÇÃO' || ef === 'EM REPARO') return false;
-      var dt = parseDateBR(it.proxCal);
-      var diff = dt ? daysBetween(ref, dt) : null;
-      return diff != null && diff >= 0 && diff <= 7;
-    });
-    if (weekDue.length > 0) {
-      items.push({
-        color: '#F59E0B',
-        tag: 'SEMANA',
-        title: weekDue.length + ' instrumento(s) vencem nos próximos 7 dias',
-        sub: 'Clique para listar e antecipar recolhimento',
-        action: function () { jumpToInventoryFilter({ status: '__WEEK__' }); }
-      });
-    }
-
-    return items;
-  }
-
-  var _activeNotifItems = [];
-  function renderNotificationsUI() {
-    injectNotificationBell();
-    _activeNotifItems = buildNotificationItems();
-    var count = _activeNotifItems.length;
-
-    var badge = document.getElementById('vpNotifBadge');
-    if (badge) {
-      badge.textContent = count > 99 ? '99+' : count;
-      badge.classList.toggle('hidden', count === 0);
-      badge.classList.toggle('is-pulse', _pendingRequestsCache.length > 0);
-    }
-
-    var pCount = document.getElementById('vpNotifPanelCount');
-    if (pCount) pCount.textContent = count;
-
-    var syncInfo = document.getElementById('vpNotifSyncInfo');
-    if (syncInfo && VoithDB && VoithDB.state) {
-      syncInfo.textContent = 'Sync: ' + (VoithDB.state.lastSyncLabel || '-');
-    }
-
-    var listEl = document.getElementById('vpNotifList');
-    if (!listEl) return;
-    if (!count) {
-      listEl.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">Tudo sob controle! Nenhuma pendência imediata.</div>';
-      return;
-    }
-
-    listEl.innerHTML = _activeNotifItems.map(function (it, idx) {
-      return '<button type="button" onclick="window.VoithVisualPro.runNotifAction(' + idx + ')" class="vp-notif-item">' +
-        '<span class="vp-notif-dot" style="background:' + it.color + '"></span>' +
-        '<div class="min-w-0 flex-1">' +
-          '<div class="flex items-center justify-between gap-2">' +
-            '<span class="font-bold text-xs truncate">' + escHtml(it.title) + '</span>' +
-            '<span class="font-mono text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#132846] text-slate-600 dark:text-slate-300 shrink-0">' + escHtml(it.tag) + '</span>' +
-          '</div>' +
-          '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escHtml(it.sub) + '</div>' +
-        '</div>' +
-      '</button>';
-    }).join('');
-  }
-
-  function toggleNotifPanel() {
-    var panel = document.getElementById('vpNotifPanel');
-    if (!panel) return;
-    _notifOpen = !_notifOpen;
-    panel.classList.toggle('hidden', !_notifOpen);
-    if (_notifOpen) {
-      if (typeof closeSystemMenu === 'function') closeSystemMenu();
-      renderNotificationsUI();
-      fetchPendingRequestsForBell(true).then(renderNotificationsUI);
-    }
-  }
-
-  function closeNotifPanel() {
-    _notifOpen = false;
-    var panel = document.getElementById('vpNotifPanel');
-    if (panel) panel.classList.add('hidden');
-  }
-
-  /* ==================== 5. HOOKS & BOOT ==================== */
+  /* ==================== 4. HOOKS & BOOT ==================== */
   function installHooks() {
     if (typeof window.renderCommandCenter === 'function' && !window.renderCommandCenter.__vpVisualWrapped) {
       var origCC = window.renderCommandCenter;
@@ -608,48 +382,19 @@
         origCC.apply(this, arguments);
         renderKpiTrendsAndAnimations();
         renderFactoryFloorMap();
-        renderNotificationsUI();
       };
       window.renderCommandCenter.__vpVisualWrapped = true;
-    }
-
-    if (typeof window.renderAllViews === 'function' && !window.renderAllViews.__vpVisualWrapped) {
-      var origAll = window.renderAllViews;
-      window.renderAllViews = function () {
-        origAll.apply(this, arguments);
-        renderNotificationsUI();
-      };
-      window.renderAllViews.__vpVisualWrapped = true;
     }
   }
 
   function bootVisualPro() {
     injectVisualStyles();
-    injectNotificationBell();
     installHooks();
 
-    document.addEventListener('click', function (e) {
-      if (_notifOpen && !e.target.closest('#vpNotifPanel') && !e.target.closest('#vpNotifBtn')) {
-        closeNotifPanel();
-      }
-    });
-    window.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && _notifOpen) closeNotifPanel();
-    });
-
-    fetchPendingRequestsForBell(true).then(function () {
-      if (VoithDB && VoithDB.state.instruments.length && VoithDB.state.view === 'command') {
-        renderKpiTrendsAndAnimations();
-        renderFactoryFloorMap();
-      }
-      renderNotificationsUI();
-    });
-
-    setInterval(function () {
-      if (!document.hidden) {
-        fetchPendingRequestsForBell(false).then(renderNotificationsUI);
-      }
-    }, 30000);
+    if (window.VoithDB && VoithDB.state.instruments.length && VoithDB.state.view === 'command') {
+      renderKpiTrendsAndAnimations();
+      renderFactoryFloorMap();
+    }
   }
 
   window.VoithVisualPro = {
@@ -657,18 +402,6 @@
       _floorViewMode = mode === 'cards' ? 'cards' : 'map';
       try { localStorage.setItem(FLOOR_MODE_KEY, _floorViewMode); } catch (e) {}
       renderFactoryFloorMap();
-    },
-    closeNotifPanel: closeNotifPanel,
-    refreshNotifications: function (manual) {
-      fetchPendingRequestsForBell(true).then(function () {
-        renderNotificationsUI();
-        if (manual && typeof showToast === 'function') showToast('Notificações atualizadas.', 'ok');
-      });
-    },
-    runNotifAction: function (idx) {
-      var item = _activeNotifItems[idx];
-      closeNotifPanel();
-      if (item && typeof item.action === 'function') item.action();
     }
   };
 
