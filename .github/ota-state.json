@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-14",
-  "version": "16.25.7",
-  "changelog": "- Experiência aprimorada em celulares e tablets com suporte a modo tela cheia como aplicativo e funcionamento mesmo sem conexão com a internet ou com sinal instável\n- Carregamento muito mais rápido da interface e dos textos do sistema na fábrica\n- Maior estabilidade e agilidade na navegação ao alternar entre as páginas e módulos do sistema\n- Novo modo de visualização dividida no inventário em computadores, com painel lateral fixo para consultar detalhes, validade e cautela sem sair da tabela\n- Navegação facilitada no inventário através das setas do teclado para percorrer instrumentos e tecla Enter para abrir a ficha técnica\n- Rolagem mais leve e fluida na tabela do inventário ao visualizar e navegar por grandes listas de instrumentos",
-  "updatedAt": "2026-12-14T15:28:54.462Z"
+  "date": "2026-12-15",
+  "version": "16.25.8",
+  "changelog": "- Removido o ícone de sino e o painel de Central de Notificações da barra superior do sistema.\n- Simplificação do cabeçalho principal da interface, mantendo o foco nos indicadores da fábrica e no mapa visual interativo.",
+  "updatedAt": "2026-12-15T10:53:38.358Z"
 }
