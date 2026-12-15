@@ -1,6 +1,6 @@
 {
   "date": "2026-12-15",
   "version": "16.25.8",
-  "changelog": "- Removido o ícone de sino e o painel de Central de Notificações da barra superior do sistema.\n- Simplificação do cabeçalho principal da interface, mantendo o foco nos indicadores da fábrica e no mapa visual interativo.",
-  "updatedAt": "2026-12-15T10:53:38.358Z"
+  "changelog": "- Removido o modo de exibição dividida (Split-View) e o painel lateral de consulta rápida na tela de Inventário.\n- Tabela de instrumentos simplificada para visualização contínua em largura total.\n- Clique na descrição do instrumento ajustado para abrir diretamente a Ficha Técnica.\n- Removida a navegação na tabela de inventário por meio das setas do teclado e tecla Enter.",
+  "updatedAt": "2026-12-15T10:56:59.862Z"
 }
