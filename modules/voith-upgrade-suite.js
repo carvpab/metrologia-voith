@@ -2322,13 +2322,7 @@
     if (window.__vuSoftDelV61) return;
     window.__vuSoftDelV61 = true;
     document.addEventListener("click", (ev) => {
-      const rbBtn = ev.target && ev.target.closest ? ev.target.closest("#adminUsersModal button") : null;
-      if (rbBtn && /hierarquia|tipos de login/i.test(norm(rbBtn.textContent))) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        openRbacAdminModal();
-        return;
-      }
+      
       if (!ev.target?.closest?.("#confirmProceedBtn")) return;
       const title = norm((document.getElementById("confirmTitle") || {}).textContent);
       const msg = String((document.getElementById("confirmMessage") || {}).textContent || "");
@@ -3889,13 +3883,7 @@ const cleanupDuplicateSidebar = () => {
     }, true);
 
     document.addEventListener("click", (ev) => {
-      const rbBtn = ev.target && ev.target.closest ? ev.target.closest("#adminUsersModal button") : null;
-      if (rbBtn && /hierarquia|tipos de login/i.test(norm(rbBtn.textContent))) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        openRbacAdminModal();
-        return;
-      }
+      
       if (ddBox && ddBox.style.display !== "none" && !ddBox.contains(ev.target) && ev.target !== ddAnchor) closeDd();
       setTimeout(schedulePass, 80);
     }, true);
