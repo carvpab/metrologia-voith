@@ -1,6 +1,6 @@
 {
   "date": "2026-12-22",
   "version": "16.25.9",
-  "changelog": "- Ajustado o comportamento dos botões de hierarquia e tipos de acesso na tela de gerenciamento de usuários.\n- Removida a abertura automática indesejada da janela de controle de permissões ao navegar na administração de usuários.\n- Melhorada a estabilidade e a confirmação de gravação ao salvar configurações e políticas de acesso do sistema na nuvem.",
-  "updatedAt": "2026-12-22T14:48:22.994Z"
+  "changelog": "- Exibição automática e atualizada do perfil e nível de acesso do usuário logado no menu lateral principal.\n- Atualização na lista de administração de usuários com destaque visual para os níveis de permissão, mensagens de carregamento e botões para redefinir senha e excluir contas.",
+  "updatedAt": "2026-12-22T15:15:56.661Z"
 }
