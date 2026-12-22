@@ -1,0 +1,24 @@
+name: Manter Supabase Ativo (Keep-Alive)
+
+on:
+  schedule:
+    # Roda automaticamente toda segunda e quinta-feira às 09:00 (horário de Brasília)
+    - cron: '0 12 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar banco Supabase para evitar pausa
+        run: |
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST "https://sowiybqammlsiyyqtvyt.supabase.co/rest/v1/rpc/voith_load_state" \
+            -H "Content-Type: application/json" \
+            -H "apikey: sb_publishable_Qy0V_Dl-GrAYOPVNHUp1zw_CLuekyz-" \
+            -d '{}')
+          echo "Status HTTP retornado pelo Supabase: $HTTP_CODE"
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            echo "Falha ao pingar o Supabase (HTTP $HTTP_CODE)"
+            exit 1
+          fi
