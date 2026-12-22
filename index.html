@@ -10726,10 +10726,10 @@ function applyRondaLab() {
             } catch (e) {}
         }
 
-        async function upsertSettingCloud(rowKey, valueObj) {
+       async function upsertSettingCloud(rowKey, valueObj) {
             _settingsCloudMissing = false;
             var uname = (window.VoithDB && VoithDB.state && VoithDB.state.session && VoithDB.state.session.username) || 'admin';
-            var r = await fetch(getSupabaseUrl() + '/rest/v1/' + SETTINGS_TABLE, {
+            var r = await fetch(getSupabaseUrl() + '/rest/v1/' + SETTINGS_TABLE + '?on_conflict=key', {
                 method: 'POST',
                 headers: getSupabaseHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
                 body: JSON.stringify({
@@ -10739,7 +10739,17 @@ function applyRondaLab() {
                     updated_at: new Date().toISOString()
                 })
             });
-            if (!r.ok) throw new Error('HTTP ' + r.status);
+            if (!r.ok) {
+                var errTxt = '';
+                try { errTxt = await r.text(); } catch (e) {}
+                throw new Error('HTTP ' + r.status + (errTxt ? ': ' + errTxt.slice(0, 120) : ''));
+            }
+            var savedRows = [];
+            try { savedRows = await r.json(); } catch (e) {}
+            if (!Array.isArray(savedRows) || !savedRows.length) {
+                throw new Error('Permissão INSERT/UPDATE bloqueada no Supabase (RLS).');
+            }
+            return savedRows[0];
         }
 
         async function saveAccessPolicyToCloud(policy) {
