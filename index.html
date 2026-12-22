@@ -10668,9 +10668,27 @@ function applyRondaLab() {
             return {};
         }
 
+        function syncSidebarUserRole() {
+            if (!window.VoithDB || !VoithDB.isEditor() || !VoithDB.state.session) return;
+            var rl = document.getElementById('sbUserRole');
+            if (!rl) return;
+            if (VoithDB.isAdmin()) {
+                rl.textContent = 'Administrador';
+                rl.title = 'Nível 100 • ADMIN';
+                return;
+            }
+            var uname = String(VoithDB.state.session.username || '').trim().toLowerCase();
+            var lvl = getUserHierarchyLevel(uname);
+            var tier = getTierMeta(lvl);
+            rl.textContent = tier.label;
+            rl.title = 'Nível ' + tier.level + ' • ' + tier.code;
+            rl.classList.add('truncate');
+        }
+
         function setLocalUserHierarchies(mapObj) {
             try { localStorage.setItem(USER_HIER_KEY, JSON.stringify(mapObj || {})); } catch (e) {}
             syncRequestsNavVisibility();
+            syncSidebarUserRole();
             renderRequests();
         }
 
@@ -12096,7 +12114,41 @@ function applyRondaLab() {
         window.applyAuthBodyClasses = function () {
             if (typeof _origApplyAuth === 'function') _origApplyAuth();
             syncRequestsNavVisibility();
+            syncSidebarUserRole();
             loadSettingsFromCloud();
+        };
+
+        window.loadAdminUsersList = async function () {
+            var tb = document.getElementById('auTbody');
+            if (!tb) return;
+            tb.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-400">Carregando usuários...</td></tr>';
+            var results = await Promise.all([
+                loadSettingsFromCloud(),
+                VoithCloud.callRpc({ action: 'list_users' }, false)
+            ]);
+            var r = results[1];
+            if (!r || !r.ok) {
+                tb.innerHTML = '<tr><td colspan="4" class="p-4 text-rose-600">' + escHtml((r && r.error) || 'Erro') + '</td></tr>';
+                return;
+            }
+            var hMap = getUserHierarchies();
+            tb.innerHTML = (r.users || []).map(function (u) {
+                var uname = String(u.username || '').trim().toLowerCase();
+                var isRootAdmin = u.role === 'ADMIN' || uname === 'pablo';
+                var roleHtml = '';
+                if (isRootAdmin) {
+                    roleHtml = '<span class="px-2 py-0.5 rounded font-extrabold text-[10px] bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">ADMIN (N100)</span>';
+                } else {
+                    var curLvl = (hMap[uname] && typeof hMap[uname].level === 'number') ? hMap[uname].level : 50;
+                    var tier = getTierMeta(curLvl);
+                    roleHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded font-extrabold text-[10px]" style="background:' + tier.bg + ';color:' + tier.fg + ';border:1px solid ' + tier.bd + '" title="' + escHtml(tier.label) + '">N' + tier.level + ' • ' + escHtml(tier.code) + '</span>';
+                }
+                return '<tr><td class="p-3 font-mono font-bold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(u.username) + '</td><td class="p-3 font-semibold">' + escHtml(u.displayName) + '</td><td class="p-3">' + roleHtml + '</td><td class="p-3 text-center">' +
+                    (u.username !== 'pablo'
+                        ? '<button type="button" onclick="openResetPassModal(' + JSON.stringify(u.username).replace(/"/g, '&quot;') + ')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 font-bold mr-1 cursor-pointer">Senha</button><button type="button" onclick="deleteAdminUser(' + JSON.stringify(u.username).replace(/"/g, '&quot;') + ')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold cursor-pointer">Excluir</button>'
+                        : '<span class="text-slate-400">Protegido</span>') +
+                '</td></tr>';
+            }).join('');
         };
 
         window.VoithRequests = {
