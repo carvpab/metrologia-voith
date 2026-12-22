@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-15",
-  "version": "16.25.8",
-  "changelog": "- Removido o modo de exibição dividida (Split-View) e o painel lateral de consulta rápida na tela de Inventário.\n- Tabela de instrumentos simplificada para visualização contínua em largura total.\n- Clique na descrição do instrumento ajustado para abrir diretamente a Ficha Técnica.\n- Removida a navegação na tabela de inventário por meio das setas do teclado e tecla Enter.",
-  "updatedAt": "2026-12-15T10:56:59.862Z"
+  "date": "2026-12-22",
+  "version": "16.25.9",
+  "changelog": "- Ajustado o comportamento dos botões de hierarquia e tipos de acesso na tela de gerenciamento de usuários.\n- Removida a abertura automática indesejada da janela de controle de permissões ao navegar na administração de usuários.",
+  "updatedAt": "2026-12-22T14:42:01.648Z"
 }
