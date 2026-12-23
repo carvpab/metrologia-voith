@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-22",
-  "version": "16.25.9",
-  "changelog": "- Exibição automática e atualizada do perfil e nível de acesso do usuário logado no menu lateral principal.\n- Atualização na lista de administração de usuários com destaque visual para os níveis de permissão, mensagens de carregamento e botões para redefinir senha e excluir contas.",
-  "updatedAt": "2026-12-22T15:15:56.661Z"
+  "date": "2026-12-23",
+  "version": "16.25.10",
+  "changelog": "- Nova Central de Permissões por Cargo com controle detalhado de acesso para 9 níveis hierárquicos, cobrindo desde visitantes até a administração geral.\n- Interface modernizada para configuração de acessos em duas colunas, permitindo alternar permissões em grupos organizados e aplicar modelos prontos com um clique.\n- Exibição direta dos usuários cadastrados associados a cada cargo dentro da tela de configuração de acessos.\n- Aplicação automática de restrições na interface, ocultando ou exibindo botões e ferramentas (como assistente IA, importação por imagem/planilha, cautelas, laboratório e exclusão) de acordo com o perfil do operador.\n- Sincronização das regras de permissão na nuvem com indicador de status em tempo real, garantindo o mesmo padrão de segurança em todos os computadores e aparelhos.",
+  "updatedAt": "2026-12-23T20:01:59.527Z"
 }
