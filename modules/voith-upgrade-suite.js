@@ -3458,210 +3458,493 @@
       if (!document.hidden) checkAppUpdates(false);
     });
   };
-  /* ==================== 12C. LAYOUT LATERAL (SIDEBAR) + HIERARQUIA (RBAC) ==================== */
-  const SIDEBAR_PREF_KEY = "voith_sidebar_layout_v1";
-  const SIDEBAR_COLLAPSE_KEY = "voith_sidebar_collapsed_v1";
+  /* ==================== 12C. CENTRAL DE PERMISSÕES POR CARGO (RBAC UNIFICADO + NUVEM) ==================== */
+  const RBAC_CLOUD_ROW_KEY = "rbac_permissions_matrix";
+  const USER_HIER_LS_KEY = "voith_user_hierarchies_v1";
 
-  const DEFAULT_RBAC_POLICY = {
-    admin:   { label: "Administrador (Master)", level: 1, color: "#004899", desc: "Controle total do sistema, gest\u00e3o de usu\u00e1rios, hierarquia, OTA e exclus\u00f5es.", perms: { view: true, ai: true, custody: true, edit: true, lab: true, import: true, del: true, admin: true } },
-    editor:  { label: "Editor / Metrologia",    level: 2, color: "#0284c7", desc: "Cadastro, edi\u00e7\u00e3o, clonagem, cautelas, laborat\u00f3rio e importa\u00e7\u00e3o por imagem/Excel.", perms: { view: true, ai: true, custody: true, edit: true, lab: true, import: true, del: false, admin: false } },
-    custody: { label: "Operador de Cautela",    level: 3, color: "#d97706", desc: "Consulta \u00e0 frota, lan\u00e7amento e devolu\u00e7\u00e3o de cautelas em campo.", perms: { view: true, ai: true, custody: true, edit: false, lab: false, import: false, del: false, admin: false } },
-    viewer:  { label: "Visualizador (Consulta)",level: 4, color: "#64748b", desc: "Acesso somente leitura aos indicadores, busca por medida e consulta Voith IA.", perms: { view: true, ai: true, custody: false, edit: false, lab: false, import: false, del: false, admin: false } }
+  const RBAC_TIERS = [
+    { level: 100, code: "ADMIN_PANEL", label: "Administrador de Painel",  color: "#d97706", bg: "#fef3c7", fg: "#b45309", desc: "Controle total e irrestrito do sistema, usuários, hierarquia, OTA e exclusões." },
+    { level: 85,  code: "GERENTE",     label: "Gerente / Engenharia",     color: "#e11d48", bg: "#ffe4e6", fg: "#be123c", desc: "Visão gerencial completa, aprovações, relatórios e gestão da frota." },
+    { level: 70,  code: "SUPERVISOR",  label: "Supervisor / Coordenador", color: "#9333ea", bg: "#f3e8ff", fg: "#7e22ce", desc: "Coordenação operacional, aprovação de solicitações, edição e exclusões." },
+    { level: 60,  code: "LIDER",       label: "Inspetor Líder / Espec.",  color: "#4f46e5", bg: "#e0e7ff", fg: "#4338ca", desc: "Acompanhamento técnico, aprovações, calibrações externas e cadastros." },
+    { level: 50,  code: "EDITOR",      label: "Editor / Qualidade",       color: "#004c97", bg: "#dbeafe", fg: "#1d4ed8", desc: "Rotina completa da metrologia: cadastros, cautelas, laboratório e leitura por IA." },
+    { level: 40,  code: "TECNICO",     label: "Técnico de Metrologia",    color: "#0d9488", bg: "#ccfbf1", fg: "#0f766e", desc: "Movimentação de cautelas, envios ao laboratório e atualização de fichas." },
+    { level: 30,  code: "AUXILIAR",    label: "Estagiário / Auxiliar",    color: "#0284c7", bg: "#e0f2fe", fg: "#0369a1", desc: "Apoio operacional em cautelas, rondas e consultas assistidas." },
+    { level: 20,  code: "OPERADOR",    label: "Operador de Fábrica",      color: "#475569", bg: "#f1f5f9", fg: "#334155", desc: "Consulta à frota, busca por medida e movimentação básica de cautela." },
+    { level: 10,  code: "CONSULTA",    label: "Consulta / Visitante",     color: "#64748b", bg: "#f1f5f9", fg: "#475569", desc: "Acesso somente leitura aos indicadores, inventário e busca por faixa." }
+  ];
+
+  const RBAC_PERM_GROUPS = [
+    {
+      title: "Consulta & Inteligência",
+      items: [
+        { id: "view",    lbl: "Consultar Frota & Indicadores", desc: "Visualizar Command Center, Inventário, Cautelas e buscar por medida.", locked: true },
+        { id: "ai",      lbl: "Assistente Voith IA",           desc: "Fazer perguntas sobre a frota, gerar resumos e ditar comandos por voz." }
+      ]
+    },
+    {
+      title: "Operação & Chão de Fábrica",
+      items: [
+        { id: "custody", lbl: "Cautelas & Campo",              desc: "Registrar retiradas, devoluções e empréstimos de instrumentos." },
+        { id: "approve", lbl: "Aprovar Solicitações (QR)",     desc: "Aprovar, separar ou recusar pedidos enviados pela fábrica via QR Code." },
+        { id: "lab",     lbl: "Laboratório & Perdidos",        desc: "Enviar lotes para calibração externa, dar retorno e lançar baixas." }
+      ]
+    },
+    {
+      title: "Cadastro & Gestão",
+      items: [
+        { id: "edit",    lbl: "Criar & Editar Instrumentos",   desc: "Cadastrar novos itens, clonar fichas e fazer edição em massa." },
+        { id: "import",  lbl: "Ler Imagem & Excel Diff",       desc: "Importar instrumentos por foto/print (Voith IA) ou planilha Excel." },
+        { id: "del",     lbl: "Excluir Itens & Lixeira",       desc: "Excluir registros da frota e restaurar ou apagar itens da Lixeira 30d." }
+      ]
+    }
+  ];
+
+  const DEFAULT_RBAC_MATRIX = {
+    "100": { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: true  },
+    "85":  { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: true  },
+    "70":  { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: true  },
+    "60":  { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: false },
+    "50":  { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: false },
+    "40":  { view: true, ai: true,  custody: true,  approve: false, lab: true,  edit: true,  import: false, del: false },
+    "30":  { view: true, ai: true,  custody: true,  approve: false, lab: false, edit: false, import: false, del: false },
+    "20":  { view: true, ai: false, custody: true,  approve: false, lab: false, edit: false, import: false, del: false },
+    "10":  { view: true, ai: true,  custody: false, approve: false, lab: false, edit: false, import: false, del: false }
+  };
+
+  let rbacSyncStatus = "Cache local";
+
+  const injectRbacStyles = () => {
+    if (document.getElementById("vu-rbac-css-v2")) return;
+    const st = document.createElement("style");
+    st.id = "vu-rbac-css-v2";
+    st.textContent = `
+      /* Aplicação real das permissões RBAC na interface (Admin N100 nunca é bloqueado) */
+      html.vu-rbac-no-ai #vu-ai-top-btn,
+      html.vu-rbac-no-ai #vu-cust-voice-btn,
+      html.vu-rbac-no-ai #vu-lab-mail-btn,
+      html.vu-rbac-no-ai #vu-cc-sum-btn { display: none !important; }
+      html.vu-rbac-no-import #vu-top-img-btn,
+      html.vu-rbac-no-import #vu-open-img-import,
+      html.vu-rbac-no-import #vu-insp-img-shortcut { display: none !important; }
+      html.vu-rbac-no-del #inspBtnDel,
+      html.vu-rbac-no-del #vu-trash-btn,
+      html.vu-rbac-no-del #batchDock button[onclick*="openBatchDeleteConfirm"] { display: none !important; }
+      html.vu-rbac-no-edit header button[onclick*="openInspectorModal(-1)"],
+      html.vu-rbac-no-edit #vu-clone-item-btn,
+      html.vu-rbac-no-edit #vu-dock-bedit,
+      html.vu-rbac-no-edit #vu-quick-cal-bar,
+      html.vu-rbac-no-edit #inspBtnLost { display: none !important; }
+      html.vu-rbac-no-custody #inspCustodyQuickBtn,
+      html.vu-rbac-no-custody #vu-quick-cal-cust-btn,
+      html.vu-rbac-no-custody #view-custody button[onclick*="openNewCustodyPickerModal"],
+      html.vu-rbac-no-custody #batchDock button[onclick*="openBatchCustody"] { display: none !important; }
+      html.vu-rbac-no-lab #view-lab button[onclick*="openExternalModal"],
+      html.vu-rbac-no-lab #view-lab button[onclick*="openLostModal"],
+      html.vu-rbac-no-lab #batchDock button[onclick*="openBatchExternalModal"] { display: none !important; }
+      html.vu-rbac-no-approve #view-requests button[onclick*="approveAndCustody"],
+      html.vu-rbac-no-approve #view-requests button[onclick*="setStatus"] { display: none !important; }
+
+      /* Novo Modal RBAC em 2 Colunas */
+      .vu-rbac-grid { display: grid; grid-template-columns: 1fr; flex: 1; min-height: 0; overflow: hidden; }
+      @media (min-width: 760px) {
+        .vu-rbac-grid { grid-template-columns: 270px minmax(0, 1fr); }
+      }
+      .vu-rbac-list {
+        border-bottom: 1px solid var(--voith-border); background: var(--voith-surface-2);
+        padding: 12px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      }
+      @media (min-width: 760px) {
+        .vu-rbac-list { border-bottom: none; border-right: 1px solid var(--voith-border); }
+      }
+      .vu-rbac-role-btn {
+        width: 100%; text-align: left; padding: 9px 11px; border-radius: 11px;
+        border: 1.5px solid transparent; background: transparent; color: var(--voith-text);
+        cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: all .14s;
+      }
+      .vu-rbac-role-btn:hover { background: rgba(0, 72, 153, .06); }
+      .vu-rbac-role-btn.is-active {
+        background: var(--voith-surface); border-color: #0284c7;
+        box-shadow: 0 4px 14px rgba(0, 72, 153, .12);
+      }
+      .vu-rbac-detail { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+      .vu-rbac-group {
+        border: 1px solid var(--voith-border); border-radius: 13px; overflow: hidden;
+        background: var(--voith-surface);
+      }
+      .vu-rbac-group-hdr {
+        padding: 8px 14px; background: var(--voith-surface-2); border-bottom: 1px solid var(--voith-border);
+        font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--voith-muted);
+      }
+      .vu-rbac-perm-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 10px 14px; border-top: 1px solid var(--voith-border); cursor: pointer;
+      }
+      .vu-rbac-perm-row:first-of-type { border-top: none; }
+      .vu-rbac-perm-row:hover { background: rgba(0, 72, 153, .03); }
+      .vu-rbac-perm-row.is-locked { opacity: .68; cursor: not-allowed; }
+      .vu-switch { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+      .vu-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+      .vu-switch-track {
+        position: absolute; inset: 0; border-radius: 999px; background: #cbd5e1; transition: background-color .16s;
+      }
+      html.dark .vu-switch-track { background: #334155; }
+      .vu-switch-track::after {
+        content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px;
+        border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.28); transition: transform .16s;
+      }
+      .vu-switch input:checked + .vu-switch-track { background: #004c97; }
+      html.dark .vu-switch input:checked + .vu-switch-track { background: #0284c7; }
+      .vu-switch input:checked + .vu-switch-track::after { transform: translateX(18px); }
+    `;
+    (document.head || document.documentElement).appendChild(st);
   };
 
   const loadRbacPolicy = () => {
+    const out = JSON.parse(JSON.stringify(DEFAULT_RBAC_MATRIX));
     try {
       const saved = JSON.parse(localStorage.getItem(RBAC_META_KEY) || "null");
-      if (!saved || typeof saved !== "object") return JSON.parse(JSON.stringify(DEFAULT_RBAC_POLICY));
-      const merged = JSON.parse(JSON.stringify(DEFAULT_RBAC_POLICY));
-      Object.keys(merged).forEach((k) => {
-        if (saved[k] && saved[k].perms) {
-          merged[k].perms = Object.assign({}, merged[k].perms, saved[k].perms);
+      if (saved && typeof saved === "object") {
+        Object.keys(out).forEach((lvl) => {
+          if (saved[lvl] && typeof saved[lvl] === "object") {
+            out[lvl] = Object.assign({}, out[lvl], saved[lvl], { view: true });
+          }
+        });
+      }
+    } catch (_) {}
+    out["100"] = { view: true, ai: true, custody: true, approve: true, lab: true, edit: true, import: true, del: true };
+    return out;
+  };
+
+  const getRbacSupabaseCfg = () => {
+    const cfg = window.VOITH_CONFIG || {};
+    const url = String(cfg.SUPABASE_URL || "https://sowiybqammlsiyyqtvyt.supabase.co").replace(/\/+$/, "");
+    const key = String(cfg.SUPABASE_KEY || "");
+    const hdrs = { "Content-Type": "application/json", apikey: key };
+    if (key.startsWith("eyJ")) hdrs.Authorization = "Bearer " + key;
+    return { url, key, hdrs };
+  };
+
+  const getCurrentUserLevel = () => {
+    const db = window.VoithDB && window.VoithDB.state;
+    const sess = db && db.session;
+    if (!sess || !sess.token) return 0;
+    if (sess.isAdmin || String(sess.username || "").toLowerCase() === "pablo") return 100;
+    try {
+      const hMap = JSON.parse(localStorage.getItem(USER_HIER_LS_KEY) || "{}");
+      const entry = hMap[String(sess.username || "").trim().toLowerCase()];
+      if (entry && typeof entry.level === "number") return entry.level;
+    } catch (_) {}
+    return 50;
+  };
+
+  const applyRbacToCurrentSession = () => {
+    injectRbacStyles();
+    const root = document.documentElement;
+    const flags = ["ai", "import", "del", "edit", "custody", "lab", "approve"];
+    const lvl = getCurrentUserLevel();
+    if (!lvl || lvl >= 100) {
+      flags.forEach((f) => root.classList.remove("vu-rbac-no-" + f));
+      return;
+    }
+    const matrix = loadRbacPolicy();
+    const perms = matrix[String(lvl)] || matrix["50"] || DEFAULT_RBAC_MATRIX["50"];
+    flags.forEach((f) => {
+      root.classList.toggle("vu-rbac-no-" + f, perms[f] === false);
+    });
+  };
+
+  const loadRbacMatrixFromCloud = async () => {
+    if (!nativeFetch || !navigator.onLine) return false;
+    const { url, key, hdrs } = getRbacSupabaseCfg();
+    if (!key) return false;
+    try {
+      const r = await nativeFetch(`${url}/rest/v1/voith_panel_settings?key=eq.${RBAC_CLOUD_ROW_KEY}&select=value`, {
+        headers: hdrs, cache: "no-store"
+      });
+      if (!r.ok) return false;
+      const rows = await r.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].value && typeof rows[0].value === "object") {
+        localStorage.setItem(RBAC_META_KEY, JSON.stringify(rows[0].value));
+        rbacSyncStatus = "Sincronizado na nuvem";
+        applyRbacToCurrentSession();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  };
+
+  const saveRbacMatrixToCloud = async (matrixObj) => {
+    localStorage.setItem(RBAC_META_KEY, JSON.stringify(matrixObj));
+    applyRbacToCurrentSession();
+    const { url, key, hdrs } = getRbacSupabaseCfg();
+    if (!nativeFetch || !key) return { ok: false, error: "Sem chave Supabase" };
+    const uname = window.VoithDB?.state?.session?.username || "admin";
+    try {
+      const r = await nativeFetch(`${url}/rest/v1/voith_panel_settings?on_conflict=key`, {
+        method: "POST",
+        headers: Object.assign({}, hdrs, { Prefer: "resolution=merge-duplicates,return=representation" }),
+        body: JSON.stringify({
+          key: RBAC_CLOUD_ROW_KEY,
+          value: matrixObj,
+          updated_by: uname,
+          updated_at: new Date().toISOString()
+        })
+      });
+      if (!r.ok) return { ok: false, error: "HTTP " + r.status };
+      rbacSyncStatus = "Sincronizado na nuvem";
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e?.message || "Erro de rede" };
+    }
+  };
+
+  const fetchUsersWithHierarchy = async () => {
+    let hMap = {};
+    try { hMap = JSON.parse(localStorage.getItem(USER_HIER_LS_KEY) || "{}"); } catch (_) {}
+    let list = [];
+    try {
+      if (window.VoithCloud && typeof window.VoithCloud.callRpc === "function" && window.VoithDB?.isAdmin?.()) {
+        const res = await window.VoithCloud.callRpc({ action: "list_users" }, false);
+        if (res && res.ok && Array.isArray(res.users)) {
+          list = res.users.map((u) => {
+            const un = String(u.username || "").trim().toLowerCase();
+            const isRoot = u.role === "ADMIN" || un === "pablo";
+            const lvl = isRoot ? 100 : (hMap[un] && typeof hMap[un].level === "number" ? hMap[un].level : 50);
+            return { username: un, name: u.displayName || u.username || un, level: lvl };
+          });
+        }
+      }
+    } catch (_) {}
+    if (!list.length) {
+      document.querySelectorAll("#adminUsersModal #auTbody tr").forEach((tr) => {
+        const tds = Array.from(tr.children).map((td) => String(td.textContent || "").trim());
+        if (tds.length >= 2 && tds[0]) {
+          const un = tds[0].toLowerCase();
+          const isRoot = un === "pablo" || /admin/i.test(tds[2] || "");
+          const lvl = isRoot ? 100 : (hMap[un] && typeof hMap[un].level === "number" ? hMap[un].level : 50);
+          list.push({ username: un, name: tds[1] || un, level: lvl });
         }
       });
-      merged.admin.perms = { view: true, ai: true, custody: true, edit: true, lab: true, import: true, del: true, admin: true };
-      return merged;
-    } catch (_) {
-      return JSON.parse(JSON.stringify(DEFAULT_RBAC_POLICY));
     }
+    return list;
   };
 
-  const collectKnownUsers = () => {
-    const db = window.VoithDB && window.VoithDB.state;
-    const rawList = (db && (db.users || db.adminUsers || db.accounts)) || [];
-    if (Array.isArray(rawList) && rawList.length) {
-      return rawList.map((u) => ({
-        name: u.name || u.nome || u.username || u.login || u.email || "Usu\u00e1rio",
-        login: u.username || u.login || u.email || "-",
-        role: String(u.role || u.perfil || u.nivel || (u.isAdmin ? "ADMIN" : "EDITOR")).toUpperCase(),
-        active: u.active !== false
-      }));
-    }
-    const domRows = [];
-    document.querySelectorAll("#adminUsersModal table tbody tr").forEach((tr) => {
-      const tds = Array.from(tr.children).map((td) => String(td.textContent || "").trim()).filter(Boolean);
-      if (tds.length >= 2) {
-        domRows.push({ name: tds[0], login: tds[1], role: tds[2] || "ATIVO", active: true });
-      }
-    });
-    return domRows;
-  };
-
-  const openRbacAdminModal = () => {
+  const openRbacAdminModal = async () => {
+    injectRbacStyles();
     const old = document.getElementById("vu-rbac-modal");
     if (old) old.remove();
 
-    const policy = loadRbacPolicy();
-    const users = collectKnownUsers();
-    const permCols = [
-      { id: "view",    lbl: "Consultar" },
-      { id: "ai",      lbl: "Voith IA" },
-      { id: "custody", lbl: "Cautelas" },
-      { id: "edit",    lbl: "Editar" },
-      { id: "lab",     lbl: "Lab / Baixas" },
-      { id: "import",  lbl: "Ler Img" },
-      { id: "del",     lbl: "Excluir" },
-      { id: "admin",   lbl: "Admin" }
-    ];
+    await loadRbacMatrixFromCloud();
+    const matrix = loadRbacPolicy();
+    const users = await fetchUsersWithHierarchy();
+    let selectedLevel = 85;
+    let hasUnsaved = false;
+
+    const usersByLevel = (lvl) => users.filter((u) => Number(u.level) === Number(lvl));
+    const countPerms = (lvl) => {
+      const p = matrix[String(lvl)] || {};
+      return Object.values(p).filter(Boolean).length;
+    };
 
     const ov = document.createElement("div");
     ov.id = "vu-rbac-modal";
     ov.style.cssText = "position:fixed;inset:0;z-index:2147482960;background:rgba(6,15,32,.76);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Inter,system-ui,sans-serif;";
     ov.innerHTML =
-      `<div class="vu-modal-card" style="width:min(920px,97vw);max-height:90vh;background:#ffffff;color:#0f172a;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(2,10,28,.58);display:flex;flex-direction:column;">` +
-        `<div style="background:linear-gradient(110deg,#001833 0%,#003575 58%,#0068b8 100%);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #f59e0b;">` +
-          `<div>` +
-            `<div style="font-size:15.5px;font-weight:800;">Tipos de Login &amp; Hierarquia de Acessos (RBAC)</div>` +
-            `<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Defina os n\u00edveis hier\u00e1rquicos, permiss\u00f5es por perfil e consulte os acessos ativos.</div>` +
+      `<div class="vu-modal-card" style="width:min(940px,97vw);max-height:90vh;background:var(--voith-surface);color:var(--voith-text);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(2,10,28,.58);display:flex;flex-direction:column;">` +
+        `<div style="background:linear-gradient(110deg,#001833 0%,#003575 58%,#0068b8 100%);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #00a8e8;flex-shrink:0;">` +
+          `<div style="min-width:0;">` +
+            `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+              `<span style="font-size:15.5px;font-weight:800;">Permiss\u00f5es por Cargo (RBAC)</span>` +
+              `<span id="vu-rbac-sync-pill" style="padding:2px 9px;border-radius:999px;background:rgba(16,185,129,.2);border:1px solid rgba(52,211,153,.4);color:#a7f3d0;font-size:10px;font-weight:800;">${escHtml(rbacSyncStatus)}</span>` +
+            `</div>` +
+            `<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Selecione um cargo \u00e0 esquerda para ligar ou desligar o que ele pode fazer no sistema.</div>` +
           `</div>` +
-          `<button type="button" id="vu-rbac-x" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:19px;line-height:1;cursor:pointer;">&times;</button>` +
+          `<button type="button" id="vu-rbac-x" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:19px;line-height:1;cursor:pointer;flex-shrink:0;">&times;</button>` +
         `</div>` +
-        `<div style="padding:18px 20px;overflow-y:auto;display:grid;gap:16px;flex:1;">` +
-          `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;">` +
-            Object.entries(policy).map(([k, r]) =>
-              `<div class="vu-modal-box" style="padding:12px 13px;border-radius:12px;border:1px solid var(--voith-border);border-top:3px solid ${r.color};background:var(--voith-surface-2);display:grid;gap:4px;">` +
-                `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong style="font-size:12.5px;">${escHtml(r.label)}</strong><span style="padding:2px 7px;border-radius:999px;background:${r.color};color:#fff;font-size:10px;font-weight:800;">N\u00edvel ${r.level}</span></div>` +
-                `<div style="font-size:11.5px;color:var(--voith-muted);line-height:1.4;">${escHtml(r.desc)}</div>` +
-              `</div>`
-            ).join("") +
-          `</div>` +
-          `<div style="display:grid;gap:8px;">` +
-            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-              `<strong style="font-size:13px;">Matriz de Permiss\u00f5es por Tipo de Login</strong>` +
-              `<span style="font-size:11px;color:var(--voith-muted);">Marque ou desmarque as permiss\u00f5es e salve para sincronizar na nuvem.</span>` +
-            `</div>` +
-            `<div style="overflow-x:auto;border:1px solid var(--voith-border);border-radius:12px;">` +
-              `<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:680px;">` +
-                `<thead><tr style="background:var(--voith-surface-2);border-bottom:1px solid var(--voith-border);text-align:center;">` +
-                  `<th style="padding:9px 12px;text-align:left;">Perfil / Hierarquia</th>` +
-                  permCols.map((c) => `<th style="padding:9px 8px;font-size:11px;">${c.lbl}</th>`).join("") +
-                `</tr></thead>` +
-                `<tbody>` +
-                  Object.entries(policy).map(([rk, r]) =>
-                    `<tr style="border-top:1px solid var(--voith-border);">` +
-                      `<td style="padding:9px 12px;font-weight:800;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.color};margin-right:7px;"></span>${escHtml(r.label)}</td>` +
-                      permCols.map((c) => {
-                        const locked = rk === "admin" || c.id === "view";
-                        const checked = r.perms[c.id] ? "checked" : "";
-                        return `<td style="padding:8px;text-align:center;"><input type="checkbox" data-rk="${rk}" data-pk="${c.id}" ${checked} ${locked ? "disabled" : ""} style="width:15px;height:15px;cursor:${locked ? "not-allowed" : "pointer"};accent-color:${r.color};"></td>`;
-                      }).join("") +
-                    `</tr>`
-                  ).join("") +
-                `</tbody>` +
-              `</table>` +
-            `</div>` +
-          `</div>` +
-          `<div class="vu-modal-box" style="padding:12px 14px;border-radius:12px;border:1px solid var(--voith-border);background:var(--voith-surface-2);display:grid;gap:8px;">` +
-            `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-              `<strong style="font-size:12.5px;">Logins Cadastrados (${users.length})</strong>` +
-              `<button type="button" id="vu-rbac-goto-users" class="vu-btn-sm">Gerenciar Logins na Aba Usu\u00e1rios</button>` +
-            `</div>` +
-            (users.length
-              ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;">` +
-                  users.slice(0, 16).map((u) =>
-                    `<div style="padding:7px 10px;border-radius:9px;border:1px solid var(--voith-border);background:var(--voith-surface);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;">` +
-                      `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${escHtml(u.name)}</strong><br><small style="color:var(--voith-muted);">${escHtml(u.login)}</small></span>` +
-                      `<span style="padding:2px 7px;border-radius:999px;background:rgba(0,72,153,.12);color:#004899;font-size:10px;font-weight:800;white-space:nowrap;">${escHtml(u.role)}</span>` +
-                    `</div>`
-                  ).join("") +
-                `</div>`
-              : `<div style="font-size:12px;color:var(--voith-muted);">Para criar, editar senhas ou trocar o n\u00edvel de um usu\u00e1rio espec\u00edfico, use a aba <strong>Usu\u00e1rios &amp; Logins</strong>.</div>`) +
-          `</div>` +
+        `<div class="vu-rbac-grid">` +
+          `<div id="vu-rbac-list" class="vu-rbac-list"></div>` +
+          `<div id="vu-rbac-detail" class="vu-rbac-detail"></div>` +
         `</div>` +
-        `<div class="vu-modal-sub" style="padding:12px 20px;background:#f4f7fb;border-top:1px solid #dce4f0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
-          `<button type="button" id="vu-rbac-reset" class="vu-btn-sm">Restaurar Padr\u00e3o</button>` +
+        `<div class="vu-modal-sub" style="padding:12px 20px;background:var(--voith-surface-2);border-top:1px solid var(--voith-border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">` +
+          `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">` +
+            `<button type="button" id="vu-rbac-reset" class="vu-btn-sm">Restaurar Padr\u00e3o</button>` +
+            `<span id="vu-rbac-dirty" style="font-size:11px;font-weight:700;color:#d97706;display:none;">\u25cf Altera\u00e7\u00f5es n\u00e3o salvas</span>` +
+          `</div>` +
           `<div style="display:flex;gap:8px;">` +
             `<button type="button" id="vu-rbac-cancel" class="vu-btn-sm">Fechar</button>` +
-            `<button type="button" id="vu-rbac-save" style="padding:8px 16px;border-radius:9px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">Salvar Hierarquia</button>` +
+            `<button type="button" id="vu-rbac-save" style="padding:8px 18px;border-radius:9px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">Salvar Permiss\u00f5es na Nuvem</button>` +
           `</div>` +
         `</div>` +
       `</div>`;
 
     document.body.appendChild(ov);
-    pushVuModalHistory("vu-app-dl-modal", ov); const close = (opts = {}) => { if (!ov.isConnected) return; ov.remove(); popVuModalHistory("vu-app-dl-modal", opts); }; ov._vuClose = close;
+    pushVuModalHistory("vu-rbac-modal", ov);
+    const close = (opts = {}) => { if (!ov.isConnected) return; ov.remove(); popVuModalHistory("vu-rbac-modal", opts); };
+    ov._vuClose = close;
     ov.querySelector("#vu-rbac-x").onclick = close;
     ov.querySelector("#vu-rbac-cancel").onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };
 
-    ov.querySelector("#vu-rbac-goto-users").onclick = () => {
-      close();
-      const adm = document.getElementById("adminUsersModal");
-      if (adm) {
-        const uTab = Array.from(adm.querySelectorAll("button")).find((b) => /usu.rios\s*&\s*logins/i.test(b.textContent || ""));
-        if (uTab) uTab.click();
-      }
+    const listEl = ov.querySelector("#vu-rbac-list");
+    const detailEl = ov.querySelector("#vu-rbac-detail");
+    const dirtyEl = ov.querySelector("#vu-rbac-dirty");
+
+    const markDirty = () => {
+      hasUnsaved = true;
+      if (dirtyEl) dirtyEl.style.display = "inline";
+    };
+
+    const renderModal = () => {
+      listEl.innerHTML =
+        `<div style="padding:2px 6px 6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--voith-muted);">Cargos da Hierarquia (N100 \u2013 N10)</div>` +
+        RBAC_TIERS.map((t) => {
+          const isAct = t.level === selectedLevel;
+          const uCnt = usersByLevel(t.level).length;
+          const pCnt = countPerms(t.level);
+          return `<button type="button" data-sel-lvl="${t.level}" class="vu-rbac-role-btn ${isAct ? "is-active" : ""}">` +
+            `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">` +
+              `<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">` +
+                `<span style="padding:2px 6px;border-radius:6px;background:${t.bg};color:${t.fg};font-family:monospace;font-size:10px;font-weight:800;flex-shrink:0;">N${t.level}</span>` +
+                `<strong style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.label)}</strong>` +
+              `</span>` +
+            `</div>` +
+            `<div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--voith-muted);padding-left:2px;">` +
+              `<span>${pCnt}/8 permiss\u00f5es</span>` +
+              (uCnt ? `<span style="padding:1px 6px;border-radius:999px;background:rgba(0,72,153,.12);color:#004899;font-weight:800;font-size:10px;">${uCnt} usu\u00e1rio${uCnt > 1 ? "s" : ""}</span>` : `<span>\u2014</span>`) +
+            `</div>` +
+          `</button>`;
+        }).join("");
+
+      listEl.querySelectorAll("[data-sel-lvl]").forEach((b) => {
+        b.onclick = () => { selectedLevel = Number(b.getAttribute("data-sel-lvl")); renderModal(); };
+      });
+
+      const tier = RBAC_TIERS.find((x) => x.level === selectedLevel) || RBAC_TIERS[0];
+      const perms = matrix[String(tier.level)] || DEFAULT_RBAC_MATRIX[String(tier.level)];
+      const isRoot = tier.level === 100;
+      const roleUsers = usersByLevel(tier.level);
+
+      const usersChips = roleUsers.length
+        ? roleUsers.map((u) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--voith-surface);border:1px solid var(--voith-border-strong);font-size:11px;font-weight:700;"><span>${escHtml(u.name)}</span><span style="font-family:monospace;color:var(--voith-muted);font-weight:500;">@${escHtml(u.username)}</span></span>`).join("")
+        : `<span style="font-size:11.5px;color:var(--voith-muted);">Nenhum login atribu\u00eddo a este cargo ainda.</span>`;
+
+      const presetsHtml = isRoot
+        ? `<div style="padding:9px 12px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#b45309;font-size:11.5px;font-weight:700;">Cargo protegido: o Administrador de Painel (N100) mant\u00e9m todas as permiss\u00f5es sempre ativas para evitar bloqueio acidental.</div>`
+        : `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">` +
+            `<span style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--voith-muted);">Modelos r\u00e1pidos:</span>` +
+            `<button type="button" data-preset="readonly" class="vu-pill" style="padding:3px 9px;font-size:11px;">Somente Consulta</button>` +
+            `<button type="button" data-preset="field" class="vu-pill" style="padding:3px 9px;font-size:11px;">Opera\u00e7\u00e3o Campo</button>` +
+            `<button type="button" data-preset="metrology" class="vu-pill" style="padding:3px 9px;font-size:11px;">Metrologia</button>` +
+            `<button type="button" data-preset="full" class="vu-pill" style="padding:3px 9px;font-size:11px;">Gest\u00e3o Completa</button>` +
+          `</div>`;
+
+      const groupsHtml = RBAC_PERM_GROUPS.map((grp) =>
+        `<div class="vu-rbac-group">` +
+          `<div class="vu-rbac-group-hdr">${escHtml(grp.title)}</div>` +
+          grp.items.map((it) => {
+            const locked = isRoot || it.locked;
+            const checked = Boolean(perms[it.id]);
+            return `<label class="vu-rbac-perm-row ${locked ? "is-locked" : ""}">` +
+              `<div style="min-width:0;">` +
+                `<div style="font-size:12.5px;font-weight:700;color:var(--voith-text);">${escHtml(it.lbl)}</div>` +
+                `<div style="font-size:11px;color:var(--voith-muted);margin-top:1px;">${escHtml(it.desc)}</div>` +
+              `</div>` +
+              `<span class="vu-switch">` +
+                `<input type="checkbox" data-perm="${it.id}" ${checked ? "checked" : ""} ${locked ? "disabled" : ""}>` +
+                `<span class="vu-switch-track"></span>` +
+              `</span>` +
+            `</label>`;
+          }).join("") +
+        `</div>`
+      ).join("");
+
+      detailEl.innerHTML =
+        `<div class="vu-modal-box" style="padding:14px 16px;border-radius:14px;border:1px solid var(--voith-border);border-left:4px solid ${tier.color};background:var(--voith-surface-2);display:grid;gap:8px;">` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+            `<div style="display:flex;align-items:center;gap:8px;">` +
+              `<span style="padding:3px 9px;border-radius:999px;background:${tier.bg};color:${tier.fg};font-family:monospace;font-size:11px;font-weight:800;">N${tier.level} \u2022 ${escHtml(tier.code)}</span>` +
+              `<strong style="font-size:15px;">${escHtml(tier.label)}</strong>` +
+            `</div>` +
+            `<span style="font-size:11px;font-weight:700;color:var(--voith-muted);">${countPerms(tier.level)} de 8 ativas</span>` +
+          `</div>` +
+          `<div style="font-size:12px;color:var(--voith-muted);">${escHtml(tier.desc)}</div>` +
+          `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--voith-border);">` +
+            `<span style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--voith-muted);">Logins neste cargo:</span>` +
+            usersChips +
+          `</div>` +
+        `</div>` +
+        presetsHtml +
+        `<div style="display:grid;gap:11px;">${groupsHtml}</div>`;
+
+      detailEl.querySelectorAll("input[data-perm]").forEach((chk) => {
+        chk.onchange = () => {
+          matrix[String(tier.level)][chk.getAttribute("data-perm")] = chk.checked;
+          markDirty();
+          renderModal();
+        };
+      });
+
+      const presetMap = {
+        readonly:  { view: true, ai: true,  custody: false, approve: false, lab: false, edit: false, import: false, del: false },
+        field:     { view: true, ai: true,  custody: true,  approve: false, lab: false, edit: false, import: false, del: false },
+        metrology: { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: false },
+        full:      { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: true  }
+      };
+      detailEl.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.onclick = () => {
+          const p = presetMap[btn.getAttribute("data-preset")];
+          if (!p) return;
+          matrix[String(tier.level)] = Object.assign({}, p);
+          markDirty();
+          renderModal();
+        };
+      });
     };
 
     ov.querySelector("#vu-rbac-reset").onclick = () => {
-      localStorage.setItem(RBAC_META_KEY, JSON.stringify(DEFAULT_RBAC_POLICY));
-      syncExtraMetaWithCloud(true);
-      toast("Hierarquia restaurada para o padr\u00e3o Voith!", "success");
-      openRbacAdminModal();
+      Object.assign(matrix, JSON.parse(JSON.stringify(DEFAULT_RBAC_MATRIX)));
+      markDirty();
+      renderModal();
+      toast("Padr\u00e3o restaurado. Clique em Salvar para enviar \u00e0 nuvem.", "info");
     };
 
-    ov.querySelector("#vu-rbac-save").onclick = () => {
-      ov.querySelectorAll("input[data-rk][data-pk]").forEach((chk) => {
-        const rk = chk.getAttribute("data-rk");
-        const pk = chk.getAttribute("data-pk");
-        if (policy[rk] && policy[rk].perms) policy[rk].perms[pk] = chk.checked;
-      });
-      try {
-        localStorage.setItem(RBAC_META_KEY, JSON.stringify(policy));
-        syncExtraMetaWithCloud(true);
-      } catch (_) {}
-      toast("\u2713 Pol\u00edtica de Hierarquia salva e sincronizada!", "success");
-      close();
-    };
-  };
- 
-  /* ==================== 12C. LIMPEZA MENU DUPLICADO + ADMIN LATERAL + VOLTAR CELULAR ==================== */
-const cleanupDuplicateSidebar = () => {
-    try {
-      const origSidebar = document.getElementById("vpSidebar");
-      const candidates = Array.from(document.querySelectorAll("aside, nav, div")).filter((el) => {
-        if (!el || !el.isConnected) return false;
-        if (origSidebar && (el === origSidebar || el.contains(origSidebar))) return false;
-        const t = el.textContent || "";
-        return t.includes("Menu Topo") && t.includes("Hierarquia (RBAC)") && t.includes("Metrologia OS");
-      });
-      if (!candidates.length) return;
-      // Pega o container mais interno do menu duplicado
-      const dupBar = candidates.sort((a, b) => a.textContent.length - b.textContent.length)[0];
-      if (!dupBar) return;
-
-      if (!window.__vuMenuTopoAutoClicked) {
-        const topoBtn = Array.from(dupBar.querySelectorAll("button, a")).find((b) => /menu\s*topo/i.test(b.textContent || ""));
-        if (topoBtn) {
-          window.__vuMenuTopoAutoClicked = true;
-          try { topoBtn.click(); } catch (_) {}
-        }
+    ov.querySelector("#vu-rbac-save").onclick = async () => {
+      const btn = ov.querySelector("#vu-rbac-save");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+      const res = await saveRbacMatrixToCloud(matrix);
+      btn.disabled = false;
+      btn.textContent = "Salvar Permiss\u00f5es na Nuvem";
+      if (res.ok) {
+        hasUnsaved = false;
+        if (dirtyEl) dirtyEl.style.display = "none";
+        const pill = ov.querySelector("#vu-rbac-sync-pill");
+        if (pill) pill.textContent = "Sincronizado na nuvem";
+        toast("\u2713 Permiss\u00f5es salvas e sincronizadas para todos os aparelhos!", "success");
+        close();
+      } else {
+        toast("Salvo localmente (nuvem: " + res.error + ").", "warn");
       }
+    };
 
-      dupBar.style.setProperty("display", "none", "important");
-      if (document.body.style.paddingLeft) document.body.style.paddingLeft = "";
-      if (document.body.style.marginLeft) document.body.style.marginLeft = "";
-    } catch (_) {}
+    renderModal();
   };
+
+  // Carrega a matriz da nuvem e aplica automaticamente na sessão atual
+  setTimeout(() => {
+    applyRbacToCurrentSession();
+    loadRbacMatrixFromCloud();
+  }, 900);
+  if (typeof window.applyAuthBodyClasses === "function" && !window.applyAuthBodyClasses.__vuRbacHooked) {
+    const origAuthFn = window.applyAuthBodyClasses;
+    window.applyAuthBodyClasses = function () {
+      const out = origAuthFn.apply(this, arguments);
+      applyRbacToCurrentSession();
+      return out;
+    };
+    window.applyAuthBodyClasses.__vuRbacHooked = true;
+  }
 
   const applyAdminSidebarLayout = () => {
     const modal = document.getElementById("adminUsersModal");
