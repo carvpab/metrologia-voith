@@ -1,5 +1,5 @@
 /* VOITH TURBO — Precision Metrology OS • Service Worker (Offline-First Real) */
-const CACHE_VERSION = 'voith-metrology-os-v16-30';
+const CACHE_VERSION = 'voith-metrology-os-v16-32';
 const FONT_CACHE = 'voith-fonts-v1';
 
 const APP_SHELL = [
@@ -9,13 +9,20 @@ const APP_SHELL = [
   './solicitar.html',
   './modules/voith-upgrade-suite.js',
   './modules/voith-visual-pro.js',
-  './modules/voith-inventory-pro.js'
+  './modules/voith-inventory-pro.js',
+  './modules/voith-requests.js',
+  './modules/voith-realtime.js',
+  './modules/voith-full-backup.js'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' }))).catch(() => {}))
+      .then((cache) =>
+        Promise.allSettled(
+          APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' })))
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -47,11 +54,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Nunca intercepta APIs de dados em tempo real (Supabase, IA, GitHub API, QR)
+  // Nunca intercepta APIs de dados em tempo real (Supabase, IA, GitHub, QR)
   if (
     url.hostname.includes('supabase.co') ||
-    url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com') ||
+    (url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com')) ||
     url.hostname.includes('api.github.com') ||
+    url.hostname.includes('raw.githubusercontent.com') ||
     url.hostname.includes('qrserver.com') ||
     url.hostname.includes('quickchart.io')
   ) {
@@ -90,7 +98,7 @@ self.addEventListener('fetch', (event) => {
       .catch(() =>
         caches.match(req, { ignoreSearch: true }).then((cached) => {
           if (cached) return cached;
-          if (req.mode === 'navigate') return caches.match('./index.html');
+          if (req.mode === 'navigate') return caches.match('./index.html', { ignoreSearch: true });
           return new Response('Offline', { status: 503, statusText: 'Offline' });
         })
       )
