@@ -1,6 +1,6 @@
 {
   "date": "2026-12-28",
   "version": "16.25.11",
-  "changelog": "- Adicionada funcionalidade de backup total do sistema para administradores, reunindo registros da frota, calibrações, auditoria e dados operacionais em um único arquivo compactado\n- Disponibilizado atalho rápido pelo teclado (Ctrl + Shift + Alt + B) ou através de cinco toques no texto do rodapé para acionar a exportação completa com segurança\n- Incluído indicador visual na tela que exibe o progresso em tempo real da coleta de dados até a conclusão do download do arquivo de backup\n- Implementado sistema de hierarquia e permissões de acesso com múltiplos níveis de cargos, sincronizado com o perfil",
-  "updatedAt": "2026-12-28T21:20:17.380Z"
+  "changelog": "- Adicionada funcionalidade de backup total do sistema para administradores, reunindo registros da frota, calibrações, auditoria e dados operacionais em um único arquivo compactado\n- Disponibilizado atalho rápido pelo teclado (Ctrl + Shift + Alt + B) ou através de cinco toques no rodapé, com indicador visual que exibe o progresso em tempo real da geração do backup\n- Implementado sistema de hierarquia e permissões de acesso por nível de cargo, sincronizado na nuvem, com modelos predefinidos de funções e bloqueio de segurança em atalhos operacionais\n- Adicionado painel de Desempenho de Fornecedores no Centro de Comando, monitorando o prazo médio de calibração (SLA) por laboratório, instrumentos em trânsito, alertas de atraso e suporte de IA\n- Melhorada a velocidade da pesquisa inteligente de instrumentos e",
+  "updatedAt": "2026-12-28T21:37:07.063Z"
 }
