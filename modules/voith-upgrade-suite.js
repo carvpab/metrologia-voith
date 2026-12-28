@@ -3581,17 +3581,24 @@
       html.vu-rbac-no-approve #view-requests button[onclick*="approveAndCustody"],
       html.vu-rbac-no-approve #view-requests button[onclick*="setStatus"] { display: none !important; }
 
-      /* Novo Modal RBAC em 2 Colunas */
-      .vu-rbac-grid { display: grid; grid-template-columns: 1fr; flex: 1; min-height: 0; overflow: hidden; }
+      /* Central RBAC em 2 Colunas (Modal e Embutido) */
+      .vu-rbac-grid { display: grid; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); flex: 1; min-height: 0; overflow: hidden; }
       @media (min-width: 760px) {
-        .vu-rbac-grid { grid-template-columns: 270px minmax(0, 1fr); }
+        .vu-rbac-grid { grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
       }
       .vu-rbac-list {
         border-bottom: 1px solid var(--voith-border); background: var(--voith-surface-2);
-        padding: 12px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+        padding: 12px 10px; overflow-y: auto; max-height: 185px; display: flex; flex-direction: column; gap: 5px;
       }
       @media (min-width: 760px) {
-        .vu-rbac-list { border-bottom: none; border-right: 1px solid var(--voith-border); }
+        .vu-rbac-list { border-bottom: none; border-right: 1px solid var(--voith-border); max-height: none; }
+      }
+      .vu-rbac-grid.vu-rbac-inline {
+        flex: none; grid-template-rows: auto; overflow: visible; align-items: start;
+      }
+      .vu-rbac-grid.vu-rbac-inline .vu-rbac-list,
+      .vu-rbac-grid.vu-rbac-inline .vu-rbac-detail {
+        overflow: visible; max-height: none;
       }
       .vu-rbac-role-btn {
         width: 100%; text-align: left; padding: 9px 11px; border-radius: 11px;
