@@ -3993,7 +3993,7 @@ const mountRbacInline = async (containerEl) => {
     const countPerms = (lvl) => Object.values(matrix[String(lvl)] || {}).filter(Boolean).length;
 
     containerEl.innerHTML =
-      `<div class="vu-rbac-grid" style="max-height:460px;">` +
+     `<div class="vu-rbac-grid vu-rbac-inline">` +
         `<div class="vu-rbac-list" data-in-list></div>` +
         `<div class="vu-rbac-detail" data-in-detail></div>` +
       `</div>` +
