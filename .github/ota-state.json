@@ -1,6 +1,6 @@
 {
   "date": "2026-12-28",
   "version": "16.25.11",
-  "changelog": "- Adicionada funcionalidade de backup total do sistema para administradores em arquivo compactado, com atalho rápido pelo teclado (Ctrl + Shift + Alt + B), acionamento no rodapé e indicador de progresso em tempo real\n- Implementado sistema de hierarquia e permissões de",
-  "updatedAt": "2026-12-28T21:57:46.389Z"
+  "changelog": "- Adicionada funcionalidade de backup total do sistema para administradores em arquivo compactado, com atalho rápido pelo teclado (Ctrl + Shift + Alt + B), acionamento no rodapé e indicador de progresso em tempo real\n- Implementado sistema de hierarquia e permissões",
+  "updatedAt": "2026-12-28T21:58:29.818Z"
 }
