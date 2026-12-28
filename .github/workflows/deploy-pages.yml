@@ -75,6 +75,29 @@ jobs:
           EOF
           ls -lh _site/index.html _site/modules/
 
+      - name: Aplicar cache-busting automático nos módulos e Service Worker
+        run: |
+          node << 'EOF'
+          const fs = require('fs');
+          const sha = String(process.env.GITHUB_SHA || Date.now()).slice(0, 7);
+
+          const htmlPath = '_site/index.html';
+          if (fs.existsSync(htmlPath)) {
+            let html = fs.readFileSync(htmlPath, 'utf8');
+            html = html.replace(/(\.\/modules\/[a-z0-9._-]+\.js)(\?v=[a-z0-9_-]+)?/gi, `$1?v=${sha}`);
+            fs.writeFileSync(htmlPath, html, 'utf8');
+          }
+
+          const swPath = '_site/sw.js';
+          if (fs.existsSync(swPath)) {
+            let sw = fs.readFileSync(swPath, 'utf8');
+            sw = sw.replace(/const CACHE_VERSION = [^;]+;/, `const CACHE_VERSION = 'voith-metrology-os-${sha}';`);
+            fs.writeFileSync(swPath, sw, 'utf8');
+          }
+
+          console.log('Cache-busting aplicado em _site/ com hash:', sha);
+          EOF
+
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
 
