@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-23",
-  "version": "16.25.10",
-  "changelog": "- Nova Central de Permissões por Cargo com controle detalhado de acesso para 9 níveis hierárquicos, cobrindo desde visitantes até a administração geral.\n- Interface modernizada para configuração de acessos em duas colunas, permitindo alternar permissões em grupos organizados e aplicar modelos prontos com um clique.\n- Exibição direta dos usuários cadastrados associados a cada cargo dentro da tela de configuração de acessos.\n- Aplicação automática de restrições na interface, ocultando ou exibindo botões e ferramentas (como assistente IA, importação por imagem/planilha, cautelas, laboratório e exclusão) de acordo com o perfil do operador.\n- Sincronização das regras de permissão na nuvem com indicador de status em tempo real, garantindo o mesmo padrão de segurança em todos os computadores e aparelhos.",
-  "updatedAt": "2026-12-23T20:01:59.527Z"
+  "date": "2026-12-28",
+  "version": "16.25.11",
+  "changelog": "- Adicionada funcionalidade de backup total do sistema para administradores, reunindo registros da frota, calibrações, auditoria e dados operacionais em um único arquivo compactado\n- Disponibilizado atalho rápido pelo teclado (Ctrl + Shift + Alt + B) ou através de cinco toques no texto do rodapé para acionar a exportação completa com segurança\n- Incluído indicador visual na tela que exibe o progresso em tempo real da coleta de dados até a conclusão do download do arquivo de backup",
+  "updatedAt": "2026-12-28T20:38:59.471Z"
 }
