@@ -101,7 +101,7 @@
     return t;
   };
 
-  const fuzzyTokenScore = (queryToken, haystackWords) => {
+  const fuzzyTokenScore = (queryToken, haystackWords, haystackPhonWords) => {
     if (!queryToken) return 10;
     const qt = norm(queryToken);
     const qPhon = phoneticNorm(qt);
@@ -119,7 +119,7 @@
 
       if (qHasDigit || qt.length < 4 || w.length < 4) continue;
 
-      const wPhon = phoneticNorm(w);
+      const wPhon = haystackPhonWords ? haystackPhonWords[i] : phoneticNorm(w);
       if (wPhon === qPhon) { best = Math.max(best, 94); continue; }
       if (qPhon.length >= 4 && wPhon.startsWith(qPhon)) { best = Math.max(best, 84); continue; }
 
@@ -3083,40 +3083,75 @@
       const sec = document.getElementById("view-command");
       FleetStore.sync();
       if (!sec || !FleetStore.list.length) return;
-      const sig = `${FleetStore.list.length}|${(window.VoithDB?.state?.dataVersion || 0)}`;
+      const db = window.VoithDB && window.VoithDB.state;
+      const sig = `${FleetStore.list.length}|${(db?.history || []).length}|${db?.dataVersion || 0}`;
       let wrap = document.getElementById("vu-cc-analytics");
       if (wrap && wrap.dataset.vuSig === sig) return;
       if (!wrap) { wrap = document.createElement("div"); wrap.id = "vu-cc-analytics"; sec.appendChild(wrap); }
       wrap.dataset.vuSig = sig;
 
-      const now = new Date();
-      const mNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-      const buckets = Array.from({ length: 6 }, (_, i) => {
-        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-        return { ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, lbl: `${mNames[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`, count: 0 };
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const labStats = new Map();
+      (db?.history || []).forEach((h) => {
+        if (!h) return;
+        const name = String(h.lab || "Laborat\u00f3rio Externo").trim();
+        if (!labStats.has(name)) labStats.set(name, { name, open: 0, late: 0, done: 0, daysSum: 0, daysCnt: 0 });
+        const s = labStats.get(name);
+        const dEnv = parseDateInfo(h.dateEnvio);
+        if (h.status === "CONCLU\u00cdDO") {
+          s.done++;
+          const dRet = parseDateInfo(h.dateRetorno);
+          if (dEnv.valid && dRet.valid && dEnv.date && dRet.date) {
+            const diff = Math.max(0, Math.round((dRet.date.getTime() - dEnv.date.getTime()) / 86400000));
+            s.daysSum += diff; s.daysCnt++;
+          }
+        } else {
+          s.open++;
+          const dPrev = parseDateInfo(h.datePrev);
+          const daysOut = dEnv.valid && dEnv.date ? Math.max(0, Math.floor((today.getTime() - dEnv.date.getTime()) / 86400000)) : 0;
+          if (daysOut > 15 || (dPrev.valid && dPrev.date && dPrev.date.getTime() < today.getTime())) s.late++;
+        }
       });
-      const bMap = new Map(buckets.map((b) => [b.ym, b]));
+      const labRows = Array.from(labStats.values()).sort((a, b) => (b.late - a.late) || (b.open - a.open) || (b.done - a.done)).slice(0, 5);
+
       const repMap = new Map();
       FleetStore.list.forEach((it) => {
-        if (it.dateInfo.valid && bMap.has(it.dateInfo.ym)) bMap.get(it.dateInfo.ym).count++;
         if (/reparo|manutenc|defeito/i.test(norm(it.obs + " " + it.effStatus + " " + (it.raw.custodyReason || "")))) {
           repMap.set(it.code, (repMap.get(it.code) || 0) + 1);
         }
       });
-      const maxC = Math.max(1, ...buckets.map((b) => b.count));
       const topRep = Array.from(repMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
       wrap.innerHTML =
-        `<div class="vu-cc-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#0284c7;">Planejamento Metrol\u00f3gico</div><div style="font-size:15px;font-weight:800;">Previs\u00e3o (Pr\u00f3ximos 6 Meses)</div></div><button type="button" id="vu-cc-sum-btn" class="vu-btn-sm">Resumo IA p/ Reuni\u00e3o</button></div>` +
-        `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:130px;padding-top:10px;">${buckets.map((b, i) => `<button type="button" data-cc-ym="${b.ym}" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;border:none;background:transparent;cursor:pointer;padding:0;gap:5px;"><span class="vu-cc-bar-num vu-num">${b.count}</span><div style="width:100%;max-width:40px;height:${Math.max(8, Math.round((b.count / maxC) * 100))}%;border-radius:7px 7px 3px 3px;background:${i === 0 ? "linear-gradient(180deg,#009fe3,#004899)" : "linear-gradient(180deg,#38bdf8,#0284c7)"};"></div><span style="font-size:11px;font-weight:700;color:var(--voith-muted);">${b.lbl}</span></button>`).join("")}</div></div>` +
-        `<div class="vu-cc-card"><div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#e11d48;">Confiabilidade</div><div style="font-size:15px;font-weight:800;">Ranking de Reparos Recorrentes</div></div>` +
-        (topRep.length ? `<div style="display:grid;gap:6px;">${topRep.map(([code, cnt], i) => `<div class="vu-modal-box" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);font-size:12px;"><span><strong>#${i + 1} ${escHtml(code)}</strong> \u2014 ${escHtml(FleetStore.map.get(code)?.desc || "")}</span><span style="padding:2px 8px;border-radius:999px;background:rgba(225,29,72,.15);color:#e11d48;font-size:11px;font-weight:800;">${cnt}x</span></div>`).join("")}</div>` : `<div style="padding:14px;border-radius:10px;border:1px dashed var(--voith-border-strong);font-size:12px;color:var(--voith-muted);">Nenhum reparo recorrente no momento.</div>`) +
+        `<div class="vu-cc-card">` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+            `<div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#0284c7;">Desempenho de Fornecedores</div><div style="font-size:15px;font-weight:800;">SLA M\u00e9dio por Laborat\u00f3rio</div></div>` +
+            `<button type="button" id="vu-cc-sum-btn" class="vu-btn-sm">Resumo / Cobrar IA</button>` +
+          `</div>` +
+          (labRows.length
+            ? `<div style="display:grid;gap:7px;">${labRows.map((l) => {
+                const avg = l.daysCnt ? `${Math.round(l.daysSum / l.daysCnt)}d m\u00e9dio` : `${l.done} concl.`;
+                const badgeBg = l.late > 0 ? "rgba(225,29,72,.14)" : (l.open > 0 ? "rgba(245,158,11,.15)" : "rgba(16,185,129,.14)");
+                const badgeCol = l.late > 0 ? "#be123c" : (l.open > 0 ? "#b45309" : "#047857");
+                const badgeTxt = l.late > 0 ? `${l.late} atrasado(s)` : (l.open > 0 ? `${l.open} em tr\u00e2nsito` : "SLA OK");
+                return `<div class="vu-modal-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);font-size:12px;">` +
+                  `<div style="min-width:0;"><strong style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(l.name)}</strong><span style="font-size:11px;color:var(--voith-muted);" class="vu-num">${avg} &bull; ${l.open} aberto(s) / ${l.done} conclu\u00eddo(s)</span></div>` +
+                  `<span style="padding:2px 8px;border-radius:999px;background:${badgeBg};color:${badgeCol};font-size:10.5px;font-weight:800;white-space:nowrap;">${badgeTxt}</span>` +
+                `</div>`;
+              }).join("")}</div>`
+            : `<div style="padding:14px;border-radius:10px;border:1px dashed var(--voith-border-strong);font-size:12px;color:var(--voith-muted);">Nenhum envio a laborat\u00f3rio externo registrado ainda.</div>`) +
+        `</div>` +
+        `<div class="vu-cc-card">` +
+          `<div><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#e11d48;">Confiabilidade</div><div style="font-size:15px;font-weight:800;">Ranking de Reparos Recorrentes</div></div>` +
+          (topRep.length
+            ? `<div style="display:grid;gap:6px;">${topRep.map(([code, cnt], i) => `<div class="vu-modal-box" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;border:1px solid var(--voith-border);font-size:12px;"><span><strong>#${i + 1} ${escHtml(code)}</strong> \u2014 ${escHtml(FleetStore.map.get(code)?.desc || "")}</span><span style="padding:2px 8px;border-radius:999px;background:rgba(225,29,72,.15);color:#e11d48;font-size:11px;font-weight:800;">${cnt}x</span></div>`).join("")}</div>`
+            : `<div style="padding:14px;border-radius:10px;border:1px dashed var(--voith-border-strong);font-size:12px;color:var(--voith-muted);">Nenhum reparo recorrente no momento.</div>`) +
         `</div>`;
 
       wrap.querySelector("#vu-cc-sum-btn").onclick = () => openAiCopilotModal("summary");
-      wrap.querySelectorAll("[data-cc-ym]").forEach((b) => { b.onclick = () => { if (typeof window.jumpToInventoryFilter === "function") window.jumpToInventoryFilter({ month: b.getAttribute("data-cc-ym") }); }; });
     }
   };
+
 
   /* ==================== 12. CSS EXECUTIVO ÚNICO & MOTOR CENTRAL ==================== */
   const injectStyles = () => {
@@ -3452,6 +3487,7 @@
     }
   };
   const initAutoUpdater = () => {
+    window.__VOITH_UNIFIED_OTA__ = true;
     setTimeout(() => checkAppUpdates(false), 2600);
     setInterval(() => { if (!document.hidden) checkAppUpdates(false); }, 10 * 60 * 1000);
     document.addEventListener("visibilitychange", () => {
@@ -3654,6 +3690,14 @@
     });
   };
 
+const hasRbacPerm = (permKey) => {
+    const lvl = getCurrentUserLevel();
+    if (!lvl || lvl >= 100) return true;
+    const matrix = loadRbacPolicy();
+    const perms = matrix[String(lvl)] || matrix["50"] || DEFAULT_RBAC_MATRIX["50"];
+    return perms[permKey] !== false;
+  };
+
   const loadRbacMatrixFromCloud = async () => {
     if (!nativeFetch || !navigator.onLine) return false;
     const { url, key, hdrs } = getRbacSupabaseCfg();
@@ -3678,22 +3722,20 @@
     localStorage.setItem(RBAC_META_KEY, JSON.stringify(matrixObj));
     applyRbacToCurrentSession();
     const { url, key, hdrs } = getRbacSupabaseCfg();
-    if (!nativeFetch || !key) return { ok: false, error: "Sem chave Supabase" };
-    const uname = window.VoithDB?.state?.session?.username || "admin";
+    const tok = window.VoithDB?.state?.session?.token || "";
+    if (!nativeFetch || !key || !tok) return { ok: false, error: "Sessão Admin necessária." };
     try {
-      const r = await nativeFetch(`${url}/rest/v1/voith_panel_settings?on_conflict=key`, {
+      const r = await nativeFetch(`${url}/rest/v1/rpc/voith_save_panel_setting`, {
         method: "POST",
-        headers: Object.assign({}, hdrs, { Prefer: "resolution=merge-duplicates,return=representation" }),
-        body: JSON.stringify({
-          key: RBAC_CLOUD_ROW_KEY,
-          value: matrixObj,
-          updated_by: uname,
-          updated_at: new Date().toISOString()
-        })
+        headers: hdrs,
+        body: JSON.stringify({ p_token: tok, p_key: RBAC_CLOUD_ROW_KEY, p_value: matrixObj })
       });
-      if (!r.ok) return { ok: false, error: "HTTP " + r.status };
-      rbacSyncStatus = "Sincronizado na nuvem";
-      return { ok: true };
+      if (r.ok) {
+        const data = await r.json();
+        if (data && data.ok) { rbacSyncStatus = "Sincronizado na nuvem"; return { ok: true }; }
+        return { ok: false, error: (data && data.error) || "Permissão negada" };
+      }
+      return { ok: false, error: "HTTP " + r.status };
     } catch (e) {
       return { ok: false, error: e?.message || "Erro de rede" };
     }
@@ -3930,6 +3972,111 @@
 
     renderModal();
   };
+const mountRbacInline = async (containerEl) => {
+    if (!containerEl) return;
+    injectRbacStyles();
+    containerEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--voith-muted);">Carregando matriz de permissões...</div>`;
+    await loadRbacMatrixFromCloud();
+    const matrix = loadRbacPolicy();
+    const users = await fetchUsersWithHierarchy();
+    let selectedLevel = 85;
+    let hasUnsaved = false;
+
+    const usersByLevel = (lvl) => users.filter((u) => Number(u.level) === Number(lvl));
+    const countPerms = (lvl) => Object.values(matrix[String(lvl)] || {}).filter(Boolean).length;
+
+    containerEl.innerHTML =
+      `<div class="vu-rbac-grid" style="max-height:460px;">` +
+        `<div class="vu-rbac-list" data-in-list></div>` +
+        `<div class="vu-rbac-detail" data-in-detail></div>` +
+      `</div>` +
+      `<div class="vh-card-foot">` +
+        `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">` +
+          `<button type="button" data-in-reset class="vu-btn-sm">Restaurar Padr\u00e3o</button>` +
+          `<span data-in-dirty style="font-size:11px;font-weight:700;color:#d97706;display:none;">\u25cf Altera\u00e7\u00f5es n\u00e3o salvas</span>` +
+        `</div>` +
+        `<button type="button" data-in-save style="padding:8px 16px;border-radius:9px;border:none;background:linear-gradient(90deg,#002466,#004899);color:#fff;font-weight:800;font-size:12px;cursor:pointer;">Salvar Permiss\u00f5es na Nuvem</button>` +
+      `</div>`;
+
+    const listEl = containerEl.querySelector("[data-in-list]");
+    const detailEl = containerEl.querySelector("[data-in-detail]");
+    const dirtyEl = containerEl.querySelector("[data-in-dirty]");
+
+    const markDirty = () => { hasUnsaved = true; if (dirtyEl) dirtyEl.style.display = "inline"; };
+
+    const draw = () => {
+      listEl.innerHTML = RBAC_TIERS.map((t) => {
+        const isAct = t.level === selectedLevel;
+        const uCnt = usersByLevel(t.level).length;
+        return `<button type="button" data-sel-lvl="${t.level}" class="vu-rbac-role-btn ${isAct ? "is-active" : ""}">` +
+          `<div style="display:flex;align-items:center;gap:6px;"><span style="padding:2px 6px;border-radius:6px;background:${t.bg};color:${t.fg};font-family:monospace;font-size:10px;font-weight:800;flex-shrink:0;">N${t.level}</span><strong style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.label)}</strong></div>` +
+          `<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--voith-muted);"><span>${countPerms(t.level)}/8 ativas</span>${uCnt ? `<span style="color:#004899;font-weight:800;">${uCnt} login${uCnt > 1 ? "s" : ""}</span>` : `<span>\u2014</span>`}</div>` +
+        `</button>`;
+      }).join("");
+      listEl.querySelectorAll("[data-sel-lvl]").forEach((b) => {
+        b.onclick = () => { selectedLevel = Number(b.getAttribute("data-sel-lvl")); draw(); };
+      });
+
+      const tier = RBAC_TIERS.find((x) => x.level === selectedLevel) || RBAC_TIERS[0];
+      const perms = matrix[String(tier.level)] || DEFAULT_RBAC_MATRIX[String(tier.level)];
+      const isRoot = tier.level === 100;
+      const roleUsers = usersByLevel(tier.level);
+      const usersChips = roleUsers.length
+        ? roleUsers.map((u) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--voith-surface);border:1px solid var(--voith-border-strong);font-size:11px;font-weight:700;">${escHtml(u.name)} <span style="font-family:monospace;color:var(--voith-muted);font-weight:500;">@${escHtml(u.username)}</span></span>`).join("")
+        : `<span style="font-size:11px;color:var(--voith-muted);">Nenhum login neste cargo.</span>`;
+
+      const presetsHtml = isRoot
+        ? `<div style="padding:8px 11px;border-radius:9px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#b45309;font-size:11px;font-weight:700;">Administrador (N100) mant\u00e9m todas as permiss\u00f5es protegidas.</div>`
+        : `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-size:10px;font-weight:800;text-transform:uppercase;color:var(--voith-muted);">Modelos:</span>` +
+          `<button type="button" data-preset="readonly" class="vu-pill" style="padding:3px 8px;font-size:10.5px;">Consulta</button>` +
+          `<button type="button" data-preset="field" class="vu-pill" style="padding:3px 8px;font-size:10.5px;">Campo</button>` +
+          `<button type="button" data-preset="metrology" class="vu-pill" style="padding:3px 8px;font-size:10.5px;">Metrologia</button>` +
+          `<button type="button" data-preset="full" class="vu-pill" style="padding:3px 8px;font-size:10.5px;">Gest\u00e3o</button></div>`;
+
+      detailEl.innerHTML =
+        `<div class="vu-modal-box" style="padding:11px 13px;border-radius:11px;border:1px solid var(--voith-border);border-left:4px solid ${tier.color};background:var(--voith-surface-2);display:grid;gap:6px;">` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-weight:800;font-size:13px;">N${tier.level} \u2022 ${escHtml(tier.label)}</span><span style="font-size:10.5px;color:var(--voith-muted);">${countPerms(tier.level)}/8 ativas</span></div>` +
+          `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${usersChips}</div>` +
+        `</div>` +
+        presetsHtml +
+        `<div style="display:grid;gap:9px;">${RBAC_PERM_GROUPS.map((grp) =>
+          `<div class="vu-rbac-group"><div class="vu-rbac-group-hdr">${escHtml(grp.title)}</div>` +
+          grp.items.map((it) => {
+            const locked = isRoot || it.locked;
+            return `<label class="vu-rbac-perm-row ${locked ? "is-locked" : ""}"><div><div style="font-size:12px;font-weight:700;">${escHtml(it.lbl)}</div><div style="font-size:10.5px;color:var(--voith-muted);">${escHtml(it.desc)}</div></div><span class="vu-switch"><input type="checkbox" data-perm="${it.id}" ${perms[it.id] ? "checked" : ""} ${locked ? "disabled" : ""}><span class="vu-switch-track"></span></span></label>`;
+          }).join("") + `</div>`
+        ).join("")}</div>`;
+
+      detailEl.querySelectorAll("input[data-perm]").forEach((chk) => {
+        chk.onchange = () => { matrix[String(tier.level)][chk.getAttribute("data-perm")] = chk.checked; markDirty(); draw(); };
+      });
+      const pMap = {
+        readonly:  { view: true, ai: true,  custody: false, approve: false, lab: false, edit: false, import: false, del: false },
+        field:     { view: true, ai: true,  custody: true,  approve: false, lab: false, edit: false, import: false, del: false },
+        metrology: { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: false },
+        full:      { view: true, ai: true,  custody: true,  approve: true,  lab: true,  edit: true,  import: true,  del: true  }
+      };
+      detailEl.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.onclick = () => { matrix[String(tier.level)] = Object.assign({}, pMap[btn.getAttribute("data-preset")]); markDirty(); draw(); };
+      });
+    };
+
+    containerEl.querySelector("[data-in-reset]").onclick = () => {
+      Object.assign(matrix, JSON.parse(JSON.stringify(DEFAULT_RBAC_MATRIX)));
+      markDirty(); draw();
+      toast("Padr\u00e3o restaurado. Clique em Salvar Permiss\u00f5es na Nuvem.", "info");
+    };
+    containerEl.querySelector("[data-in-save]").onclick = async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true; btn.textContent = "Salvando...";
+      const res = await saveRbacMatrixToCloud(matrix);
+      btn.disabled = false; btn.textContent = "Salvar Permiss\u00f5es na Nuvem";
+      if (res.ok) { hasUnsaved = false; if (dirtyEl) dirtyEl.style.display = "none"; toast("\u2713 Permiss\u00f5es salvas na nuvem!", "success"); }
+      else toast("Erro ao salvar na nuvem: " + res.error, "warn");
+    };
+
+    draw();
+  };
 
   // Carrega a matriz da nuvem e aplica automaticamente na sessão atual
   setTimeout(() => {
@@ -4146,7 +4293,9 @@
     const obs = new MutationObserver((muts) => {
       for (let i = 0; i < muts.length; i++) {
         const t = muts[i].target;
-        if (t && t.nodeType === 1 && ((t.id && t.id.startsWith("vu-")) || (t.closest && t.closest("[id^='vu-']")))) continue;
+        if (!t || t.nodeType !== 1) continue;
+        if ((t.id && (t.id.startsWith("vu-") || t.id === "inventoryTableBody" || t.id === "inventoryCardsWrap" || t.id === "vpToastContainer" || t.id === "vp-full-bkp-progress" || t.id === "vpFactoryMapWrap"))) continue;
+        if (t.closest && t.closest("[id^='vu-'], #inventoryTableBody, #inventoryCardsWrap, #vpToastContainer")) continue;
         schedulePass();
         break;
       }
@@ -4175,18 +4324,23 @@
       if (ev.key === "Escape") {
         if (ddBox && ddBox.style.display !== "none") { closeDd(); return; }
         const top = Array.from(document.querySelectorAll("[id^='vu-'][id$='-modal']")).pop();
-        if (top) { top.remove(); ev.preventDefault(); }
+        if (top) {
+          if (typeof top._vuClose === "function") top._vuClose();
+          else top.remove();
+          ev.preventDefault();
+        }
         return;
       }
       if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
       const act = document.activeElement;
       if (act && ["INPUT", "TEXTAREA", "SELECT"].includes(act.tagName)) return;
       const k = String(ev.key || "").toLowerCase();
-      if (k === "a") { ev.preventDefault(); openAiCopilotModal("general"); }
-      else if (k === "n" && typeof window.openInspectorModal === "function") { ev.preventDefault(); window.openInspectorModal(-1); }
-      else if (k === "i") { ev.preventDefault(); openImporterModal("inventory"); }
+      const deny = (msg) => { ev.preventDefault(); toast(msg || "Seu cargo não possui permissão para esta ação.", "warn"); };
+      if (k === "a") { if (!hasRbacPerm("ai")) return deny(); ev.preventDefault(); openAiCopilotModal("general"); }
+      else if (k === "n" && typeof window.openInspectorModal === "function") { if (!hasRbacPerm("edit")) return deny(); ev.preventDefault(); window.openInspectorModal(-1); }
+      else if (k === "i") { if (!hasRbacPerm("import")) return deny(); ev.preventDefault(); openImporterModal("inventory"); }
       else if (k === "s") { ev.preventDefault(); openSanitationModal(); }
-      else if (k === "c" && typeof window.openBatchCustody === "function") { ev.preventDefault(); window.openBatchCustody(); }
+      else if (k === "c" && typeof window.openBatchCustody === "function") { if (!hasRbacPerm("custody")) return deny(); ev.preventDefault(); window.openBatchCustody(); }
       else if (k === "h") { ev.preventDefault(); toast("Atalhos: Alt+A (Voith IA) | Alt+N (Novo) | Alt+I (Ler Imagem) | Alt+S (Saneamento) | Esc (Fechar)", "info", 5500); }
     }, true);
   };
@@ -4196,11 +4350,14 @@
 
   /* ==================== 13. API PÚBLICA COMPATÍVEL ==================== */
   window.VoithCore = { __v61: true, fleet: FleetStore, clearLocalCacheSafely, getIdbStats };
-  window.VoithUpgrade = Object.assign({}, window.VoithUpgrade || {}, {
+ window.VoithUpgrade = Object.assign({}, window.VoithUpgrade || {}, {
     init: () => { FleetStore.sync(true); installFuzzySearch(); schedulePass(); },
-    loadSessionProfile: () => schedulePass(),
+    loadSessionProfile: () => { applyRbacToCurrentSession(); schedulePass(); },
     setPendingMutations: (c) => { hostPendingMutations = Number(c || 0); updateCloudPill(false); },
     openRbacAdminModal,
+    mountRbacInline,
+    hasPerm: hasRbacPerm,
+    reloadRbac: loadRbacMatrixFromCloud,
     openAiCopilotModal,
     openAppDownloadModal,
     checkForUpdates: checkAppUpdates,
