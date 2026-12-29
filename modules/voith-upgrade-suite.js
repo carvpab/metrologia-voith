@@ -773,13 +773,14 @@
       if (it.dateInfo.valid && next2m.has(it.dateInfo.ym)) next2m.get(it.dateInfo.ym).cnt++;
     });
     const denom = ok + soon + over;
-    const pct = denom ? ((ok / denom) * 100).toFixed(1) : "0.0";
+    const pct = denom ? (ok / denom) * 100 : 0;
+    const pctTxt = window.formatPercent(pct, 1);
     const labOpen = (db?.history || []).filter((h) => h.status !== "CONCLU\u00cdDO").length;
     const topSecs = Array.from(overBySec.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const monthsTxt = Array.from(next2m.values()).map((x) => `${x.lbl}: ${x.cnt}`).join(" | ");
     return [
       `VOITH TURBO \u2014 RESUMO EXECUTIVO DE METROLOGIA (${new Date().toLocaleDateString("pt-BR")})`,
-      `\u2022 Frota Ativa: ${total} instrumentos | Conformidade Global: ${pct}%`,
+      `\u2022 Frota Ativa: ${total} instrumentos | Conformidade Global: ${pctTxt}`,
       `\u2022 Em Dia: ${ok} | Pr\u00f3x. 30 dias: ${soon} | Vencidos: ${over} | Aguardando Cal.: ${wait} | Em Reparo: ${rep}`,
       `\u2022 Em Cautela (campo): ${inCust} | Em Laborat\u00f3rio Externo: ${labOpen}`,
       `\u2022 Previs\u00e3o de vencimentos (pr\u00f3x. 2 meses): ${monthsTxt}`,

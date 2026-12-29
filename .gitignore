@@ -1,0 +1,18 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.zip
+*backup*.json
+
+# Backups de banco
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.backup
+*.db
+*.sqlite*
+backup/
+backups/
+!supabase/**/*.sql

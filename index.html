@@ -1744,7 +1744,7 @@ html, body {
         display: none !important;
     }
 
-    .ck-topbar > div:not(#systemMenuDropdown) {
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) {
         display: flex !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -1753,8 +1753,8 @@ html, body {
     }
 
     .ck-topbar > :is(button, a),
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a),
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a) {
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :is(button, a),
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :where(div:not(#systemMenuDropdown)) > :is(button, a) {
         position: relative !important;
         left: auto !important;
         right: auto !important;
@@ -1766,7 +1766,7 @@ html, body {
         padding: 0 !important;
         margin: 0 !important;
         gap: 0 !important;
-        display: inline-flex !important;
+        display: inline-flex;
         align-items: center !important;
         justify-content: center !important;
         flex-shrink: 0 !important;
@@ -1774,21 +1774,21 @@ html, body {
     }
 
     .ck-topbar > :is(button, a):has(svg),
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg),
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) {
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :is(button, a):has(svg),
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :where(div:not(#systemMenuDropdown)) > :is(button, a):has(svg) {
         font-size: 0 !important;
         line-height: 0 !important;
     }
 
     .ck-topbar > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full),
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full),
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full) {
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full),
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :where(div:not(#systemMenuDropdown)) > :is(button, a):has(svg) > span:not(.ck-undo-dot):not(.rounded-full) {
         display: none !important;
     }
 
     .ck-topbar > :is(button, a):has(svg) svg,
-    .ck-topbar > div:not(#systemMenuDropdown) > :is(button, a):has(svg) svg,
-    .ck-topbar > div:not(#systemMenuDropdown) > div:not(#systemMenuDropdown) > :is(button, a):has(svg) svg {
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :is(button, a):has(svg) svg,
+    .ck-topbar > :where(div:not(#systemMenuDropdown)) > :where(div:not(#systemMenuDropdown)) > :is(button, a):has(svg) svg {
         width: 16px !important;
         height: 16px !important;
         font-size: 16px !important;
@@ -2152,7 +2152,7 @@ html, body {
                                         <circle id="heroGaugeProgress" cx="80" cy="80" r="66" fill="none" stroke="url(#voithArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="414.69"/>
                                     </svg>
                                     <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                        <span id="heroCompliancePct" class="vp-skel font-display text-3xl font-bold text-white tabular-nums leading-none">0.0%</span>
+                                        <span id="heroCompliancePct" class="vp-skel font-display text-3xl font-bold text-white tabular-nums leading-none">0,0%</span>
                                         <span class="text-[10px] font-bold uppercase tracking-widest text-slate-300 mt-1.5">Frota em Dia</span>
                                     </div>
                                 </div>
@@ -4085,6 +4085,24 @@ function normStr(v) {
         .trim();
 }
 
+function formatPercent(value, decimals) {
+    var n = Number(value);
+    if (!isFinite(n)) return '—';
+    var opts;
+    if (decimals == null) {
+        opts = { maximumFractionDigits: 1 };
+    } else {
+        var d = Math.max(0, Number(decimals) || 0);
+        opts = { minimumFractionDigits: d, maximumFractionDigits: d };
+    }
+    try {
+        return n.toLocaleString('pt-BR', opts) + '%';
+    } catch (e) {
+        var fixed = decimals == null ? n.toFixed(1).replace(/\.0$/, '') : n.toFixed(Math.max(0, Number(decimals) || 0));
+        return fixed.replace('.', ',') + '%';
+    }
+}
+
 function parseDateBR(str) {
     var s = String(str == null ? '' : str).trim();
     if (!s || s === '-' || s.toUpperCase() === 'N/A' || s.toUpperCase() === 'S/D') return null;
@@ -5266,7 +5284,7 @@ function renderCommandCenter() {
     // Fórmula exata do Cockpit v12 (345 / (345 + 21 + 65) = 80.0%)
     var denom = okCnt + soonCnt + overdueCnt;
     var pctCompliance = denom > 0 ? (okCnt / denom) * 100 : (total > 0 ? (okCnt / total) * 100 : 0);
-    var pctStr = pctCompliance.toFixed(1) + '%';
+    var pctStr = formatPercent(pctCompliance, 1);
 
     var setText = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
     setText('heroCompliancePct', pctStr);
@@ -5301,19 +5319,19 @@ function renderCommandCenter() {
     var pctMap = total ? Math.round((mappedCnt / total) * 100) : 0;
 
     setText('kpiOverdue', overdueCnt);
-    setText('kpiOverduePct', pctOver.toFixed(1) + '% da frota');
+    setText('kpiOverduePct', formatPercent(pctOver, 1) + ' da frota');
     var barOver = document.getElementById('kpiOverdueBar'); if (barOver) barOver.style.width = Math.min(100, pctOver) + '%';
 
     setText('kpiSoon', soonCnt);
-    setText('kpiSoonPct', pctSoon.toFixed(1) + '% da frota');
+    setText('kpiSoonPct', formatPercent(pctSoon, 1) + ' da frota');
     var barSoon = document.getElementById('kpiSoonBar'); if (barSoon) barSoon.style.width = Math.min(100, pctSoon) + '%';
 
     setText('kpiCustody', custCnt);
-    setText('kpiCustodyPct', pctCust.toFixed(1) + '% da frota');
+    setText('kpiCustodyPct', formatPercent(pctCust, 1) + ' da frota');
     var barCust = document.getElementById('kpiCustodyBar'); if (barCust) barCust.style.width = Math.min(100, pctCust) + '%';
     setText('kpiCustodySub', custCnt > 0 ? (custCnt + ' item(ns) retirados') : 'Ver quadro de devoluções');
 
-    setText('kpiMappedPct', pctMap + '%');
+    setText('kpiMappedPct', formatPercent(pctMap, 0));
     var barMap = document.getElementById('kpiMappedBar'); if (barMap) barMap.style.width = pctMap + '%';
     setText('kpiMappedCount', mappedCnt + ' / ' + total + ' localizados');
     setText('kpiNoLocalCount', Math.max(0, total - mappedCnt) + ' s/ local');
@@ -5394,7 +5412,7 @@ function renderCommandCenter() {
             }
             legHtml += '<button type="button" onclick="jumpToInventoryFilter({family:\'' + fk + '\'})" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#F7F9FC] dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] border border-[#DCE4EE] dark:border-[#172E4E] text-xs cursor-pointer transition">' +
                 '<span class="inline-flex items-center gap-2 font-bold"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + meta.color + '"></span>' + escHtml(meta.label) + '</span>' +
-                '<span class="font-mono font-bold">' + cnt + ' <span class="text-slate-400 font-normal">(' + pct.toFixed(1) + '%)</span></span>' +
+                '<span class="font-mono font-bold">' + cnt + ' <span class="text-slate-400 font-normal">(' + formatPercent(pct, 1) + ')</span></span>' +
             '</button>';
         });
         donutSvg.innerHTML = circles;
@@ -9446,7 +9464,7 @@ function renderRondaList() {
 
     var pct = items.length ? Math.round((checkedInView / items.length) * 100) : 0;
     var sub = document.getElementById('rondaModalSub');
-    if (sub) sub.textContent = checkedInView + ' de ' + items.length + ' instrumento(s) coletado(s) nesta ronda (' + pct + '%)';
+    if (sub) sub.textContent = checkedInView + ' de ' + items.length + ' instrumento(s) coletado(s) nesta ronda (' + formatPercent(pct, 0) + ')';
     var bar = document.getElementById('rondaProgressBar');
     if (bar) bar.style.width = pct + '%';
 
@@ -10094,11 +10112,11 @@ function applyRondaLab() {
             var secEntries = Object.entries(secCounts).sort(function (a, b) { return b[1] - a[1]; });
             var topSec = secEntries[0] || ['Nenhum', 0];
             var denom = totalActive + allLost.length;
-            var sharePct = denom > 0 ? ((allLost.length / denom) * 100).toFixed(1) : '0.0';
+            var sharePct = denom > 0 ? (allLost.length / denom) * 100 : 0;
 
             var setTxt = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
             setTxt('lostKpiTotal', allLost.length);
-            setTxt('lostKpiShare', sharePct + '% do total geral');
+            setTxt('lostKpiShare', formatPercent(sharePct, 1) + ' do total geral');
             setTxt('lostKpiTopSector', topSec[0]);
             setTxt('lostKpiTopSectorCount', topSec[1] + ' instrumento(s)');
             setTxt('lostKpiScope', secEntries.length + (secEntries.length === 1 ? ' setor' : ' setores'));

@@ -39,13 +39,54 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function fetchWithTimeout(request, ms) {
+const NETWORK_TIMEOUT_MS = 2200;
+
+async function fetchAndCache(request) {
+  const res = await fetch(request);
+  if (res && res.ok) {
+    const copy = res.clone();
+    try {
+      const cache = await caches.open(CACHE_VERSION);
+      await cache.put(request, copy);
+    } catch (_) {}
+  }
+  return res;
+}
+
+function raceWithTimeout(promise, ms) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('SW_TIMEOUT')), ms);
-    fetch(request)
-      .then((res) => { clearTimeout(timer); resolve(res); })
-      .catch((err) => { clearTimeout(timer); reject(err); });
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('SW_TIMEOUT'));
+    }, ms);
+    promise.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
   });
+}
+
+async function matchCached(request) {
+  const cached = await caches.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  if (request.mode === 'navigate') return caches.match('./index.html', { ignoreSearch: true });
+  return null;
+}
+
+function offlineResponse() {
+  return new Response('Offline', { status: 503, statusText: 'Offline' });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -85,22 +126,26 @@ self.addEventListener('fetch', (event) => {
   // Apenas recursos do mesmo domínio (HTML, JS, CSS, manifest)
   if (url.origin !== self.location.origin) return;
 
-  // Network-First com timeout curto (2.2s): sempre pega deploy novo online, abre <0.3s offline/Wi-Fi ruim
-  event.respondWith(
-    fetchWithTimeout(req, 2200)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(req, { ignoreSearch: true }).then((cached) => {
-          if (cached) return cached;
-          if (req.mode === 'navigate') return caches.match('./index.html', { ignoreSearch: true });
-          return new Response('Offline', { status: 503, statusText: 'Offline' });
-        })
-      )
-  );
+  // Network-First: o timeout de 2.2s só antecipa o cache quando já existe cache salvo.
+  // Sem cache, aguarda a rede real para evitar 503 "Offline" falso em conexões lentas.
+  event.respondWith((async () => {
+    const networkPromise = fetchAndCache(req);
+    event.waitUntil(networkPromise.then(() => {}, () => {}));
+
+    const cached = await matchCached(req).catch(() => null);
+
+    if (!cached) {
+      try {
+        return await networkPromise;
+      } catch (_) {
+        return offlineResponse();
+      }
+    }
+
+    try {
+      return await raceWithTimeout(networkPromise, NETWORK_TIMEOUT_MS);
+    } catch (_) {
+      return cached;
+    }
+  })());
 });

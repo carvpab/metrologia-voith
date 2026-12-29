@@ -57,23 +57,36 @@
   }
 
   /* ==================== 1. TRANSIÇÃO FLUIDA DE NÚMEROS ==================== */
+  function parseLocaleNumber(value) {
+    if (typeof value === 'number') return value;
+    var s = String(value == null ? '' : value).trim();
+    if (!s) return NaN;
+    if (s.indexOf(',') !== -1) s = s.replace(/\./g, '').replace(',', '.');
+    return parseFloat(s);
+  }
+
   function animateNumericText(id, targetVal, opts) {
     var el = document.getElementById(id);
     if (!el) return;
     opts = opts || {};
     var decimals = opts.decimals || 0;
     var suffix = opts.suffix || '';
-    var target = Number(targetVal);
+    var target = parseLocaleNumber(targetVal);
     if (!isFinite(target)) { el.textContent = String(targetVal); return; }
 
     var reduceMotion = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
       document.body.classList.contains('vp-factory-mode');
 
-    var prev = el.dataset.vpNum !== undefined ? Number(el.dataset.vpNum) : NaN;
+    var prev = el.dataset.vpNum !== undefined ? parseLocaleNumber(el.dataset.vpNum) : NaN;
     el.dataset.vpNum = String(target);
 
+    function formatAnimated(value) {
+      if (suffix === '%') return window.formatPercent(value, decimals);
+      return value.toFixed(decimals) + suffix;
+    }
+
     if (reduceMotion || isNaN(prev) || prev === target) {
-      el.textContent = target.toFixed(decimals) + suffix;
+      el.textContent = formatAnimated(target);
       return;
     }
 
@@ -84,11 +97,11 @@
       var p = Math.min(1, (now - startTs) / dur);
       var eased = 1 - Math.pow(1 - p, 3);
       var cur = prev + (target - prev) * eased;
-      el.textContent = cur.toFixed(decimals) + suffix;
+      el.textContent = formatAnimated(cur);
       if (p < 1) {
         _animFrames[id] = requestAnimationFrame(step);
       } else {
-        el.textContent = target.toFixed(decimals) + suffix;
+        el.textContent = formatAnimated(target);
         delete _animFrames[id];
       }
     };
@@ -190,7 +203,7 @@
       }
       var dPct = Number((cur.pct - baseSnap.pct).toFixed(1));
       var gArrow = dPct > 0 ? '▲ +' : (dPct < 0 ? '▼ ' : '• ');
-      gDeltaEl.textContent = gArrow + dPct.toFixed(1) + '% ' + refLabel;
+      gDeltaEl.textContent = gArrow + window.formatPercent(dPct, 1) + ' ' + refLabel;
       gDeltaEl.style.background = dPct >= 0 ? 'rgba(16,185,129,0.22)' : 'rgba(244,63,94,0.25)';
       gDeltaEl.style.color = dPct >= 0 ? '#6EE7B7' : '#FDA4AF';
     }
@@ -213,8 +226,9 @@
       var isGood = deltaNum === 0 ? null : (lowerIsBetter ? deltaNum < 0 : deltaNum > 0);
       var cls = isGood === null ? 'vp-delta-flat' : (isGood ? 'vp-delta-good' : 'vp-delta-bad');
       var sign = deltaNum > 0 ? '▲ +' : (deltaNum < 0 ? '▼ ' : '• ');
+      var deltaTxt = suffix === '%' ? window.formatPercent(deltaNum, null) : (deltaNum + suffix);
       slot.innerHTML =
-        '<span class="vp-delta-pill ' + cls + '" title="Variação ' + escHtml(refLabel) + '">' + sign + deltaNum + suffix + ' <span style="opacity:0.75;font-weight:600">' + escHtml(refLabel) + '</span></span>' +
+        '<span class="vp-delta-pill ' + cls + '" title="Variação ' + escHtml(refLabel) + '">' + sign + deltaTxt + ' <span style="opacity:0.75;font-weight:600">' + escHtml(refLabel) + '</span></span>' +
         buildSparklineSvg(sparkVals, color);
     }
 

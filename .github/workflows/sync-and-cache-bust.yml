@@ -42,11 +42,10 @@ jobs:
             exit 0
           fi
           git clone "https://x-access-token:${APP_TOKEN}@github.com/carvpab/voith-metrologia-app.git" app
-          mkdir -p app/www/modules app/www/styles app/www/js
+          mkdir -p app/www/modules app/www/styles
           cp -f web/index.html app/www/index.html
           [ -d web/modules ] && cp -rf web/modules/* app/www/modules/ || true
           [ -d web/styles ] && cp -rf web/styles/* app/www/styles/ || true
-          [ -d web/js ] && cp -rf web/js/* app/www/js/ || true
           cd app
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
