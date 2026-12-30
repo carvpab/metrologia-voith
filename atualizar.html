@@ -153,11 +153,28 @@
         } catch (_) {}
       }
 
+      const safeHttpUrl = (raw) => {
+        try {
+          const u = new URL(String(raw || "").trim(), location.href);
+          return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "";
+        } catch (_) { return ""; }
+      };
+      const safeFileName = (raw, fallback) => String(raw || fallback || "download").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 120) || fallback || "download";
+      apkUrl = safeHttpUrl(apkUrl);
+      exeUrl = safeHttpUrl(exeUrl);
+      apkName = safeFileName(apkName, "Voith-Metrologia.apk");
+      exeName = safeFileName(exeName, "Voith-Metrologia.exe");
+
       verBadge.textContent = `App v${manifest.nativeVersion} • Web v${manifest.webVersion}`;
       const notes = Array.isArray(manifest.changelog) && manifest.changelog.length
         ? manifest.changelog
         : ["Melhorias de desempenho, estabilidade e sincronização com a nuvem."];
-      chgList.innerHTML = notes.map((n) => `<li>${String(n).replace(/</g, "&lt;")}</li>`).join("");
+      chgList.textContent = "";
+      notes.forEach((n) => {
+        const li = document.createElement("li");
+        li.textContent = String(n);
+        chgList.appendChild(li);
+      });
 
       const markInstalled = () => {
         try {
@@ -181,22 +198,39 @@
       const mainName = isAndroid ? apkName : (isWindows ? exeName : (apkUrl ? apkName : exeName));
       const mainLabel = isAndroid ? `Baixar Atualização Android (${apkName})` : (isWindows ? `Baixar Atualização Windows (${exeName})` : "Baixar Instalador Mais Recente");
 
+      const makeDownloadLink = (url, filename, cls, label, id) => {
+        const a = document.createElement("a");
+        a.href = url;
+        if (filename) a.download = filename;
+        a.className = cls;
+        a.textContent = label;
+        if (id) a.id = id;
+        return a;
+      };
+
+      primaryArea.textContent = "";
       if (mainUrl) {
         const cls = isAndroid ? "btn btn-android" : "btn btn-primary";
-        primaryArea.innerHTML = `<a id="mainDlBtn" href="${mainUrl}" download="${mainName}" class="${cls}">${mainLabel}</a>`;
-        document.getElementById("mainDlBtn").addEventListener("click", markInstalled);
+        const mainLink = makeDownloadLink(mainUrl, mainName, cls, mainLabel, "mainDlBtn");
+        mainLink.addEventListener("click", markInstalled);
+        primaryArea.appendChild(mainLink);
         installHint.textContent = isAndroid
           ? "Após concluir o download, toque no arquivo .APK na barra de notificações e confirme em Atualizar. Seus dados na nuvem permanecem intactos."
           : "Após concluir o download, execute o instalador .EXE para concluir a atualização. Seus dados na nuvem permanecem intactos.";
       } else {
-        primaryArea.innerHTML = `<a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Abrir Página de Releases no GitHub</a>`;
+        const relLink = document.createElement("a");
+        relLink.href = RELEASES_PAGE;
+        relLink.target = "_blank";
+        relLink.rel = "noopener noreferrer";
+        relLink.className = "btn btn-primary";
+        relLink.textContent = "Abrir Página de Releases no GitHub";
+        primaryArea.appendChild(relLink);
         installHint.textContent = "Nenhum instalador (.APK/.EXE) publicado ainda nas Releases ou no version.json.";
       }
 
-      const alts = [];
-      if (apkUrl && !isAndroid) alts.push(`<a href="${apkUrl}" download="${apkName}" class="btn btn-sec">Baixar Android (.APK)</a>`);
-      if (exeUrl && !isWindows) alts.push(`<a href="${exeUrl}" download="${exeName}" class="btn btn-sec">Baixar Windows (.EXE)</a>`);
-      altArea.innerHTML = alts.join("");
+      altArea.textContent = "";
+      if (apkUrl && !isAndroid) altArea.appendChild(makeDownloadLink(apkUrl, apkName, "btn btn-sec", "Baixar Android (.APK)"));
+      if (exeUrl && !isWindows) altArea.appendChild(makeDownloadLink(exeUrl, exeName, "btn btn-sec", "Baixar Windows (.EXE)"));
 
       if (autoStart && mainUrl) {
         let secs = 3;

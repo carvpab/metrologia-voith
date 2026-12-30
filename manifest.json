@@ -1,9 +1,65 @@
 {
+  "id": "./",
   "name": "VOITH TURBO — Precision Metrology OS",
   "short_name": "Voith Metrologia",
+  "description": "Gestão Metrológica Industrial Voith Turbo Brasil",
+  "lang": "pt-BR",
+  "dir": "ltr",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#001833",
   "theme_color": "#001833",
-  "description": "Gestão Metrológica Industrial Voith Turbo Brasil"
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Inventário",
+      "short_name": "Inventário",
+      "description": "Abrir o inventário de instrumentos metrológicos",
+      "url": "./index.html?view=inventory",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Cautela & Campo",
+      "short_name": "Cautelas",
+      "description": "Consultar instrumentos em posse no campo",
+      "url": "./index.html?view=custody",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Lab & Baixas",
+      "short_name": "Lab",
+      "description": "Acompanhar calibrações externas e baixas",
+      "url": "./index.html?view=lab",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
 }

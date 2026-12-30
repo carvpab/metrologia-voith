@@ -3,7 +3,17 @@ name: Auto OTA Release (Voith IA)
 on:
   push:
     branches: [main]
-    paths-ignore: ['.github/**', 'README.md']
+    paths-ignore:
+      - '.github/**'
+      - '*.md'
+      - '.gitignore'
+      - 'AGENTS.md'
+      - 'docs/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'supabase/**'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
 
 concurrency:
@@ -23,12 +33,12 @@ jobs:
       pushed: ${{ steps.commit_ota.outputs.pushed }}
     steps:
       - name: Baixar repositório com histórico
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 10
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
 

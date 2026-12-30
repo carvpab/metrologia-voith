@@ -1,15 +1,30 @@
 /* VOITH TURBO — Precision Metrology OS • Service Worker (Offline-First Real) */
 const CACHE_VERSION = 'voith-metrology-os-v16-32';
-const FONT_CACHE = 'voith-fonts-v1';
 
 const APP_SHELL = [
   './',
   './index.html',
+  './offline.html',
   './manifest.json',
   './solicitar.html',
+  './atualizar.html',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './fonts/fonts.css',
+  './fonts/jetbrains-mono-latin-ext.woff2',
+  './fonts/jetbrains-mono-latin.woff2',
+  './fonts/plus-jakarta-sans-latin-ext.woff2',
+  './fonts/plus-jakarta-sans-latin.woff2',
+  './fonts/space-grotesk-latin-ext.woff2',
+  './fonts/space-grotesk-latin.woff2',
+  './modules/voith-search.js',
+  './modules/voith-request-picker.js',
+  './modules/voith-codes.js',
   './modules/voith-upgrade-suite.js',
   './modules/voith-visual-pro.js',
   './modules/voith-inventory-pro.js',
+  './modules/voith-field-ops.js',
+  './modules/voith-ux-pro.js',
   './modules/voith-requests.js',
   './modules/voith-realtime.js',
   './modules/voith-full-backup.js'
@@ -23,8 +38,13 @@ self.addEventListener('install', (event) => {
           APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' })))
         )
       )
-      .then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -32,7 +52,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((k) => k !== CACHE_VERSION && k !== FONT_CACHE)
+          .filter((k) => k !== CACHE_VERSION)
           .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -89,6 +109,14 @@ function offlineResponse() {
   return new Response('Offline', { status: 503, statusText: 'Offline' });
 }
 
+async function offlineNavigationResponse() {
+  try {
+    const cached = await caches.match('./offline.html', { ignoreSearch: true });
+    if (cached) return cached;
+  } catch (_) {}
+  return offlineResponse();
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -98,7 +126,7 @@ self.addEventListener('fetch', (event) => {
   // Nunca intercepta APIs de dados em tempo real (Supabase, IA, GitHub, QR)
   if (
     url.hostname.includes('supabase.co') ||
-    (url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com')) ||
+    url.hostname.includes('googleapis.com') ||
     url.hostname.includes('api.github.com') ||
     url.hostname.includes('raw.githubusercontent.com') ||
     url.hostname.includes('qrserver.com') ||
@@ -107,23 +135,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Fontes Google: Cache-First (carregamento instantâneo)
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(
-      caches.open(FONT_CACHE).then((cache) =>
-        cache.match(req).then((cached) => {
-          if (cached) return cached;
-          return fetch(req).then((res) => {
-            if (res && res.ok) cache.put(req, res.clone());
-            return res;
-          });
-        })
-      )
-    );
-    return;
-  }
-
-  // Apenas recursos do mesmo domínio (HTML, JS, CSS, manifest)
+  // Apenas recursos do mesmo domínio (HTML, JS, CSS, manifest e fontes locais)
   if (url.origin !== self.location.origin) return;
 
   // Network-First: o timeout de 2.2s só antecipa o cache quando já existe cache salvo.
@@ -138,7 +150,7 @@ self.addEventListener('fetch', (event) => {
       try {
         return await networkPromise;
       } catch (_) {
-        return offlineResponse();
+        return req.mode === 'navigate' ? offlineNavigationResponse() : offlineResponse();
       }
     }
 

@@ -6,9 +6,7 @@
     <title>VOITH TURBO — Solicitação de Instrumentos</title>
     <meta name="theme-color" content="#001833">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23001833'/%3E%3Cpath d='M13 18h10l9 22 9-22h10L36 48h-8z' fill='%2300A8E8'/%3E%3C/svg%3E">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./fonts/fonts.css">
     <script>
         try {
             if (localStorage.getItem('voith_dark_mode_v312') === 'true') {
@@ -134,6 +132,14 @@
         .subtitle { font-size: 13px; color: var(--muted); margin-top: 5px; }
         .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
         @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+        .hp-field { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+        :where(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+        @media (max-width: 520px) {
+            .urg-btn, .btn-primary, .btn-secondary { min-height: 44px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
         .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
         .field label {
             font-size: 11px;
@@ -296,23 +302,27 @@
                 <p class="subtitle">Preencha os dados abaixo para requisitar um instrumento sob posse da Qualidade.</p>
             </div>
 
-            <div id="formErrorBox" class="alert-err"></div>
+            <div id="formErrorBox" class="alert-err" role="alert" aria-live="assertive"></div>
 
-            <form id="requestForm" onsubmit="submitRequest(event)">
+            <form id="requestForm">
+                <div class="hp-field" aria-hidden="true">
+                    <label for="reqWebsite">Não preencha este campo</label>
+                    <input type="text" id="reqWebsite" name="website" tabindex="-1" autocomplete="off">
+                </div>
                 <div class="grid-2">
                     <div class="field">
                         <label for="reqName">Seu Nome <span class="req">*</span></label>
-                        <input type="text" id="reqName" required placeholder="Ex: Carlos Silva" autocomplete="name">
+                        <input type="text" id="reqName" required maxlength="120" placeholder="Ex: Carlos Silva" autocomplete="name">
                     </div>
                     <div class="field">
                         <label for="reqBadge">Matrícula / Registro <span class="req">*</span></label>
-                        <input type="text" id="reqBadge" required placeholder="Ex: 10452" inputmode="numeric">
+                        <input type="text" id="reqBadge" required maxlength="30" placeholder="Ex: 10452" inputmode="numeric">
                     </div>
                 </div>
 
                 <div class="field">
                     <label for="reqInstrument">Instrumento Solicitado <span class="req">*</span></label>
-                    <input type="text" id="reqInstrument" list="dlQualityInstruments" required placeholder="Ex: Paquímetro Digital, Micrômetro Externo, Torquímetro...">
+                    <input type="text" id="reqInstrument" list="dlQualityInstruments" required maxlength="140" placeholder="Ex: Paquímetro Digital, Micrômetro Externo, Torquímetro...">
                     <datalist id="dlQualityInstruments"></datalist>
                     <span class="hint" id="instSuggestHint">Digite o nome ou código do instrumento.</span>
                 </div>
@@ -320,11 +330,11 @@
                 <div class="grid-2">
                     <div class="field">
                         <label for="reqRange">Medidas / Faixa Necessária <span class="req">*</span></label>
-                        <input type="text" id="reqRange" required placeholder="Ex: 0 - 300 mm, 25 - 50 mm, 20 - 200 Nm">
+                        <input type="text" id="reqRange" required maxlength="120" placeholder="Ex: 0 - 300 mm, 25 - 50 mm, 20 - 200 Nm">
                     </div>
                     <div class="field">
                         <label for="reqArea">Área / Setor <span class="req">*</span></label>
-                        <input type="text" id="reqArea" list="dlVoithAreas" required placeholder="Ex: Industrial, Ferroviária, Montagem...">
+                        <input type="text" id="reqArea" list="dlVoithAreas" required maxlength="100" placeholder="Ex: Industrial, Ferroviária, Montagem...">
                         <datalist id="dlVoithAreas">
                             <option value="Voith Turbo (Industrial)">
                             <option value="Voith Turbo (Ferroviária)">
@@ -340,31 +350,31 @@
 
                 <div class="field">
                     <label for="reqReason">Motivo da Solicitação <span class="req">*</span></label>
-                    <textarea id="reqReason" required placeholder="Ex: Medição de eixo da ordem 45812 / conferência de folga de rolamento na bancada P1..."></textarea>
+                    <textarea id="reqReason" required maxlength="1200" placeholder="Ex: Medição de eixo da ordem 45812 / conferência de folga de rolamento na bancada P1..."></textarea>
                 </div>
 
                 <div class="field">
                     <label>Prioridade</label>
-                    <div class="urgency-group">
-                        <button type="button" class="urg-btn" data-urg="Baixa" onclick="setUrgency('Baixa')">Baixa</button>
-                        <button type="button" class="urg-btn active-normal" data-urg="Normal" onclick="setUrgency('Normal')">Normal</button>
-                        <button type="button" class="urg-btn" data-urg="Alta" onclick="setUrgency('Alta')">Alta</button>
-                        <button type="button" class="urg-btn" data-urg="Crítica" onclick="setUrgency('Crítica')">Crítica</button>
+                    <div class="urgency-group" role="group" aria-label="Prioridade da solicitação">
+                        <button type="button" class="urg-btn" data-urg="Baixa" aria-pressed="false">Baixa</button>
+                        <button type="button" class="urg-btn active-normal" data-urg="Normal" aria-pressed="true">Normal</button>
+                        <button type="button" class="urg-btn" data-urg="Alta" aria-pressed="false">Alta</button>
+                        <button type="button" class="urg-btn" data-urg="Crítica" aria-pressed="false">Crítica</button>
                     </div>
                 </div>
 
                 <button type="submit" id="submitBtn" class="btn-primary">Enviar solicitação de instrumento</button>
             </form>
 
-            <div id="successBox" class="success-box">
-                <div class="success-icon">✓</div>
+            <div id="successBox" class="success-box" role="status" aria-live="polite">
+                <div class="success-icon" aria-hidden="true">✓</div>
                 <h2>Solicitação Registrada!</h2>
                 <p class="subtitle">A equipe da Qualidade já recebeu o seu pedido.</p>
                 <div id="successProto" class="proto-badge">SOL-0000</div>
                 <div id="successSummary" class="summary-list"></div>
                 <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-                    <button type="button" class="btn-secondary" onclick="copyLastRequest()">Copiar Resumo (Teams / WhatsApp)</button>
-                    <button type="button" class="btn-primary" style="width:auto; padding:10px 20px;" onclick="resetRequestForm()">Nova Solicitação</button>
+                    <button type="button" id="copySummaryBtn" class="btn-secondary">Copiar Resumo (Teams / WhatsApp)</button>
+                    <button type="button" id="newRequestBtn" class="btn-primary" style="width:auto; padding:10px 20px;">Nova Solicitação</button>
                 </div>
             </div>
         </section>
@@ -380,6 +390,10 @@
 
         var currentUrgency = 'Normal';
         var lastSubmittedText = '';
+        var formLoadedAt = Date.now();
+        var submitInFlight = false;
+        var MIN_FILL_MS = 1200;
+        var SUBMIT_COOLDOWN_MS = 20000;
 
         function escHtml(v) {
             return String(v == null ? '' : v)
@@ -402,7 +416,9 @@
             currentUrgency = level;
             document.querySelectorAll('.urg-btn').forEach(function (btn) {
                 btn.className = 'urg-btn';
-                if (btn.dataset.urg === level) {
+                var selected = btn.dataset.urg === level;
+                btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                if (selected) {
                     if (level === 'Baixa') btn.classList.add('active-baixa');
                     if (level === 'Normal') btn.classList.add('active-normal');
                     if (level === 'Alta') btn.classList.add('active-alta');
@@ -429,11 +445,16 @@
                 var source = qualItems.length ? qualItems : list;
 
                 var dl = document.getElementById('dlQualityInstruments');
-                dl.innerHTML = source.map(function (i) {
-                    var faixa = [i.min, i.max].filter(Boolean).join(' ~ ');
-                    var lbl = i.code + ' — ' + i.desc + (faixa ? ' (' + faixa + ')' : '');
-                    return '<option value="' + escHtml(lbl) + '">';
-                }).join('');
+                if (dl) {
+                    dl.textContent = '';
+                    source.forEach(function (i) {
+                        var faixa = [i.min, i.max].filter(Boolean).join(' ~ ');
+                        var lbl = i.code + ' — ' + i.desc + (faixa ? ' (' + faixa + ')' : '');
+                        var opt = document.createElement('option');
+                        opt.value = lbl;
+                        dl.appendChild(opt);
+                    });
+                }
 
                 var hint = document.getElementById('instSuggestHint');
                 if (hint) {
@@ -452,10 +473,29 @@
         }
 
         async function submitRequest(ev) {
-            ev.preventDefault();
+            if (ev) ev.preventDefault();
+            if (submitInFlight) return;
             var errBox = document.getElementById('formErrorBox');
             var btn = document.getElementById('submitBtn');
             errBox.style.display = 'none';
+
+            // Honeypot invisível: humanos não preenchem este campo.
+            var hp = document.getElementById('reqWebsite');
+            if (hp && String(hp.value || '').trim()) return;
+
+            if (Date.now() - formLoadedAt < MIN_FILL_MS) {
+                errBox.textContent = 'Aguarde um instante antes de enviar a solicitação.';
+                errBox.style.display = 'block';
+                return;
+            }
+            try {
+                var lastTs = Number(localStorage.getItem('voith_public_req_last_ts') || 0);
+                if (lastTs && (Date.now() - lastTs) < SUBMIT_COOLDOWN_MS) {
+                    errBox.textContent = 'Já recebemos sua última solicitação. Aguarde alguns segundos antes de enviar outra.';
+                    errBox.style.display = 'block';
+                    return;
+                }
+            } catch (e) {}
 
             var name = document.getElementById('reqName').value.trim();
             var badge = document.getElementById('reqBadge').value.trim();
@@ -464,8 +504,13 @@
             var area = document.getElementById('reqArea').value.trim();
             var reason = document.getElementById('reqReason').value.trim();
 
-            if (!name || !instRaw || !range || !area || !reason) {
+            if (!name || !badge || !instRaw || !range || !area || !reason) {
                 errBox.textContent = 'Preencha todos os campos obrigatórios (*).';
+                errBox.style.display = 'block';
+                return;
+            }
+            if (name.length > 120 || badge.length > 30 || instRaw.length > 140 || range.length > 120 || area.length > 100 || reason.length > 1200) {
+                errBox.textContent = 'Um ou mais campos ultrapassam o tamanho máximo permitido.';
                 errBox.style.display = 'block';
                 return;
             }
@@ -485,6 +530,7 @@
                 status: 'PENDENTE'
             };
 
+            submitInFlight = true;
             btn.disabled = true;
             btn.textContent = 'Enviando...';
 
@@ -510,20 +556,32 @@
                     'Motivo: ' + reason
                 ].join('\n');
 
+                try { localStorage.setItem('voith_public_req_last_ts', String(Date.now())); } catch (e) {}
                 document.getElementById('requestForm').style.display = 'none';
                 document.getElementById('successProto').textContent = proto;
-                document.getElementById('successSummary').innerHTML =
-                    '<div><strong>Solicitante:</strong> ' + escHtml(name) + (badge ? ' (Matr. ' + escHtml(badge) + ')' : '') + '</div>' +
-                    '<div><strong>Instrumento:</strong> ' + escHtml(instRaw) + '</div>' +
-                    '<div><strong>Medidas / Faixa:</strong> ' + escHtml(range) + '</div>' +
-                    '<div><strong>Área / Setor:</strong> ' + escHtml(area) + '</div>' +
-                    '<div><strong>Prioridade:</strong> ' + escHtml(currentUrgency) + '</div>' +
-                    '<div><strong>Motivo:</strong> ' + escHtml(reason) + '</div>';
+                var summary = document.getElementById('successSummary');
+                summary.textContent = '';
+                [
+                    ['Solicitante', name + (badge ? ' (Matr. ' + badge + ')' : '')],
+                    ['Instrumento', instRaw],
+                    ['Medidas / Faixa', range],
+                    ['Área / Setor', area],
+                    ['Prioridade', currentUrgency],
+                    ['Motivo', reason]
+                ].forEach(function (row) {
+                    var div = document.createElement('div');
+                    var strong = document.createElement('strong');
+                    strong.textContent = row[0] + ': ';
+                    div.appendChild(strong);
+                    div.appendChild(document.createTextNode(row[1]));
+                    summary.appendChild(div);
+                });
                 document.getElementById('successBox').style.display = 'block';
             } catch (err) {
                 errBox.textContent = 'Não foi possível enviar agora. (' + err.message + ')';
                 errBox.style.display = 'block';
             } finally {
+                submitInFlight = false;
                 btn.disabled = false;
                 btn.textContent = 'Enviar solicitação de instrumento';
             }
@@ -540,9 +598,22 @@
         function resetRequestForm() {
             document.getElementById('requestForm').reset();
             setUrgency('Normal');
+            formLoadedAt = Date.now();
             document.getElementById('successBox').style.display = 'none';
             document.getElementById('requestForm').style.display = 'block';
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var form = document.getElementById('requestForm');
+            if (form) form.addEventListener('submit', submitRequest);
+            document.querySelectorAll('.urg-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () { setUrgency(btn.dataset.urg); });
+            });
+            var copyBtn = document.getElementById('copySummaryBtn');
+            if (copyBtn) copyBtn.addEventListener('click', copyLastRequest);
+            var newBtn = document.getElementById('newRequestBtn');
+            if (newBtn) newBtn.addEventListener('click', resetRequestForm);
+        });
 
         loadInstrumentSuggestions();
     </script>

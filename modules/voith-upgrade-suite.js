@@ -1499,6 +1499,8 @@
 
   /* ==================== 6. BUSCA INTELIGENTE: FUZZY + MEDIDA (HERO, INVENTÁRIO E CTRL+K) ==================== */
   const installFuzzySearch = () => {
+    // A busca nativa (modules/voith-search.js) já cobre fuzzy, faixas, filtros e intenções.
+    if (window.VoithSearch || window.__vsSearchNative) return;
     const STOP_WORDS = new Set([
       "de", "da", "do", "dos", "das", "em", "no", "na", "nos", "nas",
       "com", "sem", "para", "pra", "pro", "por", "que", "um", "uma",

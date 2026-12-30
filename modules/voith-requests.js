@@ -22,6 +22,8 @@
   var _approvingBusy = false;
   var _approveCtx = { req: null, selectedInstId: null };
   var _newReqUrgency = 'Normal';
+  var _newReqSelectedId = null;
+  var _newReqSuggestTimer = null;
 
   var HIERARCHY_TIERS = [
     { level: 10,  code: 'CONSULTA',    label: 'Consulta / Visitante',      bg: '#F1F5F9', fg: '#475569', bd: '#CBD5E1', av: '#64748B' },
@@ -69,6 +71,18 @@
       '.vr-pick-item{width:100%;text-align:left;padding:9px 11px;border-radius:10px;border:1.5px solid #DCE4EE;background:#FFFFFF;cursor:pointer;transition:border-color 140ms ease,background-color 140ms ease;}',
       '.vr-pick-item:hover{border-color:#00A8E8;} .vr-pick-item.is-selected{border-color:#004C97;background:#EFF6FF;box-shadow:0 0 0 2px rgba(0,168,232,0.25);}',
       'html.dark .vr-pick-item{background:#091527;border-color:#172E4E;} html.dark .vr-pick-item:hover{border-color:#38BDF8;} html.dark .vr-pick-item.is-selected{border-color:#00A8E8;background:#0D2342;}',
+      '.vr-suggest-box{background:#F7F9FC;border:1px solid #DCE4EE;border-radius:12px;padding:10px;} html.dark .vr-suggest-box{background:#0D1D34;border-color:#172E4E;}',
+      '.vr-suggest-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;padding-right:2px;}',
+      '.vr-suggest-list:empty{display:none;}',
+      '.vr-pick-item .vr-pick-code{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:800;color:#004C97;} html.dark .vr-pick-item .vr-pick-code{color:#00A8E8;}',
+      '.vr-pick-badges{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex-shrink:0;}',
+      '.vr-pick-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;line-height:1.5;border:1px solid transparent;white-space:nowrap;}',
+      '.vr-pick-badge.is-ok{background:rgba(16,185,129,.12);color:#047857;border-color:rgba(16,185,129,.28);} html.dark .vr-pick-badge.is-ok{color:#6EE7B7;}',
+      '.vr-pick-badge.is-loc{background:rgba(0,168,232,.12);color:#0369A1;border-color:rgba(0,168,232,.3);} html.dark .vr-pick-badge.is-loc{color:#7DD3FC;}',
+      '.vr-pick-badge.is-noloc{background:rgba(245,158,11,.14);color:#B45309;border-color:rgba(245,158,11,.32);} html.dark .vr-pick-badge.is-noloc{color:#FCD34D;}',
+      '.vr-pick-badge.is-out{background:rgba(124,58,237,.12);color:#6D28D9;border-color:rgba(124,58,237,.28);} html.dark .vr-pick-badge.is-out{color:#C4B5FD;}',
+      '.vr-pick-meta{display:flex;flex-wrap:wrap;align-items:center;gap:1px 12px;font-size:11px;color:#64748B;margin-top:4px;} html.dark .vr-pick-meta{color:#94A3B8;}',
+      '.vr-sel-chip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;border:1.5px solid #004C97;background:#EFF6FF;} html.dark .vr-sel-chip{background:#0D2342;border-color:#00A8E8;}',
       '.vh-wrap{display:flex;flex-direction:column;gap:16px;}',
       '.vh-card{background:#FFFFFF;border:1px solid #DCE4EE;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,0.03);}',
       'html.dark .vh-card{background:#091527;border-color:#172E4E;box-shadow:0 4px 16px rgba(0,0,0,0.25);}',
@@ -561,7 +575,7 @@
 
     document.getElementById('vrApProto').textContent = req.protocol || 'SOL';
     document.getElementById('vrApReqSummary').innerHTML =
-      '<strong>' + escHtml(req.instrument_name) + '</strong> • Medidas: <span class="font-mono">' + escHtml(req.measurement_range || '-') + '</span> • Área: <strong>' + escHtml(req.area_sector || '-') + '</strong>';
+      '<strong>' + escHtml(req.instrument_name) + '</strong>' + (req.instrument_code ? ' • Código indicado: <span class="font-mono">' + escHtml(req.instrument_code) + '</span>' : '') + ' • Medidas: <span class="font-mono">' + escHtml(req.measurement_range || '-') + '</span> • Área: <strong>' + escHtml(req.area_sector || '-') + '</strong>';
 
     var warnEl = document.getElementById('vrApAlertBox');
     if (!preMatchedInst) {
@@ -717,14 +731,18 @@
     if (!m) return;
     if (form) form.reset();
     if (err) { err.textContent = ''; err.classList.add('hidden'); }
+    _newReqSelectedId = null;
+    if (_newReqSuggestTimer) { clearTimeout(_newReqSuggestTimer); _newReqSuggestTimer = null; }
     setNewReqUrgency('Normal');
     populateNewReqDatalist();
     m.classList.remove('hidden');
+    renderNewReqSuggestions();
     var nameInp = document.getElementById('vrNrName');
     if (nameInp) setTimeout(function () { nameInp.focus(); }, 50);
   }
 
   function closeNewRequestModal() {
+    if (_newReqSuggestTimer) { clearTimeout(_newReqSuggestTimer); _newReqSuggestTimer = null; }
     var m = document.getElementById('vrNewRequestModal');
     if (m) m.classList.add('hidden');
   }
@@ -737,9 +755,154 @@
 
   function onNewReqInstInput(val) {
     var rangeInp = document.getElementById('vrNrRange');
-    if (!rangeInp || String(rangeInp.value || '').trim()) return;
-    var m = String(val || '').match(/\(([^()]+)\)\s*$/);
-    if (m && m[1]) rangeInp.value = m[1].trim();
+    if (rangeInp && !String(rangeInp.value || '').trim()) {
+      var m = String(val || '').match(/\(([^()]+)\)\s*$/);
+      if (m && m[1]) rangeInp.value = m[1].trim();
+    }
+    scheduleNewReqSuggestions();
+  }
+
+  function onNewReqFilterInput() {
+    scheduleNewReqSuggestions();
+  }
+
+  function getNewReqInstruments() {
+    return (window.VoithDB && VoithDB.state && VoithDB.state.instruments) || [];
+  }
+
+  function findNewReqInstrument(id) {
+    if (id == null) return null;
+    return getNewReqInstruments().find(function (it) { return it && String(it.id) === String(id); }) || null;
+  }
+
+  function scheduleNewReqSuggestions() {
+    if (_newReqSuggestTimer) { clearTimeout(_newReqSuggestTimer); _newReqSuggestTimer = null; }
+    _newReqSuggestTimer = setTimeout(function () {
+      _newReqSuggestTimer = null;
+      renderNewReqSuggestions();
+    }, 160);
+  }
+
+  function renderSelectedNewReq(inst) {
+    var box = document.getElementById('vrNrSelectedBox');
+    if (!box) return;
+    if (!inst) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    var local = String(inst.local || '').trim();
+    var rangeTxt = [inst.min, inst.max].filter(function (v) { return v != null && String(v).trim() !== ''; }).join(' ~ ');
+    box.classList.remove('hidden');
+    box.innerHTML =
+      '<div class="vr-sel-chip">' +
+        '<div class="min-w-0">' +
+          '<div class="text-[10px] font-extrabold uppercase tracking-wider text-[#004C97] dark:text-[#00A8E8]">Instrumento selecionado</div>' +
+          '<div class="text-xs font-bold truncate"><span class="font-mono">' + escHtml(inst.code || '') + '</span> — ' + escHtml(inst.desc || '') + '</div>' +
+          '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + (rangeTxt ? 'Faixa ' + escHtml(rangeTxt) + ' • ' : '') + (local ? 'Local: ' + escHtml(local) : 'Sem local') + '</div>' +
+        '</div>' +
+        '<button type="button" onclick="window.VoithRequests.clearNewReqInst()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] text-[11px] font-bold cursor-pointer">Remover</button>' +
+      '</div>';
+  }
+
+  function pickNewReqInst(id) {
+    var it = findNewReqInstrument(id);
+    if (!it) return;
+    _newReqSelectedId = String(it.id);
+    renderNewReqSuggestions();
+  }
+
+  function clearNewReqInst() {
+    _newReqSelectedId = null;
+    renderNewReqSuggestions();
+  }
+
+  function renderNewReqSuggestions() {
+    var listEl = document.getElementById('vrNrSuggestList');
+    if (!listEl) return;
+    var hintEl = document.getElementById('vrNrSuggestHint');
+    var countEl = document.getElementById('vrNrSuggestCount');
+    var instInp = document.getElementById('vrNrInst');
+    var rangeInp = document.getElementById('vrNrRange');
+    var areaInp = document.getElementById('vrNrArea');
+    var input = {
+      instrument: instInp ? instInp.value : '',
+      range: rangeInp ? rangeInp.value : '',
+      area: areaInp ? areaInp.value : ''
+    };
+    var picker = window.VoithRequestPicker;
+    if (!picker || typeof picker.suggest !== 'function') {
+      if (hintEl) { hintEl.textContent = 'Sugestão automática indisponível no momento.'; hintEl.classList.remove('hidden'); }
+      if (countEl) countEl.textContent = '';
+      listEl.innerHTML = '';
+      renderSelectedNewReq(null);
+      return;
+    }
+    var spec = typeof picker.buildSpec === 'function' ? picker.buildSpec(input) : null;
+    if (spec && !spec.ready) {
+      _newReqSelectedId = null;
+      if (hintEl) {
+        hintEl.textContent = 'Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.';
+        hintEl.classList.remove('hidden');
+      }
+      if (countEl) countEl.textContent = '';
+      listEl.innerHTML = '';
+      renderSelectedNewReq(null);
+      return;
+    }
+    var refDate = (window.VoithDB && typeof VoithDB.getRefDate === 'function') ? VoithDB.getRefDate() : new Date();
+    var result = picker.suggest(getNewReqInstruments(), input, {
+      refDate: refDate,
+      getStatus: typeof getEffectiveStatus === 'function' ? getEffectiveStatus : null,
+      limit: 12
+    });
+    var matches = (result && result.matches) || [];
+    var selectedEntry = null;
+    if (_newReqSelectedId != null) {
+      selectedEntry = matches.find(function (m) { return m && m.instrument && String(m.instrument.id) === String(_newReqSelectedId); }) || null;
+      if (!selectedEntry) _newReqSelectedId = null;
+    }
+    renderSelectedNewReq(selectedEntry ? selectedEntry.instrument : null);
+
+    if (hintEl) {
+      hintEl.classList.remove('hidden');
+      if (!matches.length) {
+        hintEl.textContent = 'Nenhum instrumento em dia e livre compatível com os filtros. Você ainda pode enviar a solicitação; a equipe de metrologia indicará outra unidade.';
+      } else if (result.relaxedSector) {
+        hintEl.textContent = 'Nenhum instrumento disponível no setor informado. Exibindo ' + matches.length + ' opção(ões) em outros setores — confira antes de selecionar.';
+      } else {
+        hintEl.textContent = 'Instrumentos em dia e livres compatíveis. Os localizados aparecem primeiro; selecione um para vincular o código à solicitação.';
+      }
+    }
+    if (countEl) countEl.textContent = matches.length ? (matches.length + ' de ' + (result.total || matches.length)) : '';
+    if (!matches.length) { listEl.innerHTML = ''; return; }
+
+    listEl.innerHTML = matches.map(function (entry) {
+      var it = entry.instrument || {};
+      var sel = _newReqSelectedId != null && String(it.id) === String(_newReqSelectedId);
+      var eff = typeof getEffectiveStatus === 'function' ? getEffectiveStatus(it) : String(it.status || 'EM DIA');
+      var local = String(it.local || '').trim();
+      var rangeTxt = [it.min, it.max].filter(function (v) { return v != null && String(v).trim() !== ''; }).join(' ~ ');
+      var badges = typeof getStatusBadgeHtml === 'function'
+        ? getStatusBadgeHtml(eff)
+        : '<span class="vr-pick-badge is-ok">' + escHtml(eff) + '</span>';
+      badges += entry.located
+        ? '<span class="vr-pick-badge is-loc">Localizado</span>'
+        : '<span class="vr-pick-badge is-noloc">Sem local</span>';
+      if (entry.outsideSector) badges += '<span class="vr-pick-badge is-out">Outro setor</span>';
+      return '<button type="button" onclick="window.VoithRequests.pickNewReqInst(' + escHtml(JSON.stringify(String(it.id))) + ')" class="vr-pick-item' + (sel ? ' is-selected' : '') + '">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="min-w-0 flex items-center gap-2"><span class="vr-pick-code text-xs">' + escHtml(it.code || '') + '</span><span class="font-bold text-xs truncate">' + escHtml(it.desc || '') + '</span></div>' +
+          '<div class="vr-pick-badges">' + badges + '</div>' +
+        '</div>' +
+        '<div class="vr-pick-meta">' +
+          (rangeTxt ? '<span style="font-family:JetBrains Mono,ui-monospace,monospace">Faixa: ' + escHtml(rangeTxt) + '</span>' : '') +
+          (it.setor ? '<span>Setor: <strong>' + escHtml(it.setor) + '</strong></span>' : '') +
+          '<span>Local: <strong>' + escHtml(local || 'Sem local') + '</strong></span>' +
+          (it.proxCal ? '<span>Validade: <strong style="font-family:JetBrains Mono,ui-monospace,monospace">' + escHtml(it.proxCal) + '</strong></span>' : '') +
+        '</div>' +
+      '</button>';
+    }).join('');
   }
 
   async function submitNewRequestModal(ev) {
@@ -760,10 +923,33 @@
       return;
     }
 
+    var selectedInst = findNewReqInstrument(_newReqSelectedId);
+    if (selectedInst && window.VoithRequestPicker && typeof window.VoithRequestPicker.isEligible === 'function') {
+      var stillOk = false;
+      try {
+        var refDateSel = (window.VoithDB && typeof VoithDB.getRefDate === 'function') ? VoithDB.getRefDate() : new Date();
+        stillOk = window.VoithRequestPicker.isEligible(selectedInst, {
+          refDate: refDateSel,
+          getStatus: typeof getEffectiveStatus === 'function' ? getEffectiveStatus : null
+        });
+      } catch (_) { stillOk = false; }
+      if (!stillOk) {
+        _newReqSelectedId = null;
+        renderNewReqSuggestions();
+        if (err) {
+          err.textContent = 'O instrumento selecionado não está mais disponível (precisa estar em dia e sem cautela). Selecione outra opção ou envie sem vínculo.';
+          err.classList.remove('hidden');
+        }
+        return;
+      }
+    }
+
     var d = new Date();
     var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
     var proto = 'SOL-' + ymd + '-' + String(Math.floor(1000 + Math.random() * 9000));
     var codeMatch = instRaw.match(/^([A-Z]{1,4}\d{3,8})/i);
+    var selectedCode = selectedInst ? String(selectedInst.code || '').trim().toUpperCase() : '';
+    var codeToSend = selectedCode || (codeMatch ? codeMatch[1].toUpperCase() : '');
 
     if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
     try {
@@ -772,15 +958,16 @@
         headers: getSupabaseHeaders({ 'Prefer': 'return=representation' }),
         body: JSON.stringify({
           protocol: proto, requester_name: name, requester_badge: badge,
-          instrument_name: instRaw, instrument_code: codeMatch ? codeMatch[1].toUpperCase() : '',
+          instrument_name: instRaw, instrument_code: codeToSend,
           measurement_range: range, area_sector: area, reason: reason,
           urgency: _newReqUrgency, status: 'PENDENTE'
         })
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
+      _newReqSelectedId = null;
       closeNewRequestModal();
       await loadRequests(false);
-      showToast('Solicitação ' + proto + ' registrada na fila!', 'ok');
+      showToast('Solicitação ' + proto + ' registrada na fila!' + (codeToSend ? ' Código: ' + codeToSend + '.' : ''), 'ok');
     } catch (e) {
       if (err) { err.textContent = 'Erro ao enviar (' + e.message + ').'; err.classList.remove('hidden'); }
     } finally {
@@ -1055,7 +1242,13 @@
             '<div id="vrNrErr" class="hidden p-2.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-300 font-bold"></div>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="text-[10px] font-bold uppercase text-slate-500">Solicitante *</label><button type="button" onclick="window.VoithRequests.fillNewReqMe()" class="text-[10px] font-bold text-[#004C97] dark:text-[#00A8E8] hover:underline cursor-pointer">Usar meu nome</button></div><input type="text" id="vrNrName" required placeholder="Ex: Carlos Silva" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold"></div><div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Matrícula / Registro *</label><input type="text" id="vrNrBadge" required inputmode="numeric" placeholder="Ex: 10452" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-mono text-xs font-semibold"></div></div>' +
             '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Instrumento Solicitado *</label><input type="text" id="vrNrInst" list="vrDlQualityInsts" oninput="window.VoithRequests.onNewReqInstInput(this.value)" required placeholder="Ex: Paquímetro Digital, Micrômetro, Torquímetro..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold"><datalist id="vrDlQualityInsts"></datalist></div>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Medidas / Faixa Necessária *</label><input type="text" id="vrNrRange" required placeholder="Ex: 0 - 300 mm, 20 - 200 Nm" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div><div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Área / Setor *</label><input type="text" id="vrNrArea" list="dlSetores" required placeholder="Ex: Industrial, Ferroviária..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Medidas / Faixa Necessária *</label><input type="text" id="vrNrRange" oninput="window.VoithRequests.onNewReqFilterInput()" required placeholder="Ex: 0 - 300 mm, 20 - 200 Nm" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div><div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Área / Setor *</label><input type="text" id="vrNrArea" list="dlSetores" oninput="window.VoithRequests.onNewReqFilterInput()" required placeholder="Ex: Industrial, Ferroviária..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div></div>' +
+            '<div id="vrNrSuggestBox" class="vr-suggest-box space-y-2">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Instrumentos disponíveis compatíveis</div><span id="vrNrSuggestCount" class="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400"></span></div>' +
+              '<div id="vrNrSuggestHint" aria-live="polite" class="text-[11px] text-slate-500 dark:text-slate-400">Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.</div>' +
+              '<div id="vrNrSuggestList" class="vr-suggest-list"></div>' +
+              '<div id="vrNrSelectedBox" class="hidden"></div>' +
+            '</div>' +
             '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Motivo da Solicitação *</label><textarea id="vrNrReason" required rows="3" placeholder="Ex: Medição de eixo da ordem 45812..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></textarea></div>' +
             '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1.5">Prioridade</label><div class="grid grid-cols-2 sm:grid-cols-4 gap-2"><button type="button" data-vrurg="Baixa" onclick="window.VoithRequests.setNewReqUrgency(\'Baixa\')" class="vr-urg-btn">Baixa</button><button type="button" data-vrurg="Normal" onclick="window.VoithRequests.setNewReqUrgency(\'Normal\')" class="vr-urg-btn is-normal">Normal</button><button type="button" data-vrurg="Alta" onclick="window.VoithRequests.setNewReqUrgency(\'Alta\')" class="vr-urg-btn">Alta</button><button type="button" data-vrurg="Crítica" onclick="window.VoithRequests.setNewReqUrgency(\'Crítica\')" class="vr-urg-btn">Crítica</button></div></div>' +
             '<div class="flex justify-end gap-2 pt-3 border-t border-[#DCE4EE] dark:border-[#172E4E]"><button type="button" onclick="window.VoithRequests.closeNewRequestModal()" class="px-4 py-2 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] text-xs font-bold cursor-pointer">Cancelar</button><button type="submit" id="vrNrSubmitBtn" class="px-5 py-2 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white text-xs font-extrabold cursor-pointer">Enviar solicitação de instrumento</button></div>' +
@@ -1131,21 +1324,45 @@
 
     var cont = document.getElementById('vrListContainer');
     if (!cont) return;
-    var q = typeof normStr === 'function' ? normStr((document.getElementById('vrSearchInp') || {}).value) : '';
+    var rawReqQ = String(((document.getElementById('vrSearchInp') || {}).value) || '').trim();
+    var q = typeof normStr === 'function' ? normStr(rawReqQ) : rawReqQ.toLowerCase();
     var fSt = (document.getElementById('vrStatusSel') || {}).value || '';
     var fPr = (document.getElementById('vrPrioSel') || {}).value || '';
     var allowDel = canDeleteRequests();
     var prioWeight = { critica: 4, alta: 3, normal: 2, baixa: 1 };
+    var VS = window.VoithSearch || null;
 
     var filtered = _reqItems.filter(function (x) {
       if (fSt && x.status !== fSt) return false;
       if (fPr && normalizePrioKey(x.urgency) !== fPr) return false;
-      if (q) {
+      if (rawReqQ && !VS) {
         var hay = normStr([x.protocol, x.requester_name, x.requester_badge, x.instrument_name, x.instrument_code, x.measurement_range, x.area_sector, x.reason, x.urgency, x.quality_notes].join(' '));
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
     });
+    var reqFuzzy = false;
+    if (rawReqQ && VS) {
+      try {
+        var reqRes = VS.search(filtered, rawReqQ, {
+          primaryFields: ['protocol', 'instrument_name', 'requester_name', 'instrument_code'],
+          fields: function (x) {
+            return {
+              code: x.protocol, protocol: x.protocol, desc: x.instrument_name, instrument_name: x.instrument_name,
+              instrument_code: x.instrument_code, requester_name: x.requester_name, requester_badge: x.requester_badge,
+              measurement_range: x.measurement_range, area_sector: x.area_sector, setor: x.area_sector,
+              reason: x.reason, obs: x.quality_notes, quality_notes: x.quality_notes, status: x.status,
+              urgency: x.urgency, dateText: x.created_at ? new Date(x.created_at).toLocaleString('pt-BR') : ''
+            };
+          },
+          codeField: 'protocol'
+        });
+        filtered = reqRes ? reqRes.items : filtered;
+        reqFuzzy = Boolean(reqRes && reqRes.fuzzyUsed);
+        var reqInp = document.getElementById('vrSearchInp');
+        if (reqInp && typeof VS.announce === 'function') VS.announce(reqInp, reqRes);
+      } catch (_) {}
+    }
 
     filtered.sort(function (a, b) {
       if (a.status === 'PENDENTE' && b.status === 'PENDENTE') {
@@ -1160,7 +1377,7 @@
       return;
     }
 
-    cont.innerHTML = filtered.map(function (req) {
+    cont.innerHTML = (reqFuzzy ? '<div class="px-1 pb-1 text-[10.5px] font-bold text-amber-600 dark:text-amber-400">≈ Correspondência aproximada para "' + escHtml(rawReqQ) + '"</div>' : '') + filtered.map(function (req) {
       var dt = req.created_at ? new Date(req.created_at).toLocaleString('pt-BR') : '-';
       var pKey = normalizePrioKey(req.urgency);
       var pLbl = getPrioLabel(req.urgency);
@@ -1182,7 +1399,7 @@
 
       return '<div class="vp-req-card vp-req-st-' + escHtml(req.status) + ' p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0D1D34] border border-[#DCE4EE] dark:border-[#172E4E] space-y-2.5 text-xs">' +
         '<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-2"><span class="font-mono font-extrabold text-[#004C97] dark:text-[#00A8E8]">' + escHtml(req.protocol) + '</span><span class="font-bold text-sm">' + escHtml(req.requester_name) + '</span>' + (req.requester_badge ? '<span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">(Matr. ' + escHtml(req.requester_badge) + ')</span>' : '') + '</div><div class="flex flex-wrap items-center gap-1.5"><span class="vp-prio-badge vp-prio-' + pKey + '">' + escHtml(pLbl) + '</span><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ' + stCls + '">' + escHtml(req.status) + '</span><span class="font-mono text-[10px] text-slate-400">' + escHtml(dt) + '</span></div></div>' +
-        '<div class="font-extrabold text-sm text-slate-900 dark:text-white">' + escHtml(req.instrument_name) + '</div>' +
+        '<div class="flex flex-wrap items-center gap-2"><div class="font-extrabold text-sm text-slate-900 dark:text-white">' + escHtml(req.instrument_name) + '</div>' + (req.instrument_code ? '<span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-500/15 text-[#004C97] dark:text-[#00A8E8] border border-sky-200 dark:border-sky-400/30">Código: ' + escHtml(req.instrument_code) + '</span>' : '') + '</div>' +
         '<div class="vp-req-meta text-slate-600 dark:text-slate-300"><span class="vp-req-meta-chip"><strong>Medidas:</strong> ' + escHtml(req.measurement_range) + '</span><span class="vp-req-meta-chip"><strong>Área:</strong> ' + escHtml(req.area_sector) + '</span></div>' +
         '<div class="text-slate-600 dark:text-slate-300"><strong>Motivo:</strong> ' + escHtml(req.reason) + '</div>' +
         (req.quality_notes ? '<div class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/30 text-emerald-800 dark:text-emerald-300 font-semibold text-[11px]">✓ ' + escHtml(req.quality_notes) + '</div>' : '') +
@@ -1232,16 +1449,32 @@
     }
   }
 
-  function getQrSrc() { return 'https://api.qrserver.com/v1/create-qr-code/?size=460x460&ecc=H&margin=12&data=' + encodeURIComponent(PUBLIC_QR_URL); }
-  function getQrFallbackSrc() { return 'https://quickchart.io/qr?size=460&ecLevel=H&margin=2&text=' + encodeURIComponent(PUBLIC_QR_URL); }
+  function getQrSrc() {
+    try {
+      if (window.VoithCodes && typeof window.VoithCodes.qrDataUrl === 'function') {
+        return window.VoithCodes.qrDataUrl(PUBLIC_QR_URL, 920, 'H') || '';
+      }
+    } catch (e) {}
+    return '';
+  }
+  function getQrFallbackSrc() {
+    try {
+      if (window.VoithCodes && typeof window.VoithCodes.qrSvg === 'function') {
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.VoithCodes.qrSvg(PUBLIC_QR_URL, {
+          ecc: 'H', margin: 6, size: 460, title: 'QR Code Solicitação de Instrumentos'
+        }));
+      }
+    } catch (e) {}
+    return '';
+  }
 
   function openQrPosterModal() {
     var m = document.getElementById('qrPosterModal');
     var img = document.getElementById('vrModalQrImg');
     if (img) {
       var fb = getQrFallbackSrc();
-      img.onerror = function () { if (img.src !== fb) img.src = fb; };
-      img.src = getQrSrc();
+      img.onerror = function () { if (fb && img.src !== fb) img.src = fb; };
+      img.src = getQrSrc() || fb;
     }
     if (m) m.classList.remove('hidden');
   }
@@ -1251,13 +1484,13 @@
   function printQrPoster() {
     var w = window.open('', '_blank', 'width=820,height=960');
     if (!w) { window.print(); return; }
-    var qrUrl = getQrSrc();
     var fbUrl = getQrFallbackSrc();
+    var qrUrl = getQrSrc() || fbUrl;
     var cssText = 'body{font-family:Segoe UI,Arial,sans-serif;margin:0;padding:36px;background:#fff;color:#0F172A;display:flex;align-items:center;justify-content:center;min-height:100vh;box-sizing:border-box}.poster{width:100%;max-width:640px;border:3px solid #001833;border-radius:24px;padding:44px 36px;text-align:center}.kicker{font-size:13px;font-weight:800;letter-spacing:0.18em;color:#004C97;text-transform:uppercase;margin-bottom:14px}h1{font-size:34px;font-weight:800;color:#001833;margin:0 0 14px;line-height:1.15}p{font-size:16px;color:#475569;margin:0 auto 28px;max-width:460px;line-height:1.5}.frame{display:inline-block;padding:18px;border:4px solid #001833;border-radius:22px;background:#fff}.frame img{display:block;width:320px;height:320px}.no-p{margin-top:26px}.btn{padding:10px 22px;background:#004C97;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}@media print{.no-p{display:none}body{padding:0;min-height:auto}}';
     w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Solicitação de Instrumentos — Voith Turbo</title><style>' + cssText + '</style></head><body><div class="poster"><div class="kicker">VOITH TURBO BRASIL • QUALIDADE &amp; METROLOGIA</div><h1>Solicitação de Instrumentos</h1><p>Aponte a câmera do celular para o QR Code abaixo e informe o <strong>instrumento</strong>, as <strong>medidas</strong>, sua <strong>área</strong> e o <strong>motivo</strong>.</p><div class="frame"><img id="pQrImg" src="' + qrUrl + '" alt="QR Code Solicitação de Instrumentos"></div><div class="no-p"><button class="btn" onclick="window.print()">Imprimir / Salvar PDF</button></div></div></body></html>');
     w.document.close();
     var pImg = w.document.getElementById('pQrImg');
-    if (pImg) pImg.onerror = function () { if (pImg.src !== fbUrl) pImg.src = fbUrl; };
+    if (pImg) pImg.onerror = function () { if (fbUrl && pImg.src !== fbUrl) pImg.src = fbUrl; };
   }
 
   /* ==================== HOOKS LIMPOS ==================== */
@@ -1385,6 +1618,9 @@
     submitNewRequestModal: submitNewRequestModal,
     fillNewReqMe: fillNewReqMe,
     onNewReqInstInput: onNewReqInstInput,
+    onNewReqFilterInput: onNewReqFilterInput,
+    pickNewReqInst: pickNewReqInst,
+    clearNewReqInst: clearNewReqInst,
     approveAndCustody: handleApproveClick,
     closeApproveModal: closeApproveModal,
     filterApproveList: renderApprovePickerList,

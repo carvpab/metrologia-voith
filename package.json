@@ -1,0 +1,17 @@
+{
+  "name": "voith-metrologia",
+  "version": "16.25.11",
+  "private": true,
+  "description": "VOITH TURBO — Precision Metrology OS (PWA estático em vanilla JS)",
+  "scripts": {
+    "check": "node scripts/validate.mjs",
+    "test": "node --test tests/",
+    "validate": "npm run check && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

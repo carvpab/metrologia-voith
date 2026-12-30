@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#001833">
+    <title>Sem conexão — VOITH TURBO Metrologia</title>
+    <link rel="stylesheet" href="./fonts/fonts.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: linear-gradient(145deg, #001833 0%, #00325F 58%, #004C97 100%);
+            color: #F8FAFC;
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            line-height: 1.5;
+        }
+        .card {
+            width: 100%;
+            max-width: 520px;
+            padding: 32px 28px;
+            border-radius: 22px;
+            background: rgba(0, 24, 51, 0.82);
+            border: 1px solid rgba(0, 168, 232, 0.35);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+            text-align: center;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 12px;
+            margin-bottom: 20px;
+            border-radius: 999px;
+            background: rgba(0, 168, 232, 0.14);
+            border: 1px solid rgba(0, 168, 232, 0.35);
+            color: #7DD3FC;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+        .brand-icon {
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            background: #00A8E8;
+            color: #001833;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+        h1 {
+            margin: 0 0 10px;
+            font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            line-height: 1.15;
+            color: #FFFFFF;
+        }
+        p {
+            margin: 0 0 24px;
+            color: #CBD5E1;
+            font-size: 0.94rem;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+        button, a {
+            min-height: 46px;
+            padding: 11px 22px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            font: inherit;
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 120ms ease, background-color 120ms ease;
+        }
+        button:active, a:active { transform: translateY(1px); }
+        button:focus-visible, a:focus-visible {
+            outline: 3px solid #7DD3FC;
+            outline-offset: 3px;
+        }
+        .btn-primary { background: #00A8E8; color: #001429; }
+        .btn-primary:hover { background: #38BDF8; }
+        .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #F8FAFC; border-color: rgba(255, 255, 255, 0.22); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.16); }
+        .hint {
+            margin: 22px 0 0;
+            font-size: 0.78rem;
+            color: #94A3B8;
+        }
+        .status {
+            min-height: 20px;
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: #7DD3FC;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="brand"><span class="brand-icon" aria-hidden="true">V</span> VOITH TURBO • Metrologia</div>
+        <h1>Você está sem conexão</h1>
+        <p>O aplicativo não conseguiu acessar a rede agora. Se o sistema já tiver sido aberto neste dispositivo, tente recarregar a página principal para usar os dados em cache.</p>
+        <div class="actions">
+            <button type="button" class="btn-primary" id="retryBtn">Tentar novamente</button>
+            <a class="btn-secondary" href="./index.html">Abrir aplicativo</a>
+        </div>
+        <div class="status" id="netStatus" role="status" aria-live="polite"></div>
+        <p class="hint">Alterações feitas offline ficam na fila local e são sincronizadas quando a conexão voltar.</p>
+    </main>
+    <script>
+        (function () {
+            var statusEl = document.getElementById('netStatus');
+            var retryBtn = document.getElementById('retryBtn');
+            function updateStatus() {
+                if (!statusEl) return;
+                statusEl.textContent = navigator.onLine
+                    ? 'Conexão detectada. Toque em "Tentar novamente".'
+                    : 'Ainda sem conexão.';
+            }
+            if (retryBtn) {
+                retryBtn.addEventListener('click', function () {
+                    if (navigator.onLine) {
+                        window.location.replace('./index.html');
+                    } else {
+                        updateStatus();
+                    }
+                });
+            }
+            window.addEventListener('online', updateStatus);
+            if (navigator.onLine) updateStatus();
+        })();
+    </script>
+</body>
+</html>

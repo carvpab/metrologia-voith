@@ -7,11 +7,71 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Voith Metrologia">
+    <meta name="theme-color" content="#001833">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23001833'/%3E%3Cpath d='M13 18h10l9 22 9-22h10L36 48h-8z' fill='%2300A8E8'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
     <!-- Anti-FOUC: aplica Dark Mode antes da primeira pintura (0ms flash) -->
-    <script>try{if(localStorage.getItem('voith_dark_mode_v312')==='true')document.documentElement.classList.add('dark');}catch(e){}</script>
-    <script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}</script>
+    <script>try{var _vpThemeMode=localStorage.getItem('voith_theme_mode_v1');var _vpDark=localStorage.getItem('voith_dark_mode_v312')==='true';if(_vpThemeMode==='dark')_vpDark=true;else if(_vpThemeMode==='light')_vpDark=false;else if(_vpThemeMode==='system'&&window.matchMedia)_vpDark=window.matchMedia('(prefers-color-scheme: dark)').matches;if(_vpDark)document.documentElement.classList.add('dark');if(localStorage.getItem('voith_night_mode_v1')==='1')document.documentElement.classList.add('vp-night-mode');}catch(e){}</script>
+    <script>
+    (function () {
+        if (!('serviceWorker' in navigator) || location.protocol.indexOf('http') !== 0) return;
+        var reloading = false;
+        function showBanner(waiting) {
+            if (!waiting || document.getElementById('voithSwUpdateBanner')) return;
+            var box = document.createElement('div');
+            box.id = 'voithSwUpdateBanner';
+            box.setAttribute('role', 'status');
+            box.setAttribute('aria-live', 'polite');
+            var msg = document.createElement('div');
+            msg.className = 'voith-sw-msg';
+            msg.innerHTML = '<strong>Nova versão disponível</strong><span>Atualize para carregar as melhorias mais recentes.</span>';
+            var actions = document.createElement('div');
+            actions.className = 'voith-sw-actions';
+            var later = document.createElement('button');
+            later.type = 'button';
+            later.className = 'voith-sw-btn ghost';
+            later.textContent = 'Depois';
+            var now = document.createElement('button');
+            now.type = 'button';
+            now.className = 'voith-sw-btn primary';
+            now.textContent = 'Atualizar agora';
+            later.addEventListener('click', function () { box.remove(); });
+            now.addEventListener('click', function () {
+                if (reloading) return;
+                reloading = true;
+                now.disabled = true;
+                now.textContent = 'Atualizando...';
+                try { waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { window.location.reload(); return; }
+                setTimeout(function () { if (reloading) window.location.reload(); }, 3000);
+            });
+            actions.appendChild(later);
+            actions.appendChild(now);
+            box.appendChild(msg);
+            box.appendChild(actions);
+            document.body.appendChild(box);
+        }
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./sw.js').then(function (reg) {
+                if (reg.waiting && navigator.serviceWorker.controller) showBanner(reg.waiting);
+                reg.addEventListener('updatefound', function () {
+                    var nw = reg.installing;
+                    if (!nw) return;
+                    nw.addEventListener('statechange', function () {
+                        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                            showBanner(reg.waiting || nw);
+                        }
+                    });
+                });
+            }).catch(function (err) { console.warn('Service worker não registrado:', err); });
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+                if (!reloading) return;
+                window.location.reload();
+            });
+        });
+    })();
+    </script>
     <!-- Pré-conexão e pré-carregamento paralelo do Supabase (PostgreSQL) -->
     <link rel="preconnect" href="https://sowiybqammlsiyyqtvyt.supabase.co" crossorigin>
     <!-- Configuração Centralizada Voith v12 (Pronta p/ Supabase ou futura API Corporativa do TI) -->
@@ -44,13 +104,8 @@
             }
         })();
     </script>
-    <!-- Fontes Google não-bloqueantes (Zero FontAwesome CDN — 100% SVGs inline!) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript>
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    </noscript>
+    <!-- Fontes locais (100% offline, sem CDN externo; licenças OFL em ./fonts/) -->
+    <link rel="stylesheet" href="./fonts/fonts.css">
     <!-- CSS Inline Unificado v16.25 (zero dessincronização entre index.html e pastas) -->
     <style id="voith-tailwind-css">
 /* VOITH TURBO — PRECISION METROLOGY OS v16.7 • Local Tailwind Utility Bundle (100% Offline) */
@@ -1556,6 +1611,30 @@ html body.vp-factory-mode .ck-topbar button.bg-\[\#004C97\] {
     background: rgba(16, 185, 129, 0.16);
     border-color: rgba(52, 211, 153, 0.4);
 }
+.ck-ronda-row.is-missing {
+    background: rgba(244, 63, 94, 0.06);
+    border-color: rgba(244, 63, 94, 0.45) !important;
+}
+.dark .ck-ronda-row.is-missing {
+    background: rgba(244, 63, 94, 0.12);
+    border-color: rgba(251, 113, 133, 0.45) !important;
+}
+.vfo-ronda-missing {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    background: #ffe4e6;
+    color: #9f1239;
+    border: 1px solid #fecdd3;
+}
+.dark .vfo-ronda-missing {
+    background: rgba(244, 63, 94, 0.2);
+    color: #fecdd3;
+    border-color: rgba(244, 63, 94, 0.4);
+}
 #rondaModal {
     z-index: 115 !important;
 }
@@ -1809,10 +1888,98 @@ html, body {
         display: none !important;
     }
 }
+
+/* === ACESSIBILIDADE, FOCO, ALVOS DE TOQUE E AVISO DE ATUALIZAÇÃO === */
+.skip-link {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 2147483647;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #00A8E8;
+    color: #001429;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transform: translateY(-180%);
+    transition: transform 120ms ease;
+}
+.skip-link:focus { transform: translateY(0); }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid #00A8E8 !important;
+    outline-offset: 2px !important;
+}
+.vp-sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+html body.vp-modal-open { overscroll-behavior: contain; }
+@media (max-width: 767px) {
+    .ck-mob-tab { min-height: 48px; }
+    #vpSidebar a, #vpSidebar button { min-height: 44px; }
+    .vp-modal-overlay input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .vp-modal-overlay select,
+    .vp-modal-overlay textarea { min-height: 44px; }
+    .vp-modal-overlay button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+#voithSwUpdateBanner {
+    position: fixed;
+    left: 16px;
+    bottom: 18px;
+    z-index: 2147483500;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 440px;
+    padding: 13px 15px;
+    border-radius: 14px;
+    border: 1px solid #00A8E8;
+    background: #001833;
+    color: #F8FAFC;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+    font-size: 12px;
+}
+#voithSwUpdateBanner .voith-sw-msg { display: flex; flex-direction: column; gap: 2px; min-width: 180px; flex: 1; }
+#voithSwUpdateBanner .voith-sw-msg strong { color: #FFFFFF; font-size: 13px; }
+#voithSwUpdateBanner .voith-sw-msg span { color: #CBD5E1; }
+#voithSwUpdateBanner .voith-sw-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#voithSwUpdateBanner .voith-sw-btn {
+    min-height: 38px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+#voithSwUpdateBanner .voith-sw-btn.primary { background: #00A8E8; color: #001429; }
+#voithSwUpdateBanner .voith-sw-btn.primary:hover { background: #38BDF8; }
+#voithSwUpdateBanner .voith-sw-btn.ghost { background: rgba(255, 255, 255, 0.10); color: #F8FAFC; border: 1px solid rgba(255, 255, 255, 0.22); }
+@media (max-width: 1023px) {
+    #voithSwUpdateBanner { left: 12px; right: 12px; bottom: 74px; max-width: none; }
+}
     </style>
 </head>
 <body class="min-h-screen vp-readonly antialiased selection:bg-[#004C97] selection:text-white">
-    <svg id="vp-svg-sprite" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-angles-left" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol><symbol id="i-broom" viewBox="0 0 24 24"><path d="m19 3-8 8"/><path d="M9.5 11.5 3 18l3 3 6.5-6.5"/><path d="m11 10 3 3"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol><symbol id="i-check-double" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-circle-exclamation" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol><symbol id="i-circle-half-stroke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor" stroke="none"/></symbol><symbol id="i-circle-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-clock-rotate-left" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol><symbol id="i-code-branch" viewBox="0 0 24 24"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.25 7.76 14.12 14.12 7.76 16.25 9.88 9.88 16.25 7.76"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-file-arrow-up" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></symbol><symbol id="i-file-circle-question" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9.5 13a2.5 2.5 0 0 1 5 .5c0 1.5-2 1.8-2 3"/><path d="M12 19.5h.01"/></symbol><symbol id="i-file-csv" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol><symbol id="i-file-excel" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 12 6 6M15 12l-6 6"/></symbol><symbol id="i-file-pdf" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 17v-5h2a1.5 1.5 0 0 1 0 3H9"/></symbol><symbol id="i-flask-vial" viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M8.5 15h7"/></symbol><symbol id="i-gauge-high" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol><symbol id="i-grip" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol><symbol id="i-hourglass-end" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol><symbol id="i-hourglass-half" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol><symbol id="i-layer-group" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></symbol><symbol id="i-list-check" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10"/><path d="m3 6 2 2 4-4"/><path d="m3 12 2 2 4-4"/><path d="m3 18 2 2 4-4"/></symbol><symbol id="i-location-crosshairs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="i-location-dot" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-magnifying-glass" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol><symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="i-rotate-left" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-ruler-combined" viewBox="0 0 24 24"><path d="M3 3h18v5H8v13H3V3Z"/><path d="M8 3v2M12 3v3M16 3v2M3 12h2M3 16h3"/></symbol><symbol id="i-screwdriver-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-shield-halved" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 2v20"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol><symbol id="i-sort" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol><symbol id="i-sort-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol><symbol id="i-sort-up" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol><symbol id="i-temperature-half" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol><symbol id="i-toolbox" viewBox="0 0 24 24"><path d="M2 11h20v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8Z"/><path d="M16 11V7a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v4"/><path d="M8 15h2M14 15h2"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-trash-can" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol><symbol id="i-triangle-exclamation" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-truck-fast" viewBox="0 0 24 24"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol><symbol id="i-truck-ramp-box" viewBox="0 0 24 24"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol><symbol id="i-user-lock" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h5"/><rect x="14" y="15" width="8" height="6" rx="1"/><path d="M16 15v-2a2 2 0 0 1 4 0v2"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-users-gear" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><circle cx="19" cy="11" r="2.5"/><path d="M19 7v1.5M19 13.5V15M15.5 11H17M21 11h1.5"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-xmark" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol></svg>
+    <a href="#mainContent" class="skip-link">Pular para o conteúdo principal</a>
+    <svg id="vp-svg-sprite" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-angles-left" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol><symbol id="i-broom" viewBox="0 0 24 24"><path d="m19 3-8 8"/><path d="M9.5 11.5 3 18l3 3 6.5-6.5"/><path d="m11 10 3 3"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol><symbol id="i-check-double" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-circle-exclamation" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol><symbol id="i-circle-half-stroke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor" stroke="none"/></symbol><symbol id="i-circle-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-clock-rotate-left" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol><symbol id="i-code-branch" viewBox="0 0 24 24"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.25 7.76 14.12 14.12 7.76 16.25 9.88 9.88 16.25 7.76"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-file-arrow-up" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></symbol><symbol id="i-file-circle-question" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9.5 13a2.5 2.5 0 0 1 5 .5c0 1.5-2 1.8-2 3"/><path d="M12 19.5h.01"/></symbol><symbol id="i-file-csv" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol><symbol id="i-file-excel" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 12 6 6M15 12l-6 6"/></symbol><symbol id="i-file-pdf" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 17v-5h2a1.5 1.5 0 0 1 0 3H9"/></symbol><symbol id="i-flask-vial" viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M8.5 15h7"/></symbol><symbol id="i-gauge-high" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol><symbol id="i-grip" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol><symbol id="i-hourglass-end" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol><symbol id="i-hourglass-half" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol><symbol id="i-layer-group" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></symbol><symbol id="i-list-check" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10"/><path d="m3 6 2 2 4-4"/><path d="m3 12 2 2 4-4"/><path d="m3 18 2 2 4-4"/></symbol><symbol id="i-location-crosshairs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="i-location-dot" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-magnifying-glass" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol><symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="i-rotate-left" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-ruler-combined" viewBox="0 0 24 24"><path d="M3 3h18v5H8v13H3V3Z"/><path d="M8 3v2M12 3v3M16 3v2M3 12h2M3 16h3"/></symbol><symbol id="i-screwdriver-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-shield-halved" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 2v20"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol><symbol id="i-sort" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol><symbol id="i-sort-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol><symbol id="i-sort-up" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol><symbol id="i-temperature-half" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol><symbol id="i-toolbox" viewBox="0 0 24 24"><path d="M2 11h20v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8Z"/><path d="M16 11V7a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v4"/><path d="M8 15h2M14 15h2"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-trash-can" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol><symbol id="i-triangle-exclamation" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-truck-fast" viewBox="0 0 24 24"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol><symbol id="i-truck-ramp-box" viewBox="0 0 24 24"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol><symbol id="i-user-lock" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h5"/><rect x="14" y="15" width="8" height="6" rx="1"/><path d="M16 15v-2a2 2 0 0 1 4 0v2"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-users-gear" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><circle cx="19" cy="11" r="2.5"/><path d="M19 7v1.5M19 13.5V15M15.5 11H17M21 11h1.5"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-xmark" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-barcode" viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M18 5v14M21 5v14"/></symbol><symbol id="i-qr-code" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5h4a4 4 0 0 0 4-4 10 10 0 0 0-8-6z"/></symbol><symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M7 16h10"/></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M4 3v6a5 5 0 0 0 10 0V3"/><path d="M9 14v3a4 4 0 0 0 8 0v-2"/><circle cx="19" cy="12" r="2"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-microphone" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-arrows-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-box-archive" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 11h.01M8 16h.01M12 11h5M12 16h5"/></symbol><symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6M12 2v3"/></symbol><symbol id="i-volume-high" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol><symbol id="i-lock-keyhole" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/></symbol><symbol id="i-sun-bright" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol></svg>
 
     <!-- Input oculto para importação de planilhas -->
     <input type="file" id="xlsFileInput" accept=".xls,.xlsx,.csv" onchange="handleImportFileSelect(event)" class="hidden">
@@ -2018,6 +2185,9 @@ html, body {
                             <button type="button" onclick="closeSystemMenu(); toggleTheme();" class="sm:hidden w-full px-3.5 py-2 text-left hover:bg-[#F3F6FA] dark:hover:bg-[#132846] flex items-center gap-2.5 font-semibold cursor-pointer">
                                 <svg class="vp-ico text-amber-500 w-4 text-center" aria-hidden="true"><use href="#i-circle-half-stroke"/></svg> Alternar Tema Claro / Escuro
                             </button>
+                            <button type="button" onclick="closeSystemMenu(); if(window.VoithDiagnostics &amp;&amp; VoithDiagnostics.download()) showToast('Diagnóstico exportado!', 'ok');" class="w-full px-3.5 py-2 text-left hover:bg-[#F3F6FA] dark:hover:bg-[#132846] flex items-center gap-2.5 font-semibold cursor-pointer">
+                                <svg class="vp-ico text-slate-500 w-4 text-center" aria-hidden="true"><use href="#i-code"/></svg> Exportar Diagnóstico Técnico
+                            </button>
 
                         </div>
                     </div>
@@ -2050,7 +2220,7 @@ html, body {
             </div>
 
             <!-- ==================== CONTEÚDO PRINCIPAL (4 WORKSPACES) ==================== -->
-            <main class="flex-grow w-full">
+            <main id="mainContent" tabindex="-1" class="flex-grow w-full">
 
         <!-- ====================================================================== -->
         <!-- WORKSPACE 1: COMMAND CENTER — INDUSTRIAL COCKPIT                       -->
@@ -3976,7 +4146,7 @@ html, body {
                 <textarea id="receiptShareText" rows="6" readonly class="w-full p-2.5 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg font-mono text-[11px]"></textarea>
                 <div class="flex justify-end gap-2">
                     <button type="button" onclick="copyReceiptShareText()" class="px-3.5 py-2 rounded-lg bg-[#004C97] text-white font-bold cursor-pointer">Copiar</button>
-                    <a id="receiptShareWa" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">WhatsApp</a>
+                    <a id="receiptShareWa" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">WhatsApp</a>
                     <button type="button" onclick="closeReceiptShareModal()" class="px-3.5 py-2 rounded-lg bg-[#EAF0F6] dark:bg-[#132846] font-bold cursor-pointer">Fechar</button>
                 </div>
             </div>
@@ -4050,7 +4220,7 @@ html, body {
     </div>
 
     <!-- Toast Notification Container -->
-    <div id="vpToastContainer" class="fixed bottom-5 right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
+    <div id="vpToastContainer" role="region" aria-label="Notificações do sistema" aria-live="polite" aria-relevant="additions text" class="fixed bottom-5 right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- JS Unificado v16.25 (embutido no index.html para atualização instantânea sem cache antigo) -->
     <script>
@@ -4083,6 +4253,78 @@ function normStr(v) {
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .trim();
+}
+
+/* === BUSCA TOLERANTE (adaptador inline para window.VoithSearch) === */
+function vsEngine() { return window.VoithSearch || null; }
+
+function vsFieldAdapter(it) {
+    var famKey = classifyFamily(it && it.desc || '');
+    var fam = familyMeta(famKey);
+    return {
+        code: it && it.code, desc: it && it.desc, setor: it && it.setor,
+        local: it && it.local, resp: it && it.resp, cc: it && it.cc,
+        obs: it && it.obs, familia: fam && fam.label,
+        custodyHolder: it && it.custodyHolder, custodyReturnTo: it && it.custodyReturnTo,
+        custodyReason: it && it.custodyReason, min: it && it.min, max: it && it.max,
+        proxCal: it && it.proxCal, custodyDate: it && it.custodyDate,
+        hasCustody: Boolean(it && String(it.custodyHolder || '').trim())
+    };
+}
+
+function vsSearchWith(items, raw, opts) {
+    var VS = vsEngine();
+    if (!VS) return null;
+    try { return VS.search(items, raw, opts || {}); } catch (e) {
+        if (window.VoithDiagnostics && window.VoithDiagnostics.capture) {
+            window.VoithDiagnostics.capture('search', 'Falha na busca tolerante', { message: String(e && e.message || e) });
+        }
+        return null;
+    }
+}
+
+function vsAnnounceInput(inputId, result) {
+    var VS = vsEngine();
+    if (!VS || !inputId) return;
+    var el = document.getElementById(inputId);
+    if (el) { try { VS.announce(el, result || { hasQuery: false, total: 0 }); } catch (e) {} }
+}
+
+function vsHighlightText(text, raw) {
+    var VS = vsEngine();
+    if (VS && raw) { try { return VS.highlight(text, raw); } catch (e) {} }
+    return escHtml(text);
+}
+
+function vsApproxChipHtml(result) {
+    if (!result || !result.fuzzyUsed) return '';
+    return '<span class="vs-approx-chip" title="Nenhum resultado exato; exibindo correspondências aproximadas">≈ correspondência aproximada</span>';
+}
+
+function copyTextToClipboard(text, okMsg) {
+    var value = String(text == null ? '' : text);
+    if (!value) { if (typeof showToast === 'function') showToast('Nada para copiar.', 'warn'); return Promise.resolve(false); }
+    var done = function () { if (typeof showToast === 'function') showToast(okMsg || 'Copiado para a área de transferência.', 'ok'); return true; };
+    var legacy = function () {
+        try {
+            var ta = document.createElement('textarea');
+            ta.value = value;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) return done();
+        } catch (e) {}
+        if (typeof showToast === 'function') showToast('Não foi possível copiar automaticamente. Selecione o texto manualmente.', 'warn');
+        return false;
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(value).then(done, legacy);
+    }
+    return Promise.resolve(legacy());
 }
 
 function formatPercent(value, decimals) {
@@ -4272,6 +4514,8 @@ function showToast(msg, tone) {
               'bg-[#001833] text-white border border-[#00A8E8]/40';
     el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2 transition-all ' + cls;
     el.textContent = msg;
+    el.setAttribute('role', tone === 'err' || tone === 'warn' ? 'alert' : 'status');
+    el.setAttribute('aria-live', tone === 'err' || tone === 'warn' ? 'assertive' : 'polite');
     wrap.appendChild(el);
     setTimeout(function () {
         el.style.opacity = '0';
@@ -4323,6 +4567,95 @@ function toBRDateStr(val) {
     return d ? formatDateBR(d) : s;
 }
 
+
+/* === diagnostics.js === */
+/* Buffer local (sem envio externo) para diagnóstico de erros e eventos de rede. */
+window.VoithDiagnostics = (function () {
+    var KEY = 'voith_diagnostics_ring_v1';
+    var MAX = 60;
+    var entries = [];
+    try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) entries = parsed.slice(-MAX);
+        }
+    } catch (e) {}
+
+    function persist() {
+        try { localStorage.setItem(KEY, JSON.stringify(entries.slice(-MAX))); } catch (e) {}
+    }
+
+    function capture(kind, message, meta) {
+        var entry = {
+            ts: new Date().toISOString(),
+            kind: String(kind || 'info'),
+            message: String(message == null ? '' : message).slice(0, 500),
+            meta: meta && typeof meta === 'object' ? meta : undefined,
+            online: (typeof navigator === 'undefined' || navigator.onLine !== false),
+            view: (window.VoithDB && window.VoithDB.state && window.VoithDB.state.view) || ''
+        };
+        entries.push(entry);
+        if (entries.length > MAX) entries = entries.slice(-MAX);
+        persist();
+        return entry;
+    }
+
+    function getEntries() { return entries.slice(); }
+
+    function clear() {
+        entries = [];
+        persist();
+    }
+
+    function exportText() {
+        return JSON.stringify({
+            app: (window.VOITH_CONFIG && window.VOITH_CONFIG.APP_VERSION) || '',
+            platform: window.VOITH_PLATFORM || '',
+            exportedAt: new Date().toISOString(),
+            entries: entries
+        }, null, 2);
+    }
+
+    function download() {
+        try {
+            var blob = new Blob([exportText()], { type: 'application/json' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'voith-diagnostico-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    try {
+        window.addEventListener('error', function (ev) {
+            capture('error', (ev && ev.message) || 'Erro de script', {
+                source: ev && ev.filename,
+                line: ev && ev.lineno,
+                col: ev && ev.colno
+            });
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+            var r = ev && ev.reason;
+            capture('unhandledrejection', (r && (r.message || r)) || 'Promise rejeitada');
+        });
+        window.addEventListener('online', function () { capture('network', 'online'); });
+        window.addEventListener('offline', function () { capture('network', 'offline'); });
+    } catch (e) {}
+
+    return {
+        capture: capture,
+        getEntries: getEntries,
+        clear: clear,
+        exportText: exportText,
+        download: download
+    };
+})();
 
 /* === db.js === */
 /* ============================================================================
@@ -4999,7 +5332,9 @@ function getFilteredInventory() {
     var st = VoithDB.state;
     var f = st.filters;
     var ref = VoithDB.getRefDate();
-    var q = normStr(f.search);
+    var rawSearch = String(f.search || '').trim();
+    var q = normStr(rawSearch);
+    var VS = vsEngine();
 
     var list = st.instruments.filter(function (it) {
         var eff = getEffectiveStatus(it, ref);
@@ -5035,7 +5370,7 @@ function getFilteredInventory() {
             var ym = dt ? (dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0')) : '';
             if (ym !== f.month) return false;
         }
-        if (q) {
+        if (q && !VS) {
             var wantsOver = /\bvencid/.test(q);
             var wantsNoLoc = /\bsem local\b/.test(q);
             var wantsCust = /\b(cautel|em posse)\b/.test(q);
@@ -5056,7 +5391,25 @@ function getFilteredInventory() {
         return true;
     });
 
-    // Sort
+    var searchRes = null;
+    if (rawSearch && VS) {
+        searchRes = vsSearchWith(list, rawSearch, {
+            refDate: ref,
+            getStatus: function (it, r) { return getEffectiveStatus(it, r || ref); },
+            fields: vsFieldAdapter,
+            primaryFields: ['code', 'desc']
+        });
+        if (searchRes) {
+            list = searchRes.items;
+            window.__vsLastInventoryResult = searchRes;
+            vsAnnounceInput('invSearchInput', searchRes);
+        }
+    } else if (!rawSearch) {
+        window.__vsLastInventoryResult = null;
+        vsAnnounceInput('invSearchInput', { hasQuery: false, total: st.instruments.length });
+    }
+
+    // Sort (busca por código exato mantém prioridade máxima)
     var col = st.sortCol || 'code';
     var dir = st.sortDir === 'desc' ? -1 : 1;
     list.sort(function (a, b) {
@@ -5077,6 +5430,17 @@ function getFilteredInventory() {
         }
         return va.localeCompare(vb, 'pt-BR', { numeric: true, sensitivity: 'base' }) * dir;
     });
+
+    if (searchRes && searchRes.matches && searchRes.matches.length) {
+        var exactIds = {};
+        var hasExact = false;
+        searchRes.matches.forEach(function (m) {
+            if (m.exactCode) { exactIds[m.item.id] = true; hasExact = true; }
+        });
+        if (hasExact) {
+            list.sort(function (a, b) { return (exactIds[b.id] ? 1 : 0) - (exactIds[a.id] ? 1 : 0); });
+        }
+    }
 
     return list;
 }
@@ -5806,7 +6170,10 @@ function updateBatchDockUI() {
 function renderCustodyBoard() {
     var st = VoithDB.state;
     var ref = VoithDB.getRefDate();
-    var q = normStr(document.getElementById('custodySearchInput') ? document.getElementById('custodySearchInput').value : '');
+    var custodySearchEl = document.getElementById('custodySearchInput');
+    var rawQ = custodySearchEl ? String(custodySearchEl.value || '').trim() : '';
+    var q = normStr(rawQ);
+    var VS = vsEngine();
     var inCustody = st.instruments.filter(function (it) { return Boolean(String(it.custodyHolder || '').trim()); });
 
     var lateCnt = 0;
@@ -5836,10 +6203,27 @@ function renderCustodyBoard() {
     if (!cont) return;
 
     if (st.custodyGroupMode === 'receipts') {
-        var recs = (st.receipts || []).filter(function (r) {
-            if (!q) return true;
-            return normStr([r.receiptCode, r.instrumentCode, r.holderName, r.eventType, r.returnTo].join(' ')).indexOf(q) !== -1;
-        });
+        var recs = (st.receipts || []);
+        if (rawQ && VS) {
+            var recRes = vsSearchWith(recs, rawQ, {
+                primaryFields: ['receiptCode', 'instrumentCode', 'holderName'],
+                fields: function (r) {
+                    return {
+                        code: r.receiptCode, receiptCode: r.receiptCode, instrumentCode: r.instrumentCode,
+                        desc: r.instrumentDesc, holderName: r.holderName, holderBadge: r.holderBadge,
+                        eventType: r.eventType, returnTo: r.returnTo, reason: r.reason,
+                        dateText: toBRDateStr(r.timestamp || r.createdAt || r.date)
+                    };
+                },
+                codeField: 'receiptCode'
+            });
+            recs = recRes ? recRes.items : recs;
+            vsAnnounceInput('custodySearchInput', recRes);
+        } else if (rawQ) {
+            recs = recs.filter(function (r) {
+                return normStr([r.receiptCode, r.instrumentCode, r.holderName, r.eventType, r.returnTo].join(' ')).indexOf(q) !== -1;
+            });
+        }
         if (!recs.length) {
             cont.innerHTML = '<div class="vp-card rounded-xl p-8 text-center text-xs text-slate-400">' + (VoithDB.isEditor() ? 'Nenhum comprovante SHA-256 registrado ainda.' : 'Entre no Modo Editor para visualizar o histórico de comprovantes SHA-256.') + '</div>';
             return;
@@ -5858,13 +6242,26 @@ function renderCustodyBoard() {
         return;
     }
 
-    var filtered = inCustody.filter(function (it) {
-        if (!q) return true;
-        return normStr([it.code, it.desc, it.custodyHolder, it.custodyReturnTo, it.custodyReason, it.local].join(' ')).indexOf(q) !== -1;
-    });
+    var filtered = inCustody;
+    if (rawQ && VS) {
+        var custRes = vsSearchWith(filtered, rawQ, {
+            refDate: ref,
+            getStatus: function (it, r) { return getEffectiveStatus(it, r || ref); },
+            fields: vsFieldAdapter,
+            primaryFields: ['code', 'desc', 'custodyHolder']
+        });
+        filtered = custRes ? custRes.items : filtered;
+        vsAnnounceInput('custodySearchInput', custRes);
+    } else if (rawQ) {
+        filtered = filtered.filter(function (it) {
+            return normStr([it.code, it.desc, it.custodyHolder, it.custodyReturnTo, it.custodyReason, it.local].join(' ')).indexOf(q) !== -1;
+        });
+    }
 
     if (!filtered.length) {
-        cont.innerHTML = '<div class="vp-card rounded-xl p-10 text-center space-y-2"><div class="text-sm font-bold text-slate-600 dark:text-slate-300">Nenhum instrumento em cautela no momento</div><div class="text-xs text-slate-400">Todos os instrumentos encontram-se nos seus armários/bancadas de origem.</div></div>';
+        cont.innerHTML = rawQ
+            ? '<div class="vp-card rounded-xl p-10 text-center space-y-2"><div class="text-sm font-bold text-slate-600 dark:text-slate-300">Nenhum instrumento em cautela para "' + escHtml(rawQ) + '"</div><div class="text-xs text-slate-400">Tente outro código, pessoa, destino ou motivo.</div></div>'
+            : '<div class="vp-card rounded-xl p-10 text-center space-y-2"><div class="text-sm font-bold text-slate-600 dark:text-slate-300">Nenhum instrumento em cautela no momento</div><div class="text-xs text-slate-400">Todos os instrumentos encontram-se nos seus armários/bancadas de origem.</div></div>';
         VoithDB.state.viewRenderCache.custody = getViewCacheKey('custody');
         return;
     }
@@ -5910,7 +6307,10 @@ function renderCustodyBoard() {
 function renderLabTables() {
     var st = VoithDB.state;
     var ref = VoithDB.getRefDate();
-    var q = normStr(document.getElementById('labSearchInput') ? document.getElementById('labSearchInput').value : '');
+    var labSearchEl = document.getElementById('labSearchInput');
+    var rawLabQ = labSearchEl ? String(labSearchEl.value || '').trim() : '';
+    var q = normStr(rawLabQ);
+    var VS = vsEngine();
 
     var allH = st.history || [];
     var transitCnt = 0, lateCnt = 0, doneCnt = 0;
@@ -5944,9 +6344,30 @@ function renderLabTables() {
         if (st.labStatusFilter === 'CONCLUÍDO' && !isDone) return false;
         if (st.labStatusFilter === 'EM TRÂNSITO' && isDone) return false;
         if (st.labStatusFilter === 'ATRASADO' && !isLate) return false;
-        if (q && normStr([h.code, h.desc, h.lab, h.obs, h.setor].join(' ')).indexOf(q) === -1) return false;
+        if (rawLabQ && !VS && normStr([h.code, h.desc, h.lab, h.obs, h.setor].join(' ')).indexOf(q) === -1) return false;
         return true;
     });
+    if (rawLabQ && VS) {
+        var labRes = vsSearchWith(filteredH, rawLabQ, {
+            refDate: ref,
+            primaryFields: ['code', 'desc'],
+            fields: function (h) {
+                var isDone = h.status === 'CONCLUÍDO';
+                var dp = parseDateBR(h.datePrev);
+                var isLate = !isDone && dp && daysBetween(ref, dp) < 0;
+                var eff = isDone ? 'CONCLUÍDO' : (isLate ? 'ATRASADO' : 'EM TRÂNSITO');
+                return {
+                    code: h.code, desc: h.desc, lab: h.lab, obs: h.obs, setor: h.setor,
+                    resp: h.resp, rps: h.rps, nf: h.nf, status: eff,
+                    dateEnvio: toBRDateStr(h.dateEnvio), datePrev: toBRDateStr(h.datePrev),
+                    dateRetorno: toBRDateStr(h.dateRetorno), newCalDate: toBRDateStr(h.newCalDate),
+                    fornecedor: h.lab
+                };
+            }
+        });
+        filteredH = labRes ? labRes.items : filteredH;
+        vsAnnounceInput('labSearchInput', labRes);
+    }
 
     var tbody = document.getElementById('labHistoryTbody');
     var cards = document.getElementById('labHistoryCards');
@@ -6025,6 +6446,7 @@ function renderAllViews() {
     else if (v === 'inventory') renderInventoryView();
     else if (v === 'custody') renderCustodyBoard();
     else if (v === 'lab') renderLabTables();
+    if (typeof enhanceIconButtonLabels === 'function') enhanceIconButtonLabels();
     VoithDB.updateUndoUI();
     VoithDB.updateOfflineBanner();
 }
@@ -6079,6 +6501,49 @@ function pushVoithBackGuard(reason, isBaseGuard) {
     } catch (e) {}
 }
 
+var VOITH_VIEW_IDS = ['command', 'inventory', 'custody', 'lab'];
+
+function parseVoithViewToken(raw) {
+    var token = String(raw || '').trim().toLowerCase();
+    if (!token) return '';
+    token = token.replace(/^#/, '').replace(/^\/+/, '');
+    if (token.indexOf('view=') === 0) token = token.slice(5);
+    token = token.split(/[?&#]/)[0];
+    return VOITH_VIEW_IDS.indexOf(token) !== -1 ? token : '';
+}
+
+function getRequestedViewFromUrl() {
+    try {
+        var params = new URLSearchParams(window.location.search || '');
+        var fromQuery = parseVoithViewToken(params.get('view') || '');
+        if (fromQuery) return fromQuery;
+    } catch (e) {}
+    try {
+        return parseVoithViewToken(window.location.hash || '');
+    } catch (e) {
+        return '';
+    }
+}
+
+function getRequestedViewFromHash() {
+    try { return parseVoithViewToken(window.location.hash || ''); } catch (e) { return ''; }
+}
+
+function syncViewQueryParam(view) {
+    try {
+        if (!window.history || typeof window.history.replaceState !== 'function') return;
+        var url = new URL(window.location.href);
+        if (VOITH_VIEW_IDS.indexOf(view) !== -1 && view !== 'command') {
+            url.searchParams.set('view', view);
+        } else {
+            url.searchParams.delete('view');
+        }
+        var next = url.pathname + url.search + url.hash;
+        var current = window.location.pathname + window.location.search + window.location.hash;
+        if (next !== current) window.history.replaceState(window.history.state, '', next);
+    } catch (e) {}
+}
+
 function navigateTo(view, fromBack) {
     var prevView = VoithDB.state.view || 'command';
     VoithDB.state.view = view;
@@ -6093,6 +6558,7 @@ function navigateTo(view, fromBack) {
             pushVoithBackGuard('view-' + view, false);
         }
     }
+    syncViewQueryParam(view);
     ['command', 'inventory', 'custody', 'lab'].forEach(function (v) {
         var sec = document.getElementById('view-' + v);
         if (sec) sec.setAttribute('data-hidden', v === view ? 'false' : 'true');
@@ -6119,6 +6585,7 @@ function navigateTo(view, fromBack) {
     else if (view === 'inventory') renderInventoryView();
     else if (view === 'custody') renderCustodyBoard();
     else if (view === 'lab') renderLabTables();
+    if (typeof enhanceIconButtonLabels === 'function') enhanceIconButtonLabels();
 }
 
 function jumpToLabFilter(statusFilter) {
@@ -6438,34 +6905,56 @@ function renderHeroQuickSearch() {
         box.classList.add('hidden');
         box.style.display = 'none';
         box.innerHTML = '';
+        vsAnnounceInput('heroQuickSearchInput', { hasQuery: false, total: 0 });
         return;
     }
-    var q = normStr(raw);
+    var VS = vsEngine();
     var ref = VoithDB.getRefDate();
-    var matches = (VoithDB.state.instruments || []).filter(function (it) {
-        var hay = normStr([it.code, it.desc, it.local, it.setor, it.resp, it.custodyHolder, it.cc].join(' '));
-        return hay.indexOf(q) !== -1;
-    });
+    var all = VoithDB.state.instruments || [];
+    var res = null;
+    var matches = [];
+    if (VS) {
+        res = vsSearchWith(all, raw, {
+            refDate: ref,
+            getStatus: function (it, r) { return getEffectiveStatus(it, r || ref); },
+            fields: vsFieldAdapter,
+            primaryFields: ['code', 'desc']
+        });
+        matches = res ? res.items : [];
+    } else {
+        var q = normStr(raw);
+        matches = all.filter(function (it) {
+            var hay = normStr([it.code, it.desc, it.local, it.setor, it.resp, it.custodyHolder, it.cc].join(' '));
+            return hay.indexOf(q) !== -1;
+        });
+    }
+    vsAnnounceInput('heroQuickSearchInput', res || { hasQuery: true, total: matches.length, fuzzyUsed: false });
     var top = matches.slice(0, 6);
     if (!top.length) {
-        box.innerHTML = '<div class="px-4 py-3 text-xs text-slate-300">Nenhum instrumento encontrado para "' + escHtml(raw) + '".</div>';
+        box.innerHTML = '<div class="px-4 py-3 text-xs text-slate-300">Nenhum instrumento encontrado para "' + escHtml(raw) + '".</div>' +
+            '<button type="button" onclick="submitHeroQuickSearch()" class="w-full px-4 py-2 text-center text-[11px] font-extrabold text-[#00A8E8] hover:bg-white/10 cursor-pointer border-t border-white/10">Buscar no Inventário com filtros avançados &rarr;</button>';
         box.classList.remove('hidden');
         box.style.display = 'block';
         return;
     }
-    var rowsHtml = top.map(function (it) {
+    var rowsHtml = (res && res.fuzzyUsed ? '<div class="px-4 py-2 text-[10.5px] font-bold text-amber-200 bg-amber-500/15 border-b border-amber-400/20 flex items-center gap-1.5"><svg class="vp-ico text-xs" aria-hidden="true"><use href="#i-triangle-exclamation"/></svg>Nenhum resultado exato — mostrando correspondências aproximadas</div>' : '');
+    rowsHtml += top.map(function (it) {
         var eff = getEffectiveStatus(it, ref);
         var hasCust = Boolean(String(it.custodyHolder || '').trim());
-        return '<button type="button" onclick="clearHeroQuickSearch(); ' + (hasCust ? ('openCustodyItemDetail(' + it.id + ')') : ('openInspectorModal(' + it.id + ')')) + '" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center justify-between gap-3 cursor-pointer transition">' +
-            '<div class="min-w-0">' +
+        var openFn = hasCust ? ('openCustodyItemDetail(' + it.id + ')') : ('openInspectorModal(' + it.id + ')');
+        return '<div class="w-full px-4 py-2.5 hover:bg-white/10 flex items-center justify-between gap-3 transition group">' +
+            '<button type="button" onclick="clearHeroQuickSearch(); ' + openFn + '" class="flex-1 min-w-0 text-left cursor-pointer">' +
                 '<div class="flex items-center gap-2">' +
-                    '<span class="font-mono font-extrabold text-xs text-[#00A8E8]">' + escHtml(it.code) + '</span>' +
-                    '<span class="text-xs font-bold text-white truncate">' + escHtml(it.desc) + '</span>' +
+                    '<span class="font-mono font-extrabold text-xs text-[#00A8E8]">' + vsHighlightText(it.code, raw) + '</span>' +
+                    '<span class="text-xs font-bold text-white truncate">' + vsHighlightText(it.desc, raw) + '</span>' +
                 '</div>' +
                 '<div class="text-[11px] text-slate-300 truncate mt-0.5">' + escHtml(it.local || 'Sem local') + ' • Val.: ' + escHtml(toBRDateStr(it.proxCal) || '-') + (hasCust ? (' • <span class="text-amber-300 font-bold">Em posse: ' + escHtml(it.custodyHolder) + '</span>') : '') + '</div>' +
+            '</button>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" title="Copiar código" aria-label="Copiar código ' + escHtml(it.code) + '" onclick="event.stopPropagation(); copyTextToClipboard(\'' + escHtml(String(it.code).replace(/'/g, '')) + '\', \'Código copiado\')" class="w-7 h-7 rounded-lg text-slate-300 hover:text-white hover:bg-white/15 flex items-center justify-center cursor-pointer"><svg class="vp-ico text-xs" aria-hidden="true"><use href="#i-copy"/></svg></button>' +
+                getStatusBadgeHtml(eff) +
             '</div>' +
-            '<div class="shrink-0">' + getStatusBadgeHtml(eff) + '</div>' +
-        '</button>';
+        '</div>';
     }).join('');
     rowsHtml += '<button type="button" onclick="submitHeroQuickSearch()" class="w-full px-4 py-2 text-center text-[11px] font-extrabold text-[#00A8E8] hover:bg-white/10 cursor-pointer">Ver todos os ' + matches.length + ' resultado(s) no Inventário &rarr;</button>';
     box.innerHTML = rowsHtml;
@@ -7911,18 +8400,19 @@ function applyPrintQuickPreset(kind) {
 function getPrintFilteredItems() {
     var mon = document.getElementById('printMonthSel').value;
     var st = document.getElementById('printStatusSel').value;
-    var loc = normStr(document.getElementById('printLocalInp').value);
+    var rawLoc = document.getElementById('printLocalInp').value.trim();
+    var loc = normStr(rawLoc);
     var sec = document.getElementById('printSetorSel').value;
     var resp = document.getElementById('printRespSel').value;
     var ref = VoithDB.getRefDate();
 
-    return VoithDB.state.instruments.filter(function (it) {
+    var basePrint = VoithDB.state.instruments.filter(function (it) {
         var eff = getEffectiveStatus(it, ref);
         if (st === '__URGENT__') { if (eff !== 'VENCIDA' && eff !== 'PRÓXIMA DO VENCIMENTO') return false; }
         else if (st && eff !== st) return false;
         if (sec && String(it.setor || '').trim() !== sec) return false;
         if (resp && String(it.resp || '').trim() !== resp) return false;
-        if (loc && normStr(it.local).indexOf(loc) === -1) return false;
+        if (loc && !vsEngine() && normStr(it.local).indexOf(loc) === -1) return false;
         if (mon) {
             var d = parseDateBR(it.proxCal);
             var ym = d ? (d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')) : '';
@@ -7930,6 +8420,14 @@ function getPrintFilteredItems() {
         }
         return true;
     });
+    if (loc && vsEngine()) {
+        var printRes = vsSearchWith(basePrint, rawLoc, {
+            fields: function (it) { return { local: it.local, setor: it.setor, desc: it.local }; },
+            primaryFields: ['local', 'desc']
+        });
+        return printRes ? printRes.items : [];
+    }
+    return basePrint;
 }
 
 function updatePrintPreviewCount() {
@@ -8038,6 +8536,32 @@ function exportCSV() {
 function openBackupModal() { pushVoithBackGuard('backup', false); document.getElementById('backupModal').classList.remove('hidden'); }
 function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
 
+function validateBackupData(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Estrutura de backup inválida.');
+    if (!Array.isArray(data.instrumentsData)) throw new Error('Lista de instrumentos ausente.');
+    if (data.instrumentsData.length > 20000) throw new Error('Backup excede o limite de 20.000 instrumentos.');
+    if (data.calibrationHistory != null && !Array.isArray(data.calibrationHistory)) throw new Error('Histórico de calibração inválido.');
+    if (data.lostInstrumentsData != null && !Array.isArray(data.lostInstrumentsData)) throw new Error('Lista de baixas/perdidos inválida.');
+    if (data.controlledLists != null && (typeof data.controlledLists !== 'object' || Array.isArray(data.controlledLists))) throw new Error('Listas controladas inválidas.');
+    if ((data.calibrationHistory || []).length > 50000) throw new Error('Histórico excede o limite de 50.000 registros.');
+    for (var i = 0; i < data.instrumentsData.length; i++) {
+        var it = data.instrumentsData[i];
+        if (!it || typeof it !== 'object' || Array.isArray(it)) throw new Error('Instrumento inválido na posição ' + (i + 1) + '.');
+    }
+    return true;
+}
+
+function sanitizeControlledLists(raw, fallback) {
+    var base = (fallback && typeof fallback === 'object') ? fallback : { locals: [], sectors: [], aliases: {} };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return { locals: (base.locals || []).slice(), sectors: (base.sectors || []).slice(), aliases: Object.assign({}, base.aliases || {}) };
+    }
+    var locals = Array.isArray(raw.locals) ? raw.locals.filter(function (v) { return typeof v === 'string'; }) : (base.locals || []).slice();
+    var sectors = Array.isArray(raw.sectors) ? raw.sectors.filter(function (v) { return typeof v === 'string'; }) : (base.sectors || []).slice();
+    var aliases = (raw.aliases && typeof raw.aliases === 'object' && !Array.isArray(raw.aliases)) ? Object.assign({}, raw.aliases) : Object.assign({}, base.aliases || {});
+    return { locals: locals, sectors: sectors, aliases: aliases };
+}
+
 function downloadJsonBackup() {
     var payload = {
         exportedAt: new Date().toISOString(),
@@ -8048,30 +8572,46 @@ function downloadJsonBackup() {
         controlledLists: VoithDB.state.controlledLists
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = 'voith-backup-' + formatDateISO(new Date()) + '.json';
     a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
     showToast('Backup JSON baixado!', 'ok');
 }
 
 function restoreJsonBackup(ev) {
-    var file = ev.target && ev.target.files && ev.target.files[0];
+    var input = ev.target;
+    var file = input && input.files && input.files[0];
     if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+        if (input) input.value = '';
+        showToast('Arquivo muito grande (limite de 20 MB).', 'err');
+        return;
+    }
     var reader = new FileReader();
     reader.onload = async function (e) {
         try {
             var data = JSON.parse(e.target.result);
-            if (!Array.isArray(data.instrumentsData)) throw new Error('JSON inválido.');
+            validateBackupData(data);
             VoithDB.pushUndo('Restaurar Backup JSON');
             VoithDB.state.instruments = data.instrumentsData;
             VoithDB.state.history = data.calibrationHistory || [];
             VoithDB.state.lost = data.lostInstrumentsData || [];
+            if (data.controlledLists != null) {
+                VoithDB.state.controlledLists = sanitizeControlledLists(data.controlledLists, VoithDB.state.controlledLists);
+            }
             closeBackupModal();
             renderAllViews();
             await VoithCloud.saveFull([{ module: 'Backup', action: 'Restauração', target: 'Base Completa', field: 'JSON', before: '-', after: VoithDB.state.instruments.length + ' itens', details: 'Restaurou backup JSON' }], true);
             showToast('Backup restaurado com sucesso!', 'ok');
         } catch (err) { showToast('Arquivo JSON inválido: ' + err.message, 'err'); }
+        finally { if (input) input.value = ''; }
+    };
+    reader.onerror = function () {
+        if (input) input.value = '';
+        showToast('Não foi possível ler o arquivo de backup.', 'err');
     };
     reader.readAsText(file);
 }
@@ -8673,7 +9213,9 @@ function clearAuditFilters() {
 
 function renderAuditVaultTable() {
     var getV = function (id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
-    var q = normStr(getV('auditSearchInp'));
+    var rawAuditQ = getV('auditSearchInp');
+    var q = normStr(rawAuditQ);
+    var VS = vsEngine();
     var fUser = getV('auditFilterUser');
     var fMod = getV('auditFilterModule');
     var fAct = getV('auditFilterAction');
@@ -8701,12 +9243,28 @@ function renderAuditVaultTable() {
             if (fDate && iso !== fDate) return false;
         }
 
-        if (q) {
+        if (rawAuditQ && !VS) {
             var hay = normStr([ev.displayName, ev.username, ev.module, ev.action, ev.target, ev.details, ev.before, ev.after, formatAuditDateBR(ev)].join(' '));
             if (hay.indexOf(q) === -1) return false;
         }
         return true;
     });
+    if (rawAuditQ && VS) {
+        var auditRes = vsSearchWith(rows, rawAuditQ, {
+            fields: function (ev) {
+                var d = getAuditDateObj(ev);
+                return {
+                    username: ev.username, displayName: ev.displayName || ev.username,
+                    module: ev.module, action: ev.action, target: ev.target,
+                    details: ev.details, before: ev.before, after: ev.after,
+                    dateText: d ? formatAuditDateBR(ev) : ''
+                };
+            },
+            primaryFields: ['displayName', 'target', 'details', 'action']
+        });
+        rows = auditRes ? auditRes.items : rows;
+        vsAnnounceInput('auditSearchInp', auditRes);
+    }
 
     rows.sort(function (a, b) {
         var da = getAuditDateObj(a);
@@ -8759,72 +9317,113 @@ function closeCommandPalette() {
 }
 
 function renderCommandPalette() {
-    var q = normStr(document.getElementById('cmdSearchInput') ? document.getElementById('cmdSearchInput').value : '');
+    var rawQ = document.getElementById('cmdSearchInput') ? String(document.getElementById('cmdSearchInput').value || '').trim() : '';
+    var q = normStr(rawQ);
+    var VS = vsEngine();
     var ref = VoithDB.getRefDate();
     var items = [];
+    var fuzzyUsed = false;
 
     // 1. Instrumentos (top 4 quando vazio, top 10 quando digitando)
-    var maxInst = q ? 10 : 4;
-    VoithDB.state.instruments.forEach(function (it) {
-        if (items.length >= maxInst) return;
-        var hay = normStr([it.code, it.desc, it.local, it.setor, it.resp, it.custodyHolder].join(' '));
-        if (!q || hay.indexOf(q) !== -1) {
-            var eff = getEffectiveStatus(it, ref);
-            items.push({
-                tag: 'INSTRUMENTOS',
-                icon: 'i-gauge-high',
-                title: it.code + ' — ' + it.desc,
-                sub: eff + ' • ' + (it.local || 'Sem local'),
-                run: function () { openInspectorModal(it.id); }
-            });
-        }
+    var maxInst = rawQ ? 10 : 4;
+    var instList = VoithDB.state.instruments || [];
+    var instRes = null;
+    if (rawQ && VS) {
+        instRes = vsSearchWith(instList, rawQ, {
+            refDate: ref,
+            getStatus: function (it, r) { return getEffectiveStatus(it, r || ref); },
+            fields: vsFieldAdapter,
+            primaryFields: ['code', 'desc'],
+            limit: maxInst
+        });
+        instList = instRes ? instRes.items : [];
+        if (instRes && instRes.fuzzyUsed) fuzzyUsed = true;
+    } else if (rawQ) {
+        instList = instList.filter(function (it) {
+            return normStr([it.code, it.desc, it.local, it.setor, it.resp, it.custodyHolder].join(' ')).indexOf(q) !== -1;
+        }).slice(0, maxInst);
+    } else {
+        instList = instList.slice(0, maxInst);
+    }
+    instList.forEach(function (it) {
+        var eff = getEffectiveStatus(it, ref);
+        items.push({
+            tag: 'INSTRUMENTOS',
+            icon: 'i-gauge-high',
+            title: it.code + ' — ' + it.desc,
+            sub: eff + ' • ' + (it.local || 'Sem local'),
+            run: function () { openInspectorModal(it.id); }
+        });
     });
 
     // 2. Armários & Bancadas (top 4 mais frequentes)
     var locFreq = {};
-    VoithDB.state.instruments.forEach(function (it) {
+    (VoithDB.state.instruments || []).forEach(function (it) {
         var l = String(it.local || '').trim();
         if (l) locFreq[l] = (locFreq[l] || 0) + 1;
     });
     var topLocs = Object.entries(locFreq).sort(function (a, b) { return b[1] - a[1]; }).map(function (e) { return e[0]; });
-    var addedLocs = 0;
-    topLocs.forEach(function (loc) {
-        if (addedLocs >= 4) return;
-        if (!q || normStr(loc).indexOf(q) !== -1) {
-            addedLocs++;
-            items.push({
-                tag: 'ARMÁRIOS & BANCADAS',
-                icon: 'i-location-dot',
-                title: loc,
-                sub: 'Filtrar inventário por ' + loc,
-                run: function () { jumpToInventoryFilter({ local: loc }); }
-            });
-        }
+    var locHits = topLocs;
+    if (rawQ && VS) {
+        var locRes = vsSearchWith(topLocs, rawQ, {
+            fields: function (l) { return { local: l, desc: l }; },
+            primaryFields: ['desc', 'local']
+        });
+        locHits = locRes ? locRes.items : [];
+        if (locRes && locRes.fuzzyUsed) fuzzyUsed = true;
+    } else if (rawQ) {
+        locHits = topLocs.filter(function (l) { return normStr(l).indexOf(q) !== -1; });
+    }
+    locHits.slice(0, 4).forEach(function (loc) {
+        items.push({
+            tag: 'ARMÁRIOS & BANCADAS',
+            icon: 'i-location-dot',
+            title: loc,
+            sub: 'Filtrar inventário por ' + loc,
+            run: function () { jumpToInventoryFilter({ local: loc }); }
+        });
     });
 
     // 3. Ações rápidas
     var actions = [
         { tag: 'AÇÕES', icon: 'i-plus', title: 'Cadastrar Novo Instrumento', sub: 'Abrir ficha em branco', run: function () { openInspectorModal(-1); } },
+        { tag: 'AÇÕES', icon: 'i-barcode', title: 'Escanear Código / QR', sub: 'Abrir leitor de câmera ou digitar código', run: function () { if (typeof window.openScannerModal === 'function') window.openScannerModal(); } },
+        { tag: 'AÇÕES', icon: 'i-clipboard-check', title: 'Ronda de Recolhimento', sub: 'Checklist por armário com leitura de código', run: function () { if (typeof window.openRondaModal === 'function') window.openRondaModal(); } },
+        { tag: 'AÇÕES', icon: 'i-bell', title: 'Central de Pendências', sub: 'Atrasos, sem local, cautelas e envios ao lab', run: function () { if (typeof window.openPendenciesCenter === 'function') window.openPendenciesCenter(); } },
         { tag: 'AÇÕES', icon: 'i-print', title: 'Imprimir Folha Porta de Armário', sub: 'Gerar folha pronta para plastificar', run: function () { openPrintModal('CABINET'); } },
-        { tag: 'AÇÕES', icon: 'i-handshake', title: 'Abrir Quadro Público de Cautelas', sub: 'Ver instrumentos em posse no campo', run: function () { navigateTo('custody'); } }
+        { tag: 'AÇÕES', icon: 'i-handshake', title: 'Abrir Quadro Público de Cautelas', sub: 'Ver instrumentos em posse no campo', run: function () { navigateTo('custody'); } },
+        { tag: 'AÇÕES', icon: 'i-palette', title: 'Aparência: Tema e Densidade', sub: 'Claro, escuro, alto contraste, modo fábrica', run: function () { if (typeof window.openAppearancePanel === 'function') window.openAppearancePanel(); } },
+        { tag: 'AÇÕES', icon: 'i-keyboard', title: 'Ajuda e Atalhos de Teclado', sub: 'Pressione ? em qualquer tela', run: function () { if (typeof window.openShortcutsHelp === 'function') window.openShortcutsHelp(); } },
+        { tag: 'AÇÕES', icon: 'i-stethoscope', title: 'Diagnóstico Técnico', sub: 'Ver eventos e falhas locais', run: function () { if (typeof window.openDiagnosticsModal === 'function') window.openDiagnosticsModal(); } }
     ];
-    actions.forEach(function (ac) {
-        if (!q || normStr(ac.title + ' ' + ac.sub).indexOf(q) !== -1) items.push(ac);
-    });
+    var actHits = actions;
+    if (rawQ && VS) {
+        var actRes = vsSearchWith(actions, rawQ, {
+            fields: function (a) { return { desc: a.title + ' ' + a.sub + ' ' + a.tag, action: a.title }; },
+            primaryFields: ['desc', 'action']
+        });
+        actHits = actRes ? actRes.items : [];
+        if (actRes && actRes.fuzzyUsed) fuzzyUsed = true;
+    } else if (rawQ) {
+        actHits = actions.filter(function (ac) { return normStr(ac.title + ' ' + ac.sub).indexOf(q) !== -1; });
+    }
+    actHits.forEach(function (ac) { items.push(ac); });
 
     _cmdItems = items;
     if (_cmdSelectedIdx >= items.length) _cmdSelectedIdx = 0;
+    if (rawQ && VS) vsAnnounceInput('cmdSearchInput', { hasQuery: true, total: items.length, fuzzyUsed: fuzzyUsed });
     var listEl = document.getElementById('cmdResultsList');
     if (listEl) {
-        listEl.innerHTML = items.map(function (it, idx) {
+        listEl.innerHTML = (fuzzyUsed ? '<div class="px-3.5 pt-2 text-[10.5px] font-bold text-amber-600 dark:text-amber-400">≈ Correspondência aproximada</div>' : '') +
+            items.map(function (it, idx) {
             var active = idx === _cmdSelectedIdx;
             return '<button type="button" onclick="executeCmdItem(' + idx + ')" class="w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 cursor-pointer ' + (active ? 'bg-[#004C97] text-white shadow' : 'hover:bg-[#F3F6FA] dark:hover:bg-[#132846]') + '">' +
                 '<div class="flex items-center gap-3 min-w-0">' +
                     '<svg class="vp-ico text-base shrink-0 ' + (active ? 'text-sky-200' : 'text-[#004C97] dark:text-[#00A8E8]') + '" aria-hidden="true"><use href="#' + it.icon + '"/></svg>' +
-                    '<div class="min-w-0"><div class="text-xs font-bold truncate">' + escHtml(it.title) + '</div><div class="text-[11px] truncate ' + (active ? 'text-sky-200' : 'text-slate-400') + '">' + escHtml(it.sub) + '</div></div>' +
+                    '<div class="min-w-0"><div class="text-xs font-bold truncate">' + vsHighlightText(it.title, rawQ) + '</div><div class="text-[11px] truncate ' + (active ? 'text-sky-200' : 'text-slate-400') + '">' + escHtml(it.sub) + '</div></div>' +
                 '</div>' +
                 '<span class="text-[10px] font-extrabold uppercase tracking-wider shrink-0 ' + (active ? 'text-sky-100' : 'text-slate-400') + '">' + escHtml(it.tag) + '</span></button>';
-        }).join('') || '<div class="p-6 text-center text-xs text-slate-400">Nenhum resultado para "' + escHtml(q) + '".</div>';
+        }).join('') || '<div class="p-6 text-center text-xs text-slate-400">Nenhum resultado para "' + escHtml(rawQ) + '".</div>';
     }
 }
 
@@ -8857,6 +9456,212 @@ function openConfirmModal(title, msg, onConfirm) {
 
 function closeConfirmModal() { document.getElementById('confirmModal').classList.add('hidden'); }
 
+// ===================== ACESSIBILIDADE GLOBAL (MODAIS, FOCO, RÓTULOS) =====================
+var _voithModalA11y = (function () {
+    var stack = [];
+    var seq = 0;
+    var initialized = false;
+
+    function isOpen(el) {
+        return !!(el && !el.hidden && !el.classList.contains('hidden') && el.style.display !== 'none');
+    }
+
+    function getFocusable(root) {
+        var selector = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, object, embed, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+        var list = [];
+        try {
+            var nodes = root.querySelectorAll(selector);
+            for (var i = 0; i < nodes.length; i++) {
+                var node = nodes[i];
+                if (node.hidden || node.getAttribute('aria-hidden') === 'true') continue;
+                try {
+                    var cs = window.getComputedStyle(node);
+                    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') continue;
+                } catch (e) {}
+                if (node.offsetWidth || node.offsetHeight || node.getClientRects().length) list.push(node);
+            }
+        } catch (e) {}
+        return list;
+    }
+
+    function topDialog() {
+        return stack.length ? stack[stack.length - 1] : null;
+    }
+
+    function focusNode(node) {
+        if (!node || typeof node.focus !== 'function') return;
+        try { node.focus({ preventScroll: true }); } catch (e) { try { node.focus(); } catch (e2) {} }
+    }
+
+    function isVisibleNode(node) {
+        if (!node || !document.documentElement.contains(node)) return false;
+        if (node.hidden) return false;
+        try {
+            var cs = window.getComputedStyle(node);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+        } catch (e) {}
+        return !!(node.offsetWidth || node.offsetHeight || node.getClientRects().length);
+    }
+
+    function onOpen(el) {
+        for (var i = 0; i < stack.length; i++) if (stack[i].el === el) return;
+        var prev = document.activeElement;
+        if (prev && prev !== document.body && el.contains(prev)) prev = null;
+        stack.push({ el: el, prev: prev || null });
+        document.body.classList.add('vp-modal-open');
+        setTimeout(function () {
+            if (!isOpen(el) || !topDialog() || topDialog().el !== el) return;
+            if (document.activeElement && el.contains(document.activeElement) && document.activeElement !== el) return;
+            var focusables = getFocusable(el);
+            var preferred = el.querySelector('[autofocus]');
+            if (!preferred && focusables.length) {
+                for (var k = 0; k < focusables.length; k++) {
+                    var tag = focusables[k].tagName;
+                    if ((tag === 'INPUT' && focusables[k].type !== 'checkbox' && focusables[k].type !== 'radio') || tag === 'SELECT' || tag === 'TEXTAREA') {
+                        preferred = focusables[k];
+                        break;
+                    }
+                }
+            }
+            var target = preferred || focusables[0] || el;
+            if (target === el && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+            focusNode(target);
+        }, 40);
+    }
+
+    function onClose(el) {
+        var idx = -1;
+        for (var i = stack.length - 1; i >= 0; i--) if (stack[i].el === el) { idx = i; break; }
+        if (idx < 0) return;
+        var wasTop = idx === stack.length - 1;
+        var rec = stack.splice(idx, 1)[0];
+        if (!wasTop) return;
+        var remaining = topDialog();
+        if (!remaining) document.body.classList.remove('vp-modal-open');
+        var target = rec.prev;
+        if (target && isVisibleNode(target)) {
+            if (!remaining || remaining.el.contains(target)) { focusNode(target); return; }
+        }
+        if (remaining) {
+            var focusables = getFocusable(remaining.el);
+            if (focusables.length) focusNode(focusables[0]);
+        }
+    }
+
+    function decorate(el) {
+        if (!el || el.dataset.voithA11y === '1') return;
+        if (!el.matches || !el.matches('.vp-modal-overlay, #inspectorOverlay')) return;
+        el.dataset.voithA11y = '1';
+        if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+            var heading = el.querySelector('h1, h2, h3, h4, [role="heading"]');
+            if (heading) {
+                if (!heading.id) heading.id = 'vp-dialog-title-' + (++seq);
+                el.setAttribute('aria-labelledby', heading.id);
+            } else {
+                el.setAttribute('aria-label', 'Janela de diálogo');
+            }
+        }
+        var wasOpen = isOpen(el);
+        if (wasOpen) onOpen(el);
+        try {
+            var observer = new MutationObserver(function () {
+                var nowOpen = isOpen(el);
+                if (nowOpen !== wasOpen) {
+                    wasOpen = nowOpen;
+                    if (nowOpen) onOpen(el); else onClose(el);
+                }
+            });
+            observer.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+        } catch (e) {}
+    }
+
+    function scan(root) {
+        if (!root) return;
+        if (root.nodeType === 1) decorate(root);
+        if (root.querySelectorAll) {
+            var list = root.querySelectorAll('.vp-modal-overlay, #inspectorOverlay');
+            for (var i = 0; i < list.length; i++) decorate(list[i]);
+        }
+    }
+
+    function init() {
+        if (initialized) return;
+        initialized = true;
+        scan(document);
+        try {
+            var labelTimer = null;
+            var bodyObserver = new MutationObserver(function (mutations) {
+                for (var i = 0; i < mutations.length; i++) {
+                    var added = mutations[i].addedNodes;
+                    for (var j = 0; j < added.length; j++) {
+                        if (added[j] && added[j].nodeType === 1) scan(added[j]);
+                    }
+                }
+                if (!labelTimer) {
+                    labelTimer = setTimeout(function () {
+                        labelTimer = null;
+                        enhanceIconButtonLabels();
+                    }, 160);
+                }
+            });
+            bodyObserver.observe(document.body, { childList: true });
+        } catch (e) {}
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Tab') return;
+            var top = topDialog();
+            if (!top || !isOpen(top.el)) return;
+            var items = getFocusable(top.el);
+            if (!items.length) {
+                ev.preventDefault();
+                if (!top.el.hasAttribute('tabindex')) top.el.setAttribute('tabindex', '-1');
+                focusNode(top.el);
+                return;
+            }
+            var first = items[0];
+            var last = items[items.length - 1];
+            var active = document.activeElement;
+            if (ev.shiftKey) {
+                if (active === first || !top.el.contains(active)) {
+                    ev.preventDefault();
+                    focusNode(last);
+                }
+            } else if (active === last || !top.el.contains(active)) {
+                ev.preventDefault();
+                focusNode(first);
+            }
+        }, true);
+    }
+
+    return { init: init, scan: scan };
+})();
+
+function enhanceIconButtonLabels(root) {
+    try {
+        var scope = root && root.querySelectorAll ? root : document;
+        var buttons = scope.querySelectorAll('button');
+        for (var i = 0; i < buttons.length; i++) {
+            var btn = buttons[i];
+            if (btn.hasAttribute('aria-label') || btn.hasAttribute('aria-labelledby')) continue;
+            var text = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+            if (text === '×' || text === '✕' || text === '✖') {
+                btn.setAttribute('aria-label', 'Fechar');
+                continue;
+            }
+            if (text) continue;
+            var title = btn.getAttribute('title');
+            if (title) { btn.setAttribute('aria-label', title); continue; }
+            var use = btn.querySelector('use');
+            var href = use ? (use.getAttribute('href') || use.getAttribute('xlink:href') || '') : '';
+            if (href) {
+                var iconName = href.replace(/^#i-/, '').replace(/-/g, ' ').trim();
+                if (iconName) btn.setAttribute('aria-label', iconName);
+            }
+        }
+    } catch (e) {}
+}
+
 // ===================== INICIALIZAÇÃO GLOBAL =====================
 function bootApp() {
     try {
@@ -8864,13 +9669,32 @@ function bootApp() {
         if (localStorage.getItem(VoithDB.KEYS.FACTORY_KEY) === '1') document.body.classList.add('vp-factory-mode');
     } catch (e) {}
 
+    var requestedView = getRequestedViewFromUrl();
+    if (requestedView) {
+        VoithDB.state.view = requestedView;
+        _voithViewStack = requestedView === 'command' ? ['command'] : ['command', requestedView];
+    }
+
+    _voithModalA11y.init();
     syncThemeIcons();
     applyAuthBodyClasses();
     renderAllViews();
+    if (requestedView) {
+        navigateTo(requestedView, true);
+    } else {
+        syncViewQueryParam(VoithDB.state.view || 'command');
+    }
+    enhanceIconButtonLabels();
+    if (window.VoithDiagnostics) VoithDiagnostics.capture('boot', 'Aplicativo inicializado', { version: getAppVersion() });
 
     document.addEventListener('click', function (e) {
         if (!e.target.closest('#systemMenuWrap')) closeSystemMenu();
         if (!e.target.closest('#heroQuickSearchInput') && !e.target.closest('#heroQuickSearchResults')) { var hqs = document.getElementById('heroQuickSearchResults'); if (hqs) { hqs.classList.add('hidden'); hqs.style.display = 'none'; } }
+    });
+
+    window.addEventListener('hashchange', function () {
+        var hashView = getRequestedViewFromHash();
+        if (hashView && hashView !== (VoithDB.state.view || 'command')) navigateTo(hashView);
     });
 
     window.addEventListener('keydown', function (e) {
@@ -8890,6 +9714,13 @@ function bootApp() {
         if (e.key === 'Escape') {
             closeCommandPalette();
             closeSystemMenu();
+            if (typeof closeScannerModal === 'function') closeScannerModal();
+            if (typeof closeScanActionModal === 'function') closeScanActionModal();
+            if (typeof closePendenciesCenter === 'function') closePendenciesCenter();
+            if (typeof closeLabelModal === 'function') closeLabelModal();
+            if (typeof closeAppearancePanel === 'function') closeAppearancePanel();
+            if (typeof closeShortcutsHelp === 'function') closeShortcutsHelp();
+            if (typeof closeDiagnosticsModal === 'function') closeDiagnosticsModal();
             closeInspectorModal();
             closeCustodyModal();
             closeExternalModal();
@@ -9389,20 +10220,34 @@ function getRondaEligibleItems() {
     var ref = VoithDB.getRefDate();
     var scope = st.rondaScope || 'URGENT';
     var sec = st.rondaSetor || '';
-    var q = normStr(document.getElementById('rondaSearchInp') ? document.getElementById('rondaSearchInp').value : '');
+    var rondaSearchEl = document.getElementById('rondaSearchInp');
+    var rawRondaQ = rondaSearchEl ? String(rondaSearchEl.value || '').trim() : '';
+    var q = normStr(rawRondaQ);
+    var VS = vsEngine();
 
-    return (st.instruments || []).filter(function (it) {
+    var base = (st.instruments || []).filter(function (it) {
         var eff = getEffectiveStatus(it, ref);
         if (scope === 'VENCIDA' && eff !== 'VENCIDA') return false;
         if (scope === 'SOON' && eff !== 'PRÓXIMA DO VENCIMENTO') return false;
         if (scope === 'URGENT' && eff !== 'VENCIDA' && eff !== 'PRÓXIMA DO VENCIMENTO') return false;
         if (sec && String(it.setor || '').trim() !== sec) return false;
-        if (q) {
+        if (rawRondaQ && !VS) {
             var hay = normStr([it.code, it.desc, it.local, it.setor, it.resp, it.custodyHolder].join(' '));
             if (hay.indexOf(q) === -1) return false;
         }
         return true;
     });
+    if (rawRondaQ && VS) {
+        var rr = vsSearchWith(base, rawRondaQ, {
+            refDate: ref,
+            getStatus: function (it, r) { return getEffectiveStatus(it, r || ref); },
+            fields: vsFieldAdapter,
+            primaryFields: ['code', 'desc', 'local']
+        });
+        base = rr ? rr.items : base;
+        vsAnnounceInput('rondaSearchInp', rr);
+    }
+    return base;
 }
 
 function openRondaModal() {
@@ -9517,20 +10362,24 @@ function renderRondaList() {
                 gItems.map(function (it) {
                     var eff = getEffectiveStatus(it, ref);
                     var chk = st.rondaChecked.has(it.id);
+                    var missing = Boolean(st.rondaMissing && st.rondaMissing.has(Number(it.id)));
                     var rangeStr = [it.min, it.max].map(function (v) { return String(v == null ? '' : v).trim(); }).filter(Boolean).join(' ~ ');
                     var hasCust = Boolean(String(it.custodyHolder || '').trim());
-                    return '<label class="ck-ronda-row ' + (chk ? 'is-checked ' : '') + 'flex items-start gap-3 p-2.5 rounded-lg bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#172E4E] cursor-pointer transition">' +
+                    return '<label class="ck-ronda-row ' + (chk ? 'is-checked ' : '') + (missing ? 'is-missing ' : '') + 'flex items-start gap-3 p-2.5 rounded-lg bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#172E4E] cursor-pointer transition">' +
                         '<input type="checkbox" ' + (chk ? 'checked' : '') + ' onchange="toggleRondaItem(' + it.id + ', this.checked)" class="mt-0.5 rounded cursor-pointer shrink-0">' +
                         '<div class="min-w-0 flex-1">' +
                             '<div class="flex items-center justify-between gap-2">' +
                                 '<span class="font-mono font-extrabold text-xs text-[#004C97] dark:text-[#00A8E8] ' + (chk ? 'line-through opacity-75' : '') + '">' + escHtml(it.code) + '</span>' +
-                                getStatusBadgeHtml(eff) +
+                                '<span class="flex items-center gap-1.5 flex-wrap justify-end">' + (missing ? '<span class="vfo-ronda-missing">Não encontrado</span>' : '') + getStatusBadgeHtml(eff) + '</span>' +
                             '</div>' +
                             '<div class="font-bold text-xs mt-0.5 ' + (chk ? 'line-through opacity-75' : '') + '">' + escHtml(it.desc) + (rangeStr ? ' <span class="font-mono font-normal text-[10px] text-slate-400">(' + escHtml(rangeStr) + ')</span>' : '') + '</div>' +
                             '<div class="text-[10px] text-slate-500 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">' +
                                 '<span>Val.: <strong class="font-mono">' + escHtml(toBRDateStr(it.proxCal) || '-') + '</strong></span>' +
                                 '<span>' + escHtml(shortSectorLabel(it.setor)) + '</span>' +
                                 (hasCust ? '<span class="text-amber-700 dark:text-amber-300 font-bold">Em posse: ' + escHtml(it.custodyHolder) + '</span>' : '') +
+                            '</div>' +
+                            '<div class="mt-1.5">' +
+                                '<button type="button" onclick="event.preventDefault();event.stopPropagation();vfoToggleRondaMissing(' + it.id + ',' + (missing ? 'false' : 'true') + ')" class="text-[10px] font-extrabold px-2 py-1 rounded-md border ' + (missing ? 'bg-rose-600 text-white border-rose-600 hover:bg-rose-500' : 'bg-white dark:bg-[#0D1D34] text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-500/40 hover:border-rose-400') + ' cursor-pointer">' + (missing ? 'Desmarcar não encontrado' : 'Não encontrado') + '</button>' +
                             '</div>' +
                         '</div>' +
                     '</label>';
@@ -9541,8 +10390,12 @@ function renderRondaList() {
 }
 
 function toggleRondaItem(id, checked) {
-    if (checked) VoithDB.state.rondaChecked.add(Number(id));
-    else VoithDB.state.rondaChecked.delete(Number(id));
+    if (checked) {
+        VoithDB.state.rondaChecked.add(Number(id));
+        if (VoithDB.state.rondaMissing && VoithDB.state.rondaMissing.delete(Number(id))) {
+            try { localStorage.setItem('voith_ronda_missing_v1', JSON.stringify(Array.from(VoithDB.state.rondaMissing))); } catch (e) {}
+        }
+    } else VoithDB.state.rondaChecked.delete(Number(id));
     VoithDB.persistRondaChecked();
     renderRondaList();
 }
@@ -9562,6 +10415,10 @@ function toggleRondaCabinet(locName) {
 
 function clearRondaChecks() {
     VoithDB.state.rondaChecked.clear();
+    if (VoithDB.state.rondaMissing) {
+        VoithDB.state.rondaMissing.clear();
+        try { localStorage.setItem('voith_ronda_missing_v1', '[]'); } catch (e) {}
+    }
     VoithDB.persistRondaChecked();
     renderRondaList();
     showToast('Marcações da ronda limpas.', 'ok');
@@ -9598,13 +10455,65 @@ function applyRondaLab() {
 }
 
     </script>
-<!-- Integração Voith Upgrade Suite v4.4 -->
+<!-- Busca tolerante + módulos estáticos -->
+    <script defer src="./modules/voith-search.js"></script>
+    <script defer src="./modules/voith-request-picker.js"></script>
+    <script defer src="./modules/voith-codes.js"></script>
     <script defer src="./modules/voith-upgrade-suite.js"></script>
     <script defer src="./modules/voith-visual-pro.js"></script>
     <script defer src="./modules/voith-inventory-pro.js"></script>
-    <script defer src="./modules/voith-requests.js"></script>
-    <script defer src="./modules/voith-realtime.js"></script>
-    <script defer src="./modules/voith-full-backup.js"></script>
+    <script defer src="./modules/voith-field-ops.js"></script>
+    <script defer src="./modules/voith-ux-pro.js"></script>
+    <script defer>
+        (function () {
+            var lazyModules = [
+                { name: 'requests', src: './modules/voith-requests.js', delay: 900 },
+                { name: 'realtime', src: './modules/voith-realtime.js', delay: 2400 },
+                { name: 'backup', src: './modules/voith-full-backup.js', delay: 3800 }
+            ];
+            var pending = {};
+            function load(entry) {
+                if (pending[entry.name]) return pending[entry.name];
+                pending[entry.name] = new Promise(function (resolve) {
+                    var script = document.createElement('script');
+                    script.src = entry.src;
+                    script.async = false;
+                    script.onload = function () {
+                        if (typeof enhanceIconButtonLabels === 'function') enhanceIconButtonLabels();
+                        if (window._voithModalA11y && typeof window._voithModalA11y.scan === 'function') window._voithModalA11y.scan(document);
+                        resolve(true);
+                    };
+                    script.onerror = function () {
+                        if (window.VoithDiagnostics) {
+                            window.VoithDiagnostics.capture('module', 'Falha ao carregar módulo ' + entry.name, { src: entry.src });
+                        }
+                        resolve(false);
+                    };
+                    document.body.appendChild(script);
+                });
+                return pending[entry.name];
+            }
+            function schedule(entry) {
+                var run = function () { setTimeout(function () { load(entry); }, entry.delay); };
+                if ('requestIdleCallback' in window) {
+                    window.requestIdleCallback(run, { timeout: entry.delay + 1200 });
+                } else {
+                    run();
+                }
+            }
+            function start() { lazyModules.forEach(schedule); }
+            if (document.readyState === 'complete') start();
+            else window.addEventListener('load', start, { once: true });
+            window.VoithLazy = {
+                load: function (name) {
+                    for (var i = 0; i < lazyModules.length; i++) {
+                        if (lazyModules[i].name === name) return load(lazyModules[i]);
+                    }
+                    return Promise.resolve(false);
+                }
+            };
+        })();
+    </script>
     <script defer>
         (function () {
             var retries = 0;
@@ -9771,7 +10680,9 @@ function applyRondaLab() {
         var EXCLUDED_IDS = {
             inspectorPanel: 1, inspScrollBody: 1, vpSidebar: 1,
             systemMenuDropdown: 1, heroQuickSearchResults: 1,
-            cmdResultsList: 1, cmdPaletteModal: 1, batchDock: 1, vpToastContainer: 1
+            cmdResultsList: 1, cmdPaletteModal: 1, batchDock: 1, vpToastContainer: 1,
+            vpScannerModal: 1, vpScanActionModal: 1, vpPendenciesModal: 1, vpLabelModal: 1,
+            vpuAppearanceModal: 1, vpuShortcutsModal: 1, vpuDiagnosticsModal: 1
         };
         var state = { active: false, moved: false, startX: 0, startY: 0, box: null, target: null, blockUntil: 0 };
 
@@ -10084,17 +10995,34 @@ function applyRondaLab() {
             var all = (VoithDB && VoithDB.state && VoithDB.state.lost) ? VoithDB.state.lost : [];
             var qEl = document.getElementById('lostSearchInput');
             var sEl = document.getElementById('lostSectorFilter');
-            var q = normStr(qEl ? qEl.value : '');
+            var rawLostQ = qEl ? String(qEl.value || '').trim() : '';
+            var q = normStr(rawLostQ);
             var sec = sEl ? sEl.value : '';
+            var VS = vsEngine();
 
-            return all.filter(function (l) {
+            var base = all.filter(function (l) {
                 if (sec && String(l.setor || 'Sem Setor').trim() !== sec) return false;
-                if (q) {
+                if (rawLostQ && !VS) {
                     var hay = normStr([l.code, l.desc, l.setor, l.cc, l.lastCal, l.obs].join(' '));
                     if (hay.indexOf(q) === -1) return false;
                 }
                 return true;
             });
+            if (rawLostQ && VS) {
+                var lostRes = vsSearchWith(base, rawLostQ, {
+                    fields: function (l) {
+                        return {
+                            code: l.code, desc: l.desc, setor: l.setor, cc: l.cc, resp: l.resp,
+                            local: l.local, obs: l.obs, details: l.details, motivo: l.motivo,
+                            lastCal: toBRDateStr(l.lastCal), dateText: toBRDateStr(l.lastCal)
+                        };
+                    },
+                    primaryFields: ['code', 'desc', 'obs']
+                });
+                base = lostRes ? lostRes.items : base;
+                vsAnnounceInput('lostSearchInput', lostRes);
+            }
+            return base;
         }
 
         window.renderExecutiveLostView = function () {
