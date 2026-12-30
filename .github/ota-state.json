@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-29",
-  "version": "16.25.12",
-  "changelog": "- Otimização interna da aplicação e suporte a fontes totalmente locais para um carregamento mais rápido e funcionamento completo sem internet.\n- Novo aviso na tela quando houver uma atualização disponível, permitindo recarregar o sistema com um único clique.\n- Indicação visual destacada para instrumentos aus",
-  "updatedAt": "2026-12-30T01:00:40.987Z"
+  "date": "2026-12-30",
+  "version": "16.25.13",
+  "changelog": "- Aplicação do novo visual Sala de Controle de Precisão, trazendo uma interface mais moderna, nítida e confortável tanto no tema claro quanto no tema escuro.\n- Barra superior e menu lateral reformulados para facilitar a navegação diária e a visualização dos módulos de trabalho.\n- Destaque visual aprimorado nos cartões de indicadores, no painel principal e nos alertas de calibrações vencidas ou próximas.\n- Campos de busca rápida, seletores de filtros e botões padronizados para agilizar as consultas de instrumentos no inventário, custódia e laboratório.\n- Compatibilidade contínua com o Modo Fábrica e garantia de funcionamento ágil no uso offline.",
+  "updatedAt": "2026-12-30T19:39:08.672Z"
 }
