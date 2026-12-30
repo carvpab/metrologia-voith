@@ -17,6 +17,7 @@ const APP_SHELL = [
   './fonts/plus-jakarta-sans-latin.woff2',
   './fonts/space-grotesk-latin-ext.woff2',
   './fonts/space-grotesk-latin.woff2',
+  './voith-redesign.css',
   './modules/voith-search.js',
   './modules/voith-request-picker.js',
   './modules/voith-codes.js',

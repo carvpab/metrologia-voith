@@ -1,0 +1,1081 @@
+﻿/* ============================================================================
+ * VOITH TURBO — PRECISION METROLOGY OS
+ * Redesign visual "Sala de Controle de Precisão" (v1)
+ * Camada 100% CSS sobre o app existente: não altera IDs, handlers ou dados.
+ * Ativada pela classe `vp-redesign` no <body>.
+ * ========================================================================== */
+
+body.vp-redesign:not(.vp-factory-mode) {
+  --vr-bg: #edf2f8;
+  --vr-bg-glow: rgba(0, 168, 232, 0.09);
+  --vr-surface: #ffffff;
+  --vr-surface-soft: #f5f8fc;
+  --vr-surface-muted: #eaf0f7;
+  --vr-border: rgba(13, 45, 86, 0.11);
+  --vr-border-strong: rgba(13, 45, 86, 0.18);
+  --vr-ink: #0b1f3a;
+  --vr-muted: #62758d;
+  --vr-brand: #004c97;
+  --vr-brand-deep: #00335f;
+  --vr-accent: #0098d8;
+  --vr-accent-bright: #38bdf8;
+  --vr-accent-soft: rgba(0, 152, 216, 0.11);
+  --vr-ring: rgba(0, 152, 216, 0.28);
+  --vr-shadow-sm: 0 1px 2px rgba(8, 28, 52, 0.045), 0 10px 26px -18px rgba(8, 28, 52, 0.22);
+  --vr-shadow-md: 0 22px 50px -28px rgba(8, 28, 52, 0.35), 0 2px 8px rgba(8, 28, 52, 0.05);
+  --vr-sidebar: #041426;
+  --vr-sidebar-soft: #0a213b;
+  background: var(--vr-bg) !important;
+  color: var(--vr-ink);
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+html.dark body.vp-redesign:not(.vp-factory-mode) {
+  --vr-bg: #050d18;
+  --vr-bg-glow: rgba(56, 189, 248, 0.08);
+  --vr-surface: #0a1729;
+  --vr-surface-soft: #0f2138;
+  --vr-surface-muted: #132a46;
+  --vr-border: rgba(125, 165, 210, 0.14);
+  --vr-border-strong: rgba(125, 165, 210, 0.25);
+  --vr-ink: #eaf2fb;
+  --vr-muted: #92a8c3;
+  --vr-brand: #38bdf8;
+  --vr-brand-deep: #0c4a7a;
+  --vr-accent: #38bdf8;
+  --vr-accent-soft: rgba(56, 189, 248, 0.12);
+  --vr-ring: rgba(56, 189, 248, 0.3);
+  --vr-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 16px 34px -22px rgba(0, 0, 0, 0.65);
+  --vr-shadow-md: 0 28px 60px -28px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --vr-sidebar: #030f1d;
+  --vr-sidebar-soft: #071c33;
+}
+
+/* --------------------------------------------------------------------------
+ * BASE / CANVAS
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .font-display {
+  letter-spacing: -0.025em;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-main {
+  background-color: var(--vr-bg);
+  background-image:
+    radial-gradient(1100px 520px at 88% -8%, var(--vr-bg-glow), transparent 65%),
+    radial-gradient(900px 500px at 8% 42%, rgba(0, 76, 151, 0.05), transparent 62%);
+  background-repeat: no-repeat;
+  background-attachment: local;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .ck-main {
+  background-image:
+    radial-gradient(1100px 520px at 88% -8%, var(--vr-bg-glow), transparent 65%),
+    radial-gradient(900px 500px at 8% 42%, rgba(0, 76, 151, 0.16), transparent 62%);
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-view > div {
+  max-width: 1480px !important;
+  padding: clamp(18px, 2.3vw, 32px) clamp(14px, 2.2vw, 32px) 46px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) ::selection {
+  background: rgba(0, 152, 216, 0.25);
+}
+body.vp-redesign:not(.vp-factory-mode) * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 125, 155, 0.42) transparent;
+}
+body.vp-redesign:not(.vp-factory-mode) *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+body.vp-redesign:not(.vp-factory-mode) *::-webkit-scrollbar-thumb {
+  background: rgba(100, 125, 155, 0.36);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+body.vp-redesign:not(.vp-factory-mode) *::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 125, 155, 0.58);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+
+/* --------------------------------------------------------------------------
+ * SHELL / SIDEBAR
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .ck-shell {
+  background: transparent;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sidebar {
+  width: 248px;
+  background:
+    radial-gradient(110% 34% at 100% 0%, rgba(0, 168, 232, 0.2), transparent 60%),
+    linear-gradient(180deg, #061a30 0%, var(--vr-sidebar) 56%, #030f1c 100%) !important;
+  border-right: 1px solid rgba(125, 185, 240, 0.13) !important;
+  box-shadow: 24px 0 60px -42px rgba(0, 8, 22, 0.85);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-head {
+  height: 78px !important;
+  padding: 0 18px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-head button:first-child > span:first-child {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(145deg, #0068c9 0%, #00a8e8 65%, #63d7ff 100%) !important;
+  box-shadow: 0 14px 28px -14px rgba(0, 168, 232, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-brand-sub > span:first-child {
+  font-size: 18px !important;
+  letter-spacing: 0.18em !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-brand-sub > span:last-child {
+  font-size: 8.5px !important;
+  letter-spacing: 0.2em !important;
+  color: #6fd0f5 !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #vpSidebar > div.overflow-y-auto {
+  padding: 20px 12px !important;
+  gap: 24px;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-section {
+  padding: 0 11px 7px !important;
+  font-size: 9px !important;
+  letter-spacing: 0.22em !important;
+  color: rgba(158, 188, 218, 0.62) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-item,
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-tool {
+  position: relative;
+  min-height: 42px;
+  padding: 9px 12px !important;
+  gap: 11px;
+  border-radius: 12px !important;
+  font-size: 12.5px !important;
+  color: #a9bdd5 !important;
+  border: 1px solid transparent;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-tool {
+  min-height: 38px;
+  font-size: 11.5px !important;
+  color: #93a9c2 !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-item:hover,
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-tool:hover {
+  background: rgba(255, 255, 255, 0.065) !important;
+  color: #ffffff !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-item .vp-ico {
+  width: 17px;
+  height: 17px;
+  color: #7dcef2;
+  opacity: 0.9;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-tool .vp-ico {
+  width: 16px;
+  height: 16px;
+  opacity: 0.9;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-item.is-active {
+  background: linear-gradient(90deg, rgba(0, 168, 232, 0.24), rgba(0, 168, 232, 0.05)) !important;
+  border-color: rgba(56, 189, 248, 0.26) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 11px;
+  bottom: 11px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.95);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-item.is-active .vp-ico {
+  color: #ffffff;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-badge {
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(255, 255, 255, 0.075) !important;
+  color: #c5d8ec !important;
+  font-size: 9.5px !important;
+  padding: 1px 7px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #vpSidebar > div:last-child {
+  padding: 14px 12px !important;
+  background: rgba(0, 8, 18, 0.42) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #vpSidebar .readonly-only button {
+  min-height: 40px;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #0b8fd4, #0068c9) !important;
+  color: #ffffff !important;
+  box-shadow: 0 14px 28px -16px rgba(0, 168, 232, 0.9);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-user > div:first-child {
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-sb-user-meta .text-\[10px\] {
+  font-size: 10.5px !important;
+}
+
+/* Collapsed sidebar keeps the refined rail */
+body.vp-redesign:not(.vp-factory-mode).ck-sb-collapsed .ck-sidebar {
+  width: 76px;
+}
+body.vp-redesign:not(.vp-factory-mode).ck-sb-collapsed .ck-sb-head {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+
+/* --------------------------------------------------------------------------
+ * TOPBAR
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar {
+  height: 68px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-bottom: 1px solid var(--vr-border) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 18px 36px -34px rgba(8, 28, 52, 0.5);
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .ck-topbar {
+  background: rgba(6, 15, 28, 0.86) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #topbarViewTitle {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  color: var(--vr-ink);
+}
+body.vp-redesign:not(.vp-factory-mode) #topbarViewSub {
+  color: var(--vr-muted) !important;
+  font-size: 11px;
+  letter-spacing: 0.005em;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar button[aria-label="Abrir menu"] {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px !important;
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border) !important;
+  color: var(--vr-ink) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar > button[onclick*="openCommandPalette"] {
+  flex: 0 1 420px;
+  width: clamp(240px, 30vw, 420px);
+  max-width: 420px;
+  height: 40px;
+  padding: 0 8px 0 14px !important;
+  border-radius: 999px !important;
+  background: var(--vr-surface-soft) !important;
+  border: 1px solid var(--vr-border) !important;
+  color: var(--vr-muted) !important;
+  box-shadow: inset 0 1px 2px rgba(8, 28, 52, 0.04);
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .ck-topbar > button[onclick*="openCommandPalette"] {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar > button[onclick*="openCommandPalette"]:hover {
+  border-color: var(--vr-border-strong) !important;
+  background: var(--vr-surface) !important;
+  color: var(--vr-ink) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar kbd {
+  border-radius: 7px !important;
+  padding: 2px 7px !important;
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border) !important;
+  color: var(--vr-muted) !important;
+  font-size: 9.5px !important;
+  box-shadow: 0 1px 0 var(--vr-border-strong);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar > div:last-child > button,
+body.vp-redesign:not(.vp-factory-mode) #themeToggleBtn,
+body.vp-redesign:not(.vp-factory-mode) #undoHeaderBtn,
+body.vp-redesign:not(.vp-factory-mode) #systemMenuWrap > button {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 11px !important;
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border) !important;
+  color: var(--vr-muted) !important;
+  box-shadow: 0 1px 2px rgba(8, 28, 52, 0.04);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar > div:last-child > button:hover,
+body.vp-redesign:not(.vp-factory-mode) #themeToggleBtn:hover,
+body.vp-redesign:not(.vp-factory-mode) #undoHeaderBtn:hover,
+body.vp-redesign:not(.vp-factory-mode) #systemMenuWrap > button:hover {
+  border-color: var(--vr-border-strong) !important;
+  color: var(--vr-accent) !important;
+  transform: translateY(-1px);
+}
+body.vp-redesign:not(.vp-factory-mode) #cloudPillBtn {
+  width: auto !important;
+  padding: 0 13px !important;
+  gap: 7px !important;
+  border-radius: 999px !important;
+  background: rgba(16, 185, 129, 0.1) !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+  color: #047857 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) #cloudPillBtn {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #6ee7b7 !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #cloudPillBtn:hover {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+/* Botões injetados pelo upgrade suite (App e Voith IA): ícone compacto no mesmo padrão da topbar */
+body.vp-redesign:not(.vp-factory-mode) #vu-top-app-btn,
+body.vp-redesign:not(.vp-factory-mode) #vu-ai-top-btn {
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border-radius: 11px !important;
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border) !important;
+  color: var(--vr-muted) !important;
+  box-shadow: 0 1px 2px rgba(8, 28, 52, 0.04) !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  overflow: hidden;
+}
+body.vp-redesign:not(.vp-factory-mode) #vu-ai-top-btn {
+  color: var(--vr-accent) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #vu-top-app-btn:hover,
+body.vp-redesign:not(.vp-factory-mode) #vu-ai-top-btn:hover {
+  border-color: var(--vr-border-strong) !important;
+  color: var(--vr-accent) !important;
+  transform: translateY(-1px);
+}
+body.vp-redesign:not(.vp-factory-mode) #vu-top-app-btn > span,
+body.vp-redesign:not(.vp-factory-mode) #vu-ai-top-btn > span {
+  display: none !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #vu-top-app-btn svg,
+body.vp-redesign:not(.vp-factory-mode) #vu-ai-top-btn svg {
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar button[title="Novo Instrumento"] {
+  width: auto !important;
+  height: 38px !important;
+  padding: 0 15px !important;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #0056ab 0%, #0099dc 100%) !important;
+  border: 1px solid rgba(125, 211, 252, 0.35) !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 24px -14px rgba(0, 120, 210, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-topbar button[title="Novo Instrumento"]:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+body.vp-redesign:not(.vp-factory-mode) #systemMenuDropdown {
+  width: 270px;
+  padding: 8px !important;
+  border-radius: 16px !important;
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border-strong) !important;
+  box-shadow: var(--vr-shadow-md) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #systemMenuDropdown button {
+  padding: 9px 11px !important;
+  border-radius: 10px !important;
+  font-size: 11.5px !important;
+  color: var(--vr-ink);
+}
+body.vp-redesign:not(.vp-factory-mode) #systemMenuDropdown button:hover {
+  background: var(--vr-surface-soft) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #systemMenuDropdown > div[class*="uppercase"] {
+  padding: 8px 10px 4px !important;
+  font-size: 9px !important;
+  letter-spacing: 0.16em !important;
+  color: var(--vr-muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * CARDS / SURFACES
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .vp-card {
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--vr-shadow-sm) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-card-hover {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--vr-border-strong) !important;
+  box-shadow: var(--vr-shadow-md) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.vp-card-hover {
+  background:
+    linear-gradient(180deg, var(--vr-surface) 0%, var(--vr-surface-soft) 100%) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-rose-600 {
+  border-top-color: rgba(244, 63, 94, 0.8) !important;
+  box-shadow: inset 0 3px 0 -2px rgba(244, 63, 94, 0.85), var(--vr-shadow-sm) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-amber-500 {
+  border-top-color: rgba(245, 158, 11, 0.8) !important;
+  box-shadow: inset 0 3px 0 -2px rgba(245, 158, 11, 0.9), var(--vr-shadow-sm) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-\[\#00A8E8\] {
+  border-top-color: rgba(0, 168, 232, 0.75) !important;
+  box-shadow: inset 0 3px 0 -2px rgba(0, 168, 232, 0.9), var(--vr-shadow-sm) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-\[\#004C97\] {
+  border-top-color: rgba(0, 76, 151, 0.65) !important;
+  box-shadow: inset 0 3px 0 -2px rgba(0, 76, 151, 0.8), var(--vr-shadow-sm) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card h2 {
+  font-size: 17px !important;
+  letter-spacing: -0.03em;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-command .ck-kpi-ico-rose,
+body.vp-redesign:not(.vp-factory-mode) #view-command .ck-kpi-ico-amber,
+body.vp-redesign:not(.vp-factory-mode) #view-command .ck-kpi-ico-cyan,
+body.vp-redesign:not(.vp-factory-mode) #view-command .ck-kpi-ico-blue {
+  border-radius: 13px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-kpi-foot {
+  letter-spacing: 0.005em;
+}
+body.vp-redesign:not(.vp-factory-mode) #kpiOverdue,
+body.vp-redesign:not(.vp-factory-mode) #kpiSoon,
+body.vp-redesign:not(.vp-factory-mode) #kpiCustody,
+body.vp-redesign:not(.vp-factory-mode) #kpiMappedPct {
+  letter-spacing: -0.05em;
+}
+
+/* --------------------------------------------------------------------------
+ * HERO / DASHBOARD
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero {
+  padding: clamp(18px, 2.4vw, 34px) !important;
+  border-radius: 26px !important;
+  border: 1px solid rgba(125, 200, 255, 0.2) !important;
+  background:
+    radial-gradient(900px 420px at 88% 10%, rgba(0, 168, 232, 0.26), transparent 62%),
+    linear-gradient(135deg, #04182e 0%, #082b54 56%, #0b3f79 100%) !important;
+  box-shadow: 0 34px 80px -42px rgba(0, 44, 92, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 82%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 82%);
+  pointer-events: none;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero > * {
+  position: relative;
+  z-index: 2;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero::after {
+  right: -140px;
+  top: -160px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0) 68%);
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero h2 {
+  font-size: clamp(1.6rem, 2.8vw, 2.4rem) !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.04em !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-slash {
+  margin: 0 10px;
+  color: #56ccf2;
+  font-weight: 500;
+  opacity: 0.9;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero div:has(> #heroQuickSearchInput) {
+  padding: 6px 8px 6px 14px !important;
+  border-radius: 15px !important;
+  background: rgba(2, 14, 30, 0.58) !important;
+  border-color: rgba(125, 211, 252, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 22px 44px -32px rgba(0, 0, 0, 0.85);
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero div:has(> #heroQuickSearchInput):focus-within {
+  border-color: rgba(56, 189, 248, 0.75) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero button[onclick="navigateTo('inventory')"] {
+  padding: 11px 18px !important;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #19b4ef, #0093d4) !important;
+  color: #02182b !important;
+  letter-spacing: 0.07em !important;
+  box-shadow: 0 16px 30px -16px rgba(0, 180, 255, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero div:has(> #dynamicSimulatorBar) {
+  border-radius: 15px !important;
+  background: rgba(2, 14, 30, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero [class*="lg:col-span-4"] > div {
+  border-radius: 22px !important;
+  background: linear-gradient(180deg, rgba(4, 22, 44, 0.72), rgba(2, 14, 30, 0.58)) !important;
+  border-color: rgba(125, 200, 255, 0.2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 50px -34px rgba(0, 0, 0, 0.7) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero #heroQuickSearchResults {
+  border-radius: 15px !important;
+  background: #04162c !important;
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.8) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #radar12Months > * {
+  border-radius: 8px 8px 4px 4px;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-radar-avg-lbl {
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: #004c97;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .ck-radar-avg-lbl {
+  background: #38bdf8;
+  color: #041426;
+}
+
+/* --------------------------------------------------------------------------
+ * VIEW HEADER STRIPS / BUTTONS / FILTERS
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) #view-inventory > div > div:first-child,
+body.vp-redesign:not(.vp-factory-mode) #view-custody > div > div:first-child,
+body.vp-redesign:not(.vp-factory-mode) #view-lab > div > div:first-child {
+  padding: 11px 14px !important;
+  border-radius: 16px;
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border);
+  box-shadow: var(--vr-shadow-sm);
+}
+body.vp-redesign:not(.vp-factory-mode) #view-inventory > div > div:first-child > div:first-child,
+body.vp-redesign:not(.vp-factory-mode) #view-custody > div > div:first-child > div:first-child,
+body.vp-redesign:not(.vp-factory-mode) #view-lab > div > div:first-child > div:first-child {
+  color: var(--vr-muted) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent button,
+body.vp-redesign:not(.vp-factory-mode) #mainContent a {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, filter 0.15s ease;
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent .qtab-btn {
+  border-radius: 999px !important;
+  padding: 8px 15px !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(8, 28, 52, 0.04);
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent .qtab-btn.bg-white {
+  background: var(--vr-surface) !important;
+  border-color: var(--vr-border) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent .qtab-btn:hover {
+  transform: translateY(-1px);
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent .ps-btn-v,
+body.vp-redesign:not(.vp-factory-mode) #mainContent .ls-btn {
+  border-radius: 999px !important;
+  padding: 5px 12px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent .ps-btn-v.is-on {
+  background: var(--vr-brand) !important;
+  border-color: var(--vr-brand) !important;
+  color: #ffffff !important;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) #mainContent .ps-btn-v.is-on {
+  color: #041426 !important;
+}
+
+/* Inputs / selects / textareas inside views */
+body.vp-redesign:not(.vp-factory-mode) #mainContent input[type="text"]:not(#heroQuickSearchInput):not(#heroCustomDateBR),
+body.vp-redesign:not(.vp-factory-mode) #mainContent input[type="search"],
+body.vp-redesign:not(.vp-factory-mode) #mainContent input[type="date"],
+body.vp-redesign:not(.vp-factory-mode) #mainContent select,
+body.vp-redesign:not(.vp-factory-mode) #mainContent textarea {
+  background: var(--vr-surface-soft) !important;
+  border-color: var(--vr-border) !important;
+  color: var(--vr-ink) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 2px rgba(8, 28, 52, 0.035);
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) #mainContent input[type="text"]:not(#heroQuickSearchInput):not(#heroCustomDateBR),
+html.dark body.vp-redesign:not(.vp-factory-mode) #mainContent select,
+html.dark body.vp-redesign:not(.vp-factory-mode) #mainContent textarea {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent input[type="text"]:not(#heroQuickSearchInput):not(#heroCustomDateBR):focus,
+body.vp-redesign:not(.vp-factory-mode) #mainContent select:focus,
+body.vp-redesign:not(.vp-factory-mode) #mainContent textarea:focus {
+  border-color: var(--vr-accent) !important;
+  background: var(--vr-surface) !important;
+  box-shadow: 0 0 0 3px var(--vr-ring), inset 0 1px 2px rgba(8, 28, 52, 0.03) !important;
+  outline: none !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #invSearchInput,
+body.vp-redesign:not(.vp-factory-mode) #custodySearchInput,
+body.vp-redesign:not(.vp-factory-mode) #labSearchInput {
+  height: 42px;
+  background: var(--vr-surface-soft) !important;
+}
+/* Botões de busca por voz injetados pelo UX Pro (classes utilitárias ausentes no subset offline) */
+body.vp-redesign:not(.vp-factory-mode) #vpuInvMicBtn,
+body.vp-redesign:not(.vp-factory-mode) #vpuCustodyMicBtn,
+body.vp-redesign:not(.vp-factory-mode) #vpuLabMicBtn {
+  top: 50% !important;
+  right: 7px !important;
+  width: 30px !important;
+  height: 30px !important;
+  transform: translateY(-50%) !important;
+  border-radius: 9px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #vpuInvMicBtn:hover,
+body.vp-redesign:not(.vp-factory-mode) #vpuCustodyMicBtn:hover,
+body.vp-redesign:not(.vp-factory-mode) #vpuLabMicBtn:hover {
+  background: var(--vr-accent-soft);
+  color: var(--vr-brand) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #invAdvFiltersPanel {
+  background: var(--vr-surface-soft) !important;
+  border-color: var(--vr-border) !important;
+  border-radius: 15px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #savedFiltersBar .vp-chip,
+body.vp-redesign:not(.vp-factory-mode) #savedFiltersBar button {
+  border-radius: 999px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #btnViewToggle {
+  border-radius: 10px !important;
+  background: var(--vr-accent-soft) !important;
+  color: var(--vr-brand) !important;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) #btnViewToggle {
+  color: #7dd3fc !important;
+}
+
+/* --------------------------------------------------------------------------
+ * INVENTORY CARDS / TABLE / CHIPS
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .ck-card-item {
+  background: var(--vr-surface) !important;
+  border-radius: 16px !important;
+  border-top-color: var(--vr-border) !important;
+  border-right-color: var(--vr-border) !important;
+  border-bottom-color: var(--vr-border) !important;
+  box-shadow: var(--vr-shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-card-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--vr-shadow-md);
+  border-top-color: var(--vr-border-strong) !important;
+  border-right-color: var(--vr-border-strong) !important;
+  border-bottom-color: var(--vr-border-strong) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-table-wrap {
+  max-height: 72vh;
+  border-radius: 15px !important;
+  border: 1px solid var(--vr-border) !important;
+  background: var(--vr-surface) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .vp-table-wrap {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-table-wrap thead,
+body.vp-redesign:not(.vp-factory-mode) .vp-table-wrap thead th {
+  background: var(--vr-surface-soft) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-table-wrap thead th {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+  color: var(--vr-muted) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.1em !important;
+  box-shadow: inset 0 -1px 0 var(--vr-border) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-inv-row {
+  border-color: var(--vr-border) !important;
+  transition: background-color 0.14s ease;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-inv-row:hover {
+  background: rgba(0, 112, 190, 0.045) !important;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .ck-inv-row:hover {
+  background: rgba(56, 189, 248, 0.065) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-inv-row td {
+  border-color: transparent !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-chip-sec {
+  padding: 3px 9px !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  border: 1px solid var(--vr-border);
+  color: var(--vr-muted) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.01em;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-chip-loc {
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  background: var(--vr-accent-soft) !important;
+  color: var(--vr-ink) !important;
+  font-size: 10.5px !important;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .ck-chip-loc {
+  color: #dbeafe !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-val-track,
+body.vp-redesign:not(.vp-factory-mode) .ck-card-val-track {
+  height: 5px !important;
+  background: var(--vr-surface-muted) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-val-track .ck-val-fill,
+body.vp-redesign:not(.vp-factory-mode) .ck-card-val-track .ck-val-fill {
+  border-radius: 999px;
+}
+body.vp-redesign:not(.vp-factory-mode) #inventoryTableBody .ck-inv-row td:nth-child(7) > span,
+body.vp-redesign:not(.vp-factory-mode) #custodyBoardContainer span.rounded-full,
+body.vp-redesign:not(.vp-factory-mode) #labHistoryTbody span.rounded-full {
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.45 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-status-ico {
+  width: 11px !important;
+  height: 11px !important;
+  margin-right: 4px;
+  flex-shrink: 0;
+  fill: currentColor !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #inventoryTableBody .ck-inv-row td:last-child button {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #btnPrevPage,
+body.vp-redesign:not(.vp-factory-mode) #btnNextPage {
+  border-radius: 10px !important;
+  background: var(--vr-surface-soft) !important;
+  border-color: var(--vr-border) !important;
+  color: var(--vr-ink) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #btnPrevPage:hover,
+body.vp-redesign:not(.vp-factory-mode) #btnNextPage:hover {
+  border-color: var(--vr-accent) !important;
+  color: var(--vr-brand) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #invPageLabel {
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #0056ab, #0099dc) !important;
+  color: #ffffff !important;
+  padding: 7px 12px !important;
+  box-shadow: 0 10px 20px -12px rgba(0, 120, 210, 0.8);
+}
+
+/* --------------------------------------------------------------------------
+ * CUSTODY / LAB / DASHBOARD MISC
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) #view-custody .vp-card {
+  border-left-width: 3px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-custody .vp-card.border-l-amber-500 {
+  border-left-color: #f59e0b !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-custody .vp-card.border-l-rose-500 {
+  border-left-color: #f43f5e !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-custody .vp-card.border-l-sky-500 {
+  border-left-color: #0ea5e9 !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #view-custody .vp-card .font-display,
+body.vp-redesign:not(.vp-factory-mode) #view-lab .vp-card .font-display {
+  letter-spacing: -0.04em;
+}
+body.vp-redesign:not(.vp-factory-mode) #subpanel-external,
+body.vp-redesign:not(.vp-factory-mode) #subpanel-lost {
+  border-radius: 18px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #labHistoryTbody tr:hover,
+body.vp-redesign:not(.vp-factory-mode) #lostTbody tr:hover {
+  background: rgba(0, 112, 190, 0.04);
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) #labHistoryTbody tr:hover,
+html.dark body.vp-redesign:not(.vp-factory-mode) #lostTbody tr:hover {
+  background: rgba(56, 189, 248, 0.06);
+}
+body.vp-redesign:not(.vp-factory-mode) #todayPrioritiesStrip > div {
+  border-radius: 16px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #heroGaugeProgress {
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45));
+}
+
+/* --------------------------------------------------------------------------
+ * MODALS / DRAWERS / TOASTS
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay {
+  background-color: rgba(2, 12, 26, 0.58) !important;
+  backdrop-filter: blur(7px) saturate(120%);
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay > div {
+  border-radius: 22px !important;
+  border: 1px solid var(--vr-border-strong) !important;
+  box-shadow: 0 44px 100px -34px rgba(0, 10, 25, 0.72) !important;
+  background: var(--vr-surface) !important;
+}
+html.dark body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay > div {
+  box-shadow: 0 44px 100px -30px rgba(0, 0, 0, 0.85) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay > div > div:first-child[class*="bg-[#001833]"] {
+  background:
+    radial-gradient(420px 120px at 90% 0%, rgba(0, 168, 232, 0.22), transparent 70%),
+    linear-gradient(135deg, #051b33 0%, #082e57 100%) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #inspectorOverlay {
+  background-color: rgba(2, 12, 26, 0.5) !important;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+body.vp-redesign:not(.vp-factory-mode) #inspectorOverlay #inspectorPanel {
+  background: var(--vr-surface) !important;
+  border-left: 1px solid var(--vr-border-strong) !important;
+  box-shadow: -30px 0 80px -36px rgba(0, 10, 25, 0.65) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #vpToastContainer > div {
+  border-radius: 14px !important;
+  box-shadow: 0 24px 55px -22px rgba(0, 10, 25, 0.75) !important;
+  font-size: 12px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #voithSwUpdateBanner {
+  border-radius: 18px !important;
+  border: 1px solid rgba(125, 211, 252, 0.32) !important;
+  background:
+    radial-gradient(240px 90px at 100% 0%, rgba(0, 168, 232, 0.24), transparent 70%),
+    linear-gradient(135deg, #051b33 0%, #082e57 100%) !important;
+  box-shadow: 0 28px 60px -26px rgba(0, 12, 30, 0.85) !important;
+  color: #e6f2ff !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #voithSwUpdateBanner button {
+  border-radius: 10px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #voithSwUpdateBanner button:last-child {
+  background: linear-gradient(135deg, #19b4ef, #0093d4) !important;
+  color: #02182b !important;
+  font-weight: 800 !important;
+  box-shadow: 0 12px 24px -14px rgba(0, 180, 255, 0.9) !important;
+}
+/* Campos e foco dentro de modais (alinhados ao tema, sem outline azul padrão) */
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="text"],
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="search"],
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="date"],
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="password"],
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="number"],
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay select,
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay textarea,
+body.vp-redesign:not(.vp-factory-mode) #inspectorPanel input[type="text"],
+body.vp-redesign:not(.vp-factory-mode) #inspectorPanel input[type="date"],
+body.vp-redesign:not(.vp-factory-mode) #inspectorPanel select,
+body.vp-redesign:not(.vp-factory-mode) #inspectorPanel textarea {
+  background: var(--vr-surface-soft) !important;
+  border-color: var(--vr-border) !important;
+  color: var(--vr-ink) !important;
+  border-radius: 11px !important;
+}
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="text"]:focus,
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="search"]:focus,
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="date"]:focus,
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="password"]:focus,
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay input[type="number"]:focus,
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay select:focus,
+body.vp-redesign:not(.vp-factory-mode) .vp-modal-overlay textarea:focus,
+body.vp-redesign:not(.vp-factory-mode) #inspectorPanel input:focus,
+body.vp-redesign:not(.vp-factory-mode) #inspectorPanel select:focus,
+body.vp-redesign:not(.vp-factory-mode) #inspectorPanel textarea:focus {
+  border-color: var(--vr-accent) !important;
+  background: var(--vr-surface) !important;
+  box-shadow: 0 0 0 3px var(--vr-ring) !important;
+  outline: none !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #cmdSearchInput {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--vr-ink) !important;
+  font-size: 13.5px !important;
+  padding-left: 2px;
+  caret-color: var(--vr-accent);
+}
+body.vp-redesign:not(.vp-factory-mode) #cmdPaletteModal > div > div:first-child {
+  background: var(--vr-surface);
+  border-bottom-color: var(--vr-border) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #cmdPaletteModal > div > div:first-child:focus-within {
+  box-shadow: inset 0 -1px 0 var(--vr-accent);
+}
+body.vp-redesign:not(.vp-factory-mode) #cmdPaletteModal > div > div:last-child {
+  background: var(--vr-surface-soft) !important;
+  border-top-color: var(--vr-border) !important;
+  color: var(--vr-muted) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #cmdPaletteModal kbd {
+  background: var(--vr-surface) !important;
+  border: 1px solid var(--vr-border);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--vr-muted) !important;
+}
+body.vp-redesign:not(.vp-factory-mode) #cmdResultsList > div {
+  border-radius: 12px !important;
+}
+
+/* --------------------------------------------------------------------------
+ * MOBILE / RESPONSIVE
+ * -------------------------------------------------------------------------- */
+body.vp-redesign:not(.vp-factory-mode) .ck-mob-nav {
+  height: 64px;
+  background: rgba(4, 18, 34, 0.94) !important;
+  border-top: 1px solid rgba(125, 185, 240, 0.16) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 -18px 36px -28px rgba(0, 0, 0, 0.85);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-mob-tab {
+  color: #8aa1bb;
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-mob-tab.is-active {
+  color: #56ccf2;
+}
+body.vp-redesign:not(.vp-factory-mode) .ck-mob-tab.is-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 26%;
+  right: 26%;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+}
+body.vp-redesign:not(.vp-factory-mode) #mainContent {
+  padding-bottom: 12px;
+}
+body.vp-redesign:not(.vp-factory-mode) footer {
+  background: transparent !important;
+  border-top-color: var(--vr-border) !important;
+  color: var(--vr-muted) !important;
+}
+
+@media (max-width: 1023px) {
+  body.vp-redesign:not(.vp-factory-mode) .ck-sidebar {
+    width: min(288px, 84vw);
+    box-shadow: none !important;
+    border-radius: 0 22px 22px 0;
+  }
+  body.vp-redesign:not(.vp-factory-mode) .ck-sidebar.is-open {
+    box-shadow: 30px 0 80px -30px rgba(0, 8, 22, 0.85) !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode) .ck-main {
+    padding-bottom: 70px;
+  }
+}
+
+@media (max-width: 767px) {
+  body.vp-redesign:not(.vp-factory-mode) .ck-topbar {
+    height: 60px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  body.vp-redesign:not(.vp-factory-mode) #topbarViewTitle {
+    font-size: 16px;
+  }
+  body.vp-redesign:not(.vp-factory-mode) .ck-topbar button[title="Novo Instrumento"] {
+    width: 38px !important;
+    padding: 0 !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode) .ck-topbar > div:last-child > button,
+  body.vp-redesign:not(.vp-factory-mode) #themeToggleBtn,
+  body.vp-redesign:not(.vp-factory-mode) #systemMenuWrap > button {
+    width: 36px !important;
+    height: 36px !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode) .vp-view > div {
+    padding: 14px 12px 34px !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode) .voith-telemetry-hero {
+    border-radius: 20px !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode) #view-inventory > div > div:first-child,
+  body.vp-redesign:not(.vp-factory-mode) #view-custody > div > div:first-child,
+  body.vp-redesign:not(.vp-factory-mode) #view-lab > div > div:first-child {
+    border-radius: 14px;
+    padding: 10px 12px !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode) .vp-card {
+    border-radius: 16px !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-rose-600,
+  body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-amber-500,
+  body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-\[\#00A8E8\],
+  body.vp-redesign:not(.vp-factory-mode) #view-command .vp-card.border-t-\[\#004C97\] {
+    border-top-width: 1px !important;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  body.vp-redesign:not(.vp-factory-mode) *,
+  body.vp-redesign:not(.vp-factory-mode) *::before,
+  body.vp-redesign:not(.vp-factory-mode) *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Print keeps document clean */
+@media print {
+  body.vp-redesign:not(.vp-factory-mode):not(.vp-factory-mode) {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  body.vp-redesign:not(.vp-factory-mode):not(.vp-factory-mode) .vp-card {
+    box-shadow: none !important;
+  }
+}
