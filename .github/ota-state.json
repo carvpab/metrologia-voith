@@ -1,6 +1,6 @@
 {
   "date": "2026-12-29",
   "version": "16.25.12",
-  "changelog": "- Otimização interna da aplicação com remoção de itens obsoletos para melhorar a velocidade de inicialização e a estabilidade geral do sistema.",
-  "updatedAt": "2026-12-29T21:38:52.381Z"
+  "changelog": "- Otimização interna da aplicação e suporte a fontes totalmente locais para um carregamento mais rápido e funcionamento completo sem internet.\n- Novo aviso na tela quando houver uma atualização disponível, permitindo recarregar o sistema com um único clique.\n- Indicação visual destacada para instrumentos aus",
+  "updatedAt": "2026-12-30T01:00:40.987Z"
 }
