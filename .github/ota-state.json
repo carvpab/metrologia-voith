@@ -1,6 +1,6 @@
 {
   "date": "2026-12-31",
   "version": "16.25.14",
-  "changelog": "- Redesenho completo da página pública de solicitação de instrumentos, com navegação mais intuitiva, melhor adaptação a celulares e suporte ao modo escuro.\n- Adicionado seletor inteligente de instrumentos compatíveis no formulário público, permitindo consultar e selecionar equipamentos calibrados e livres conforme o tipo, as medidas e o setor informados.\n- O botão de Solicitações agora fica sempre visível nos menus de navegação do computador e do celular, abrindo a tela de login quando acionado por usuários não autenticados.\n- Aprimorados os avisos visuais e o contador de instrumentos disponíveis na criação de solicitações, alertando com clareza quando não houver itens livres ou em dia na base.",
-  "updatedAt": "2026-12-31T03:21:02.189Z"
+  "changelog": "- Redesenho completo da página pública de solicitação de instrumentos, com navegação mais intuitiva, melhor adaptação a celulares e suporte ao modo escuro.\n- Seletor inteligente de instrumentos compatíveis no formulário público, permitindo consultar e selecionar equipamentos calibrados e livres conforme tipo",
+  "updatedAt": "2026-12-31T04:44:13.569Z"
 }
