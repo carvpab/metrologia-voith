@@ -55,3 +55,4 @@ npx supabase migration new baseline
 - Não há rate limit de login nem CAPTCHA no formulário público enquanto isso não for configurado no servidor/Edge.
 - Observabilidade externa (Sentry/telemetria central), Web Push e notificações por e-mail/Teams exigem credenciais e decisão de arquitetura fora do escopo do app estático.
 - `version.json` (`webVersion`/`nativeVersion`) e `APP_VERSION` (16.x no `index.html`) são independentes; unificar exige decisão operacional.
+- `voith_load_state` retorna o estado completo (instrumentos + histórico + baixas) a cada leitura. Não existe endpoint leve de versão/revisão para polling incremental; o cliente usa Realtime WebSocket + polling de fallback e ressincroniza ao voltar de aba oculta, mas cada checagem de estado ainda baixa o snapshot inteiro. Um endpoint `voith_state_version` (ou parâmetro `since_rev`) exige migração no backend.

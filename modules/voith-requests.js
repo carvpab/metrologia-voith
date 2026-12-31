@@ -1306,8 +1306,8 @@
     if (allowed && !_reqLoaded) loadRequests(false);
   }
 
-  function updatePendingBadge() {
-    var pend = _reqItems.filter(function (x) { return x.status === 'PENDENTE'; }).length;
+  function updatePendingBadge(pendCount) {
+    var pend = typeof pendCount === 'number' ? pendCount : _reqItems.filter(function (x) { return x.status === 'PENDENTE'; }).length;
     var b = document.getElementById('navCountRequests');
     if (b) { b.textContent = pend; b.style.opacity = pend > 0 ? '1' : '0.45'; }
     var mb = document.getElementById('mobNavRequests');
@@ -1325,7 +1325,6 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       _reqItems = await r.json();
       _reqLoaded = true;
-      updatePendingBadge();
       renderRequests();
       if (manual && typeof showToast === 'function') showToast('Solicitações atualizadas (' + _reqItems.length + ').', 'ok');
     } catch (err) {
@@ -1334,17 +1333,6 @@
   }
 
   function renderRequests() {
-    var pend = 0, crit = 0, sep = 0, ent = 0;
-    _reqItems.forEach(function (x) {
-      if (x.status === 'PENDENTE') { pend++; if (normalizePrioKey(x.urgency) === 'critica') crit++; }
-      else if (x.status === 'SEPARADO') sep++;
-      else if (x.status === 'ENTREGUE') ent++;
-    });
-    var setT = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
-    setT('vrKpiPend', pend); setT('vrKpiCrit', crit); setT('vrKpiSep', sep); setT('vrKpiEnt', ent);
-
-    var cont = document.getElementById('vrListContainer');
-    if (!cont) return;
     var rawReqQ = String(((document.getElementById('vrSearchInp') || {}).value) || '').trim();
     var q = typeof normStr === 'function' ? normStr(rawReqQ) : rawReqQ.toLowerCase();
     var fSt = (document.getElementById('vrStatusSel') || {}).value || '';
@@ -1352,16 +1340,27 @@
     var allowDel = canDeleteRequests();
     var prioWeight = { critica: 4, alta: 3, normal: 2, baixa: 1 };
     var VS = window.VoithSearch || null;
-
-    var filtered = _reqItems.filter(function (x) {
-      if (fSt && x.status !== fSt) return false;
-      if (fPr && normalizePrioKey(x.urgency) !== fPr) return false;
+    var pend = 0, crit = 0, sep = 0, ent = 0;
+    var filtered = [];
+    // Passagem única: KPIs + filtros de status/prioridade/busca textual simples
+    _reqItems.forEach(function (x) {
+      if (x.status === 'PENDENTE') { pend++; if (normalizePrioKey(x.urgency) === 'critica') crit++; }
+      else if (x.status === 'SEPARADO') sep++;
+      else if (x.status === 'ENTREGUE') ent++;
+      if (fSt && x.status !== fSt) return;
+      if (fPr && normalizePrioKey(x.urgency) !== fPr) return;
       if (rawReqQ && !VS) {
         var hay = normStr([x.protocol, x.requester_name, x.requester_badge, x.instrument_name, x.instrument_code, x.measurement_range, x.area_sector, x.reason, x.urgency, x.quality_notes].join(' '));
-        if (hay.indexOf(q) === -1) return false;
+        if (hay.indexOf(q) === -1) return;
       }
-      return true;
+      filtered.push(x);
     });
+    var setT = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+    setT('vrKpiPend', pend); setT('vrKpiCrit', crit); setT('vrKpiSep', sep); setT('vrKpiEnt', ent);
+    updatePendingBadge(pend);
+
+    var cont = document.getElementById('vrListContainer');
+    if (!cont) return;
     var reqFuzzy = false;
     if (rawReqQ && VS) {
       try {
@@ -1398,6 +1397,21 @@
       return;
     }
 
+    var instByCode = Object.create(null);
+    var instList = (window.VoithDB && VoithDB.state && VoithDB.state.instruments) || [];
+    for (var ii = 0; ii < instList.length; ii++) {
+      var ic = String(instList[ii].code || '').trim().toUpperCase();
+      if (ic && !instByCode[ic]) instByCode[ic] = instList[ii];
+    }
+    var findInstCached = function (req) {
+      var code = String(req.instrument_code || '').trim().toUpperCase();
+      if (!code && req.instrument_name) {
+        var m = String(req.instrument_name).match(/^([A-Z]{1,4}\d{3,8})/i);
+        if (m) code = m[1].toUpperCase();
+      }
+      return code ? (instByCode[code] || null) : null;
+    };
+
     cont.innerHTML = (reqFuzzy ? '<div class="px-1 pb-1 text-[10.5px] font-bold text-amber-600 dark:text-amber-400">≈ Correspondência aproximada para "' + escHtml(rawReqQ) + '"</div>' : '') + filtered.map(function (req) {
       var dt = req.created_at ? new Date(req.created_at).toLocaleString('pt-BR') : '-';
       var pKey = normalizePrioKey(req.urgency);
@@ -1408,7 +1422,7 @@
         : (req.status === 'RECUSADO' ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'
         : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'));
 
-      var matchedInst = findExactInstrumentForRequest(req);
+      var matchedInst = findInstCached(req);
       var instInCustody = matchedInst && Boolean(String(matchedInst.custodyHolder || '').trim());
       var actionsHtml = isDelivered
         ? (matchedInst

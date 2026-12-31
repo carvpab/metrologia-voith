@@ -21,8 +21,8 @@
     st.id = 'vp-visual-pro-css';
     st.textContent = [
       /* Planta Visual Interativa da Fábrica */
-      '.vp-map-blueprint{background-image:linear-gradient(rgba(0,76,151,0.055) 1px,transparent 1px),linear-gradient(90deg,rgba(0,76,151,0.055) 1px,transparent 1px);background-size:20px 20px;background-color:#F8FAFD;border:1px solid #DCE4EE;border-radius:14px;padding:14px;}',
-      'html.dark .vp-map-blueprint{background-image:linear-gradient(rgba(56,189,248,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.06) 1px,transparent 1px);background-color:#050F1E;border-color:#172E4E;}',
+      '.vp-map-blueprint{background-image:none;background-color:#FFFFFF;border:1px solid #DCE4EE;border-radius:14px;padding:14px;}',
+      'html.dark .vp-map-blueprint{background-image:none;background-color:#091527;border-color:#172E4E;}',
       '.vp-map-grid{display:grid;grid-template-columns:1fr;gap:12px;}',
       '@media(min-width:640px){.vp-map-grid{grid-template-columns:1fr 1fr;}}',
       '.vp-zone-box{border-radius:12px;border:1.5px dashed #CBD5E1;background:rgba(255,255,255,0.72);padding:10px 11px;display:flex;flex-direction:column;gap:8px;}',

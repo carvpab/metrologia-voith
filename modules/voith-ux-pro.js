@@ -242,9 +242,11 @@
       '.vp-status-ico{width:11px;height:11px;flex-shrink:0;margin-right:3px;}',
       'span[data-vp-status]{gap:0;white-space:nowrap;}',
       /* ===== Pílula de sincronização e barra de progresso ===== */
-      '#cloudPillBtn{width:auto !important;min-width:36px;padding:0 10px !important;gap:6px;justify-content:center;}',
-      '#cloudPillBtn #vpuSyncPillText{font-size:10.5px;font-weight:800;line-height:1;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;}',
-      '@media(max-width:640px){#cloudPillBtn{padding:0 !important;width:36px !important;}#cloudPillBtn #vpuSyncPillText{display:none;}}',
+      '#cloudPillBtn{width:38px !important;min-width:38px !important;height:38px !important;padding:0 !important;gap:0 !important;border-radius:11px !important;justify-content:center;}',
+      '#cloudPillBtn #vpuSyncPillText,#cloudPillBtn #cloudText{display:none !important;}',
+      '#cloudPillBtn #cloudDot{background-color:#00A8E8 !important;box-shadow:0 0 0 3px rgba(0,168,232,.16);}',
+      'html.dark #cloudPillBtn #cloudDot{background-color:#38BDF8 !important;box-shadow:0 0 0 3px rgba(56,189,248,.18);}',
+      '@media(max-width:640px){#cloudPillBtn{padding:0 !important;min-width:34px !important;width:34px !important;height:34px !important;}}',
       '#cloudPillBtn[data-vp-mode="warn"] #cloudDot{animation:vpuPulse 1s ease-in-out infinite;}',
       '@keyframes vpuPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.45;transform:scale(.82);}}',
       '#vpuTopProgress{position:fixed;top:0;left:0;height:3px;width:100%;z-index:140;pointer-events:none;background:transparent;opacity:0;transition:opacity .15s ease;}',
@@ -1652,10 +1654,7 @@
     listenSystemTheme();
     attachShortcuts();
     enhanceExistingDom();
-    // Re-renderiza a view ativa uma vez para aplicar badges com ícone, SLA e barras de lote
-    try {
-      if (window.VoithDB && VoithDB.state && g('renderAllViews')) window.renderAllViews();
-    } catch (e) {}
+    // Os wrappers já são instalados antes do bootApp; não força um render duplicado aqui.
     enhanceExistingDom();
 
     // Atualizações leves conforme o DOM dinâmico é renderizado
@@ -1665,6 +1664,7 @@
         if (domTimer) return;
         domTimer = setTimeout(function () {
           domTimer = null;
+          if (document.hidden) return;
           try {
             enhanceSyncPill();
             enhanceMenus();
@@ -1678,6 +1678,7 @@
       mo.observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
     setInterval(function () {
+      if (document.hidden) return;
       try {
         enhanceMenus();
         enhanceSyncPill();
@@ -1688,6 +1689,10 @@
         }
       } catch (e) {}
     }, 5000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      try { enhanceMenus(); enhanceSyncPill(); } catch (e) {}
+    });
   }
 
   window.VoithUxPro = {

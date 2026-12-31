@@ -32,6 +32,13 @@
     cautela: 'custodyHolder', custodia: 'custodyHolder'
   };
 
+  var _ptCollator = (typeof Intl !== 'undefined' && Intl.Collator)
+    ? new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
+    : null;
+  function PT_COLLATOR_COPY() {
+    return _ptCollator || { compare: function (a, b) { return String(a).localeCompare(String(b), 'pt-BR', { numeric: true, sensitivity: 'base' }); } };
+  }
+
   var STATUS_ALIASES = {
     vencido: 'VENCIDA', vencida: 'VENCIDA', vencidos: 'VENCIDA', vencidas: 'VENCIDA', atrasado: 'VENCIDA', atrasada: 'VENCIDA',
     proximo: 'PRÓXIMA DO VENCIMENTO', proxima: 'PRÓXIMA DO VENCIMENTO', 'proximo do vencimento': 'PRÓXIMA DO VENCIMENTO',
@@ -409,7 +416,23 @@
     return parts.join(' ');
   }
 
+  var _hayCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
+  var _fieldsFnIds = (typeof WeakMap === 'function') ? new WeakMap() : null;
+  var _fieldsFnSeq = 0;
+  function fieldsCacheKey(opts) {
+    var f = opts && opts.fields;
+    if (typeof f === 'function') {
+      if (!_fieldsFnIds) return 'fn';
+      var id = _fieldsFnIds.get(f);
+      if (!id) { id = 'f' + (++_fieldsFnSeq); _fieldsFnIds.set(f, id); }
+      return id;
+    }
+    if (Array.isArray(f)) return 'arr:' + f.join(',');
+    return 'default';
+  }
+
   function buildHay(item, opts) {
+    var codeField = opts.codeField || 'code';
     var map = getFieldMap(item, opts);
     if (map.status == null && typeof opts.getStatus === 'function') {
       try {
@@ -418,13 +441,15 @@
       } catch (e) {}
     }
     var text = mapText(map);
+    var codeRaw = map[codeField] != null ? map[codeField] : (item && item[codeField] != null ? item[codeField] : '');
+    var cacheKey = fieldsCacheKey(opts) + '|' + codeField + '|' + (map.status == null ? '' : map.status) + '|' + codeRaw + '|' + text;
+    var cached = (_hayCache && item && typeof item === 'object') ? _hayCache.get(item) : null;
+    if (cached && cached.key === cacheKey) return cached.hay;
     var n = norm(text);
     var words = n ? n.split(' ') : [];
     var phon = {};
     words.forEach(function (w) { if (w.length >= 4 && !/\d/.test(w)) phon[w] = phonetic(w); });
-    var codeField = opts.codeField || 'code';
-    var codeRaw = map[codeField] != null ? map[codeField] : (item && item[codeField] != null ? item[codeField] : '');
-    return {
+    var hay = {
       map: map,
       text: text,
       norm: n,
@@ -436,6 +461,8 @@
       codeNorm: norm(codeRaw),
       nums: itemNumbers(map, item)
     };
+    if (_hayCache && item && typeof item === 'object') _hayCache.set(item, { key: cacheKey, hay: hay });
+    return hay;
   }
 
   function tokenAgainstHay(tk, hay, opts, fuzzy, primaryOnly) {
@@ -794,7 +821,7 @@
     matches.sort(function (a, b) {
       var va = valOf(a.item), vb = valOf(b.item);
       if (typeof va === 'number' && typeof vb === 'number') return ((va - vb) || (a.index - b.index)) * dir;
-      return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true, sensitivity: 'base' }) * dir || (a.index - b.index);
+      return PT_COLLATOR_COPY().compare(String(va), String(vb)) * dir || (a.index - b.index);
     });
     return matches;
   }

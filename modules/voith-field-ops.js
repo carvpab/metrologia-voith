@@ -1202,7 +1202,8 @@
     wrapRonda();
     attachWedgeListener();
     consumeDeepLink();
-    setInterval(function () {
+    var refresh = function () {
+      if (document.hidden) return;
       try {
         injectMenuItems();
         var pendMenu = $('vfoMenuPend');
@@ -1215,7 +1216,10 @@
           } else if (b) b.remove();
         }
       } catch (e) {}
-    }, 4000);
+    };
+    window.addEventListener('voith:render-all', refresh);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+    refresh();
   }
 
   window.VoithFieldOps = {

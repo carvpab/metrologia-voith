@@ -2885,7 +2885,7 @@
 
     if (!document.getElementById("vu-ai-top-btn")) {
       const btn = document.createElement("button");
-      btn.id = "vu-ai-top-btn"; btn.type = "button"; btn.title = "Assistente Voith IA (Alt+A)";
+      btn.id = "vu-ai-top-btn"; btn.type = "button"; btn.className = "ck-icon-btn"; btn.title = "Assistente Voith IA (Alt+A)";
       btn.style.cssText = "padding:6px 12px;border-radius:9px;border:1px solid #38bdf8;background:linear-gradient(90deg,#001d4a,#0052a3);color:#ffffff;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,72,153,.28);";
       btn.innerHTML = `${ICONS.spark}<span>Voith IA</span>`;
       btn.onclick = () => openAiCopilotModal("general");
@@ -2894,7 +2894,7 @@
 
     if (!document.getElementById("vu-top-img-btn")) {
       const ib = document.createElement("button");
-      ib.id = "vu-top-img-btn"; ib.type = "button"; ib.className = "editor-only";
+      ib.id = "vu-top-img-btn"; ib.type = "button"; ib.className = "editor-only ck-label-btn";
       ib.title = "Ler Imagem (Voith IA) / Importar Excel (Alt+I)";
       ib.style.cssText = "padding:6px 11px;border-radius:9px;border:1px solid #0284c7;background:rgba(2,132,199,.1);color:#0369a1;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;";
       ib.innerHTML = `${ICONS.cam}<span>Ler Imagem</span>`;
@@ -2913,7 +2913,7 @@
 
     if (!isRunningInsideApp() && !document.getElementById("vu-top-app-btn")) {
       const ab = document.createElement("button");
-      ab.id = "vu-top-app-btn"; ab.type = "button";
+      ab.id = "vu-top-app-btn"; ab.type = "button"; ab.className = "ck-icon-btn";
       ab.title = "Baixar aplicativo Android (.APK) ou Windows (.EXE)";
       ab.style.cssText = "padding:6px 11px;border-radius:9px;border:1px solid #059669;background:rgba(16,185,129,.1);color:#047857;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;";
       ab.innerHTML = `${ICON_DL}<span>App APK/EXE</span>`;
@@ -3090,7 +3090,13 @@
       const sig = `${FleetStore.list.length}|${(db?.history || []).length}|${db?.dataVersion || 0}`;
       let wrap = document.getElementById("vu-cc-analytics");
       if (wrap && wrap.dataset.vuSig === sig) return;
-      if (!wrap) { wrap = document.createElement("div"); wrap.id = "vu-cc-analytics"; sec.appendChild(wrap); }
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.id = "vu-cc-analytics";
+        const anchor = document.getElementById("cardSectorHealth");
+        if (anchor && anchor.parentElement) anchor.insertAdjacentElement("afterend", wrap);
+        else (document.getElementById("ckCommandMasonry") || sec).appendChild(wrap);
+      }
       wrap.dataset.vuSig = sig;
 
       const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -3237,9 +3243,7 @@
       .vu-ac-opt.is-cur { background: rgba(0, 72, 153, .10); color: #004899; font-weight: 800; }
       html.dark .vu-ac-opt { border-bottom-color: #1e293b; }
       html.dark .vu-ac-opt.is-cur { background: rgba(56, 189, 248, .16); color: #7dd3fc; }
-      #vu-cc-analytics { max-width: 1400px; margin: 0 auto 24px; padding: 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-      @media (min-width: 640px) { #vu-cc-analytics { padding: 0 24px; } }
-      @media (min-width: 1024px) { #vu-cc-analytics { padding: 0 28px; } }
+      #vu-cc-analytics { display: contents !important; }
       #vu-cc-analytics .vu-cc-card { background: var(--voith-surface); border: 1px solid var(--voith-border); border-radius: 16px; padding: 18px 20px; color: var(--voith-text); display: grid; gap: 12px; align-content: start; }
       #vu-cc-analytics .vu-cc-bar-num { font-size: 12px; font-weight: 800; color: #004899; }
       html.dark #vu-cc-analytics .vu-cc-bar-num { color: #7dd3fc; }
@@ -4324,10 +4328,11 @@ const mountRbacInline = async (containerEl) => {
       if (ev.target && ev.target.id === "custStatusSel") renderCustodyReturnValidityUI();
     }, true);
 
+    let clickPassTimer = null;
     document.addEventListener("click", (ev) => {
-      
       if (ddBox && ddBox.style.display !== "none" && !ddBox.contains(ev.target) && ev.target !== ddAnchor) closeDd();
-      setTimeout(schedulePass, 80);
+      if (clickPassTimer) clearTimeout(clickPassTimer);
+      clickPassTimer = setTimeout(function () { clickPassTimer = null; schedulePass(); }, 100);
     }, true);
 
     document.addEventListener("keydown", (ev) => {

@@ -34,6 +34,7 @@
   function startHeartbeat() {
     stopHeartbeat();
     _hbTimer = setInterval(function () {
+      if (document.hidden) return;
       sendJson({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++_ref) });
     }, 25000);
   }
@@ -140,11 +141,20 @@
   }
 
   function bootRealtime() {
+    var hiddenAt = 0;
     connect();
     window.addEventListener('online', function () { _retryMs = 2000; connect(); });
     window.addEventListener('offline', disconnect);
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && !_connected) { _retryMs = 2000; connect(); }
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (!_connected) { _retryMs = 2000; connect(); return; }
+      // Ao voltar de um período oculto, ressincroniza o que pode ter sido perdido.
+      if (hiddenAt && (Date.now() - hiddenAt) > 30000) {
+        scheduleSync('requests');
+        scheduleSync('settings');
+        scheduleSync('state');
+      }
+      hiddenAt = 0;
     });
   }
 

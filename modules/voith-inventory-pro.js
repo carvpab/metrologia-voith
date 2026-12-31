@@ -101,9 +101,13 @@
     bindVirtualScrollOnce();
 
     var st = VoithDB.state;
-    var all = typeof getFilteredInventory === 'function' ? getFilteredInventory() : [];
-    var start = (st.page - 1) * st.pageSize;
-    _vItems = all.slice(start, start + st.pageSize);
+    var pageItems = window.__voithInventoryPageItems;
+    if (!Array.isArray(pageItems)) {
+      var all = typeof getFilteredInventory === 'function' ? getFilteredInventory() : [];
+      var start = (st.page - 1) * st.pageSize;
+      pageItems = all.slice(start, start + st.pageSize);
+    }
+    _vItems = pageItems.slice();
     _vRowH = st.compactTable ? 44 : 62;
 
     var tableWrap = document.getElementById('inventoryTableWrap');

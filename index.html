@@ -106,6 +106,7 @@
     </script>
     <!-- Fontes locais (100% offline, sem CDN externo; licenças OFL em ./fonts/) -->
     <link rel="stylesheet" href="./fonts/fonts.css">
+    <link rel="preload" href="./fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <!-- CSS Inline Unificado v16.25 (zero dessincronização entre index.html e pastas) -->
     <style id="voith-tailwind-css">
 /* VOITH TURBO — PRECISION METROLOGY OS v16.7 • Local Tailwind Utility Bundle (100% Offline) */
@@ -991,6 +992,32 @@ body.ck-sb-collapsed .ck-sb-user { justify-content: center; }
     border-color: #172E4E;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
+/* Command Center: fluxo contínuo de cards (masonry) sem lacunas entre linhas */
+.ck-cc-masonry {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.ck-cc-masonry > #cardFamilyDonut { order: 1; }
+.ck-cc-masonry > #cardSectorHealth { order: 2; }
+.ck-cc-masonry > #cardFactoryFloor { order: 3; }
+.ck-cc-masonry > #cardTechnicians { order: 4; }
+.ck-cc-masonry .vu-cc-card { order: 5; }
+@media (min-width: 1100px) {
+    .ck-cc-masonry {
+        display: block;
+        column-count: 2;
+        column-gap: 24px;
+    }
+    .ck-cc-masonry > .vp-card,
+    .ck-cc-masonry #vu-cc-analytics > .vu-cc-card {
+        break-inside: avoid;
+        -webkit-column-break-inside: avoid;
+        page-break-inside: avoid;
+        width: 100%;
+        margin: 0 0 24px;
+    }
+}
 .vp-card-hover {
     transition: border-color 0.12s ease;
 }
@@ -1209,6 +1236,9 @@ body.ck-sb-collapsed .ck-sb-user { justify-content: center; }
     cursor: pointer;
 }
 .ck-mob-tab.is-active { color: #00A8E8; }
+.ck-mob-nav.has-requests-tab { grid-template-columns: repeat(5, 1fr); }
+.ck-mob-nav.has-requests-tab .ck-mob-tab { font-size: 9px; letter-spacing: -0.02em; white-space: nowrap; }
+.ck-mob-nav.has-requests-tab .ck-mob-badge { right: 12%; }
 .ck-mob-badge {
     position: absolute;
     top: 5px;
@@ -1882,7 +1912,7 @@ html, body {
 }
         /* === CORREÇÃO MOBILE: Ocultar Ctrl K e preservar botões .hidden no topo === */
 @media (max-width: 767px) {
-    .ck-topbar > button[onclick*="openCommandPalette"],
+    .ck-topbar > button.ck-topbar-search,
     .ck-topbar .hidden,
     .ck-topbar kbd {
         display: none !important;
@@ -1923,6 +1953,12 @@ html, body {
 }
 html body.vp-modal-open { overscroll-behavior: contain; }
 @media (max-width: 767px) {
+    /* Reduz desfoque de fundo em modais (inclusive overlays injetados por módulos) */
+    .vp-modal-overlay,
+    [style*="backdrop-filter"] {
+        backdrop-filter: blur(3px) !important;
+        -webkit-backdrop-filter: blur(3px) !important;
+    }
     .ck-mob-tab { min-height: 48px; }
     #vpSidebar a, #vpSidebar button { min-height: 44px; }
     .vp-modal-overlay input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
@@ -2030,6 +2066,11 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                         <span class="ck-sb-label truncate flex-1">Lab & Baixas</span>
                         <span id="navCountLab" class="ck-sb-badge font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">0</span>
                     </button>
+                    <button type="button" id="navBtnRequests" onclick="openRequestsPanel()" data-nav="requests" class="ck-sb-item" title="Solicitações da Fábrica (QR Code)">
+                        <svg class="vp-ico w-5 text-center text-sm shrink-0" aria-hidden="true"><use href="#i-paste"/></svg>
+                        <span class="ck-sb-label truncate flex-1">Solicitações</span>
+                        <span id="navCountRequests" class="ck-sb-badge font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/35">0</span>
+                    </button>
                 </div>
 
                 <!-- Atalhos Operacionais -->
@@ -2090,7 +2131,7 @@ html body.vp-modal-open { overscroll-behavior: contain; }
             <!-- Slim Top Control Bar -->
             <header class="ck-topbar">
                 <!-- Esquerda: Hamburger Mobile + Título Dinâmico da Tela -->
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="ck-topbar-left flex items-center gap-2.5 min-w-0 flex-1">
                     <button type="button" onclick="openMobileSidebar()" class="lg:hidden w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-[#F7F9FC] dark:bg-[#0D1D34] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer shrink-0" aria-label="Abrir menu">
                         <svg class="vp-ico" aria-hidden="true"><use href="#i-bars"/></svg>
                     </button>
@@ -2108,7 +2149,7 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                 </div>
 
                 <!-- Centro: Barra de Busca Spotlight -->
-                <button type="button" onclick="openCommandPalette()" class="hidden md:flex items-center justify-between gap-3 w-full max-w-sm px-3.5 py-1.5 rounded-lg bg-[#F3F6FA] dark:bg-[#0D1D34] hover:bg-[#EAF0F6] dark:hover:bg-[#132846] border border-[#DCE4EE] dark:border-[#23426B] text-xs text-slate-500 dark:text-slate-300 cursor-pointer transition">
+                <button id="ckTopbarSearch" type="button" onclick="openCommandPalette()" class="ck-topbar-search hidden md:flex items-center justify-between gap-3 w-full max-w-sm px-3.5 py-1.5 rounded-lg bg-[#F3F6FA] dark:bg-[#0D1D34] hover:bg-[#EAF0F6] dark:hover:bg-[#132846] border border-[#DCE4EE] dark:border-[#23426B] text-xs text-slate-500 dark:text-slate-300 cursor-pointer transition">
                     <span class="inline-flex items-center gap-2 truncate">
                         <svg class="vp-ico text-[#004C97] dark:text-[#00A8E8]" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
                         <span class="truncate">Buscar código, armário, técnico...</span>
@@ -2117,13 +2158,13 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                 </button>
 
                 <!-- Direita: Controles Rápidos (limpos e espaçosos no celular) -->
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <button type="button" onclick="openCommandPalette()" class="md:hidden w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-[#F7F9FC] dark:bg-[#0D1D34] text-[#004C97] dark:text-[#00A8E8] flex items-center justify-center cursor-pointer shrink-0" title="Buscar (Ctrl+K)">
+                <div class="ck-topbar-right flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button type="button" onclick="openCommandPalette()" class="ck-icon-btn md:hidden w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-[#F7F9FC] dark:bg-[#0D1D34] text-[#004C97] dark:text-[#00A8E8] flex items-center justify-center cursor-pointer shrink-0" title="Buscar (Ctrl+K)" aria-label="Buscar">
                         <svg class="vp-ico text-xs" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
                     </button>
 
                     <!-- Desfazer Sutil (apenas ícone discreto, só aparece quando há histórico) -->
-                    <button id="undoHeaderBtn" type="button" onclick="undoLastAction()" class="editor-only hidden relative w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-white dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] text-slate-500 dark:text-slate-300 hover:text-[#004C97] dark:hover:text-[#00A8E8] items-center justify-center cursor-pointer transition shrink-0" title="Desfazer última ação (Ctrl+Z)">
+                    <button id="undoHeaderBtn" type="button" onclick="undoLastAction()" class="ck-icon-btn editor-only hidden relative w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-white dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] text-slate-500 dark:text-slate-300 hover:text-[#004C97] dark:hover:text-[#00A8E8] items-center justify-center cursor-pointer transition shrink-0" title="Desfazer última ação (Ctrl+Z)">
                         <svg class="vp-ico text-xs" aria-hidden="true"><use href="#i-rotate-left"/></svg>
                         <span id="undoCountLabel" class="ck-undo-dot">0</span>
                     </button>
@@ -2135,19 +2176,19 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                     </button>
 
                     <!-- Botão Novo Instrumento (Editor) -->
-                    <button type="button" onclick="openInspectorModal(-1)" class="editor-only w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold text-xs cursor-pointer transition inline-flex items-center justify-center gap-1.5 shadow shrink-0" title="Novo Instrumento">
+                    <button type="button" onclick="openInspectorModal(-1)" class="ck-label-btn ck-new-item-btn editor-only w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg bg-[#004C97] hover:bg-[#003A75] text-white font-extrabold text-xs cursor-pointer transition inline-flex items-center justify-center gap-1.5 shadow shrink-0" title="Novo Instrumento">
                         <svg class="vp-ico text-xs sm:text-[11px]" aria-hidden="true"><use href="#i-plus"/></svg>
                         <span class="hidden sm:inline">Novo Item</span>
                     </button>
 
                     <!-- Tema Claro / Escuro (visível na barra a partir de sm:; no celular está no Menu Lateral e no ⋮) -->
-                    <button id="themeToggleBtn" type="button" onclick="toggleTheme()" class="hidden sm:flex w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-white dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] text-slate-600 dark:text-slate-200 items-center justify-center cursor-pointer transition shrink-0" title="Alternar tema Claro / Escuro">
+                    <button id="themeToggleBtn" type="button" onclick="toggleTheme()" class="ck-icon-btn flex w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-white dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] text-slate-600 dark:text-slate-200 items-center justify-center cursor-pointer transition shrink-0" title="Alternar tema Claro / Escuro" aria-label="Alternar tema Claro / Escuro">
                         <svg id="themeIcon" class="vp-ico text-xs" aria-hidden="true"><use href="#i-moon"/></svg>
                     </button>
 
                     <!-- Menu Ferramentas (Dropdown) -->
                     <div id="systemMenuWrap" class="relative">
-                        <button type="button" onclick="toggleSystemMenu(event)" class="w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-white dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition" title="Ferramentas, Relatórios e Dados">
+                        <button type="button" onclick="toggleSystemMenu(event)" class="ck-icon-btn w-9 h-9 rounded-lg border border-[#DCE4EE] dark:border-[#23426B] bg-white dark:bg-[#0D1D34] hover:border-[#004C97] dark:hover:border-[#00A8E8] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition" title="Ferramentas, Relatórios e Dados" aria-label="Ferramentas, Relatórios e Dados">
                             <svg class="vp-ico" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg>
                         </button>
                         <div id="systemMenuDropdown" class="hidden absolute right-0 mt-2 w-64 bg-white dark:bg-[#091527] border border-[#DCE4EE] dark:border-[#23426B] rounded-xl shadow-2xl py-2 z-50 text-xs">
@@ -2184,7 +2225,7 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                             <button type="button" onclick="closeSystemMenu(); openCloudModal();" class="w-full px-3.5 py-2 text-left hover:bg-[#F3F6FA] dark:hover:bg-[#132846] flex items-center gap-2.5 font-bold text-[#004C97] dark:text-[#00A8E8] cursor-pointer">
                                 <svg class="vp-ico w-4 text-center" aria-hidden="true"><use href="#i-cloud"/></svg> Banco SQL (Nuvem)
                             </button>
-                            <button type="button" onclick="closeSystemMenu(); toggleTheme();" class="sm:hidden w-full px-3.5 py-2 text-left hover:bg-[#F3F6FA] dark:hover:bg-[#132846] flex items-center gap-2.5 font-semibold cursor-pointer">
+                            <button type="button" onclick="closeSystemMenu(); toggleTheme();" class="w-full px-3.5 py-2 text-left hover:bg-[#F3F6FA] dark:hover:bg-[#132846] flex items-center gap-2.5 font-semibold cursor-pointer">
                                 <svg class="vp-ico text-amber-500 w-4 text-center" aria-hidden="true"><use href="#i-circle-half-stroke"/></svg> Alternar Tema Claro / Escuro
                             </button>
                             <button type="button" onclick="closeSystemMenu(); if(window.VoithDiagnostics &amp;&amp; VoithDiagnostics.download()) showToast('Diagnóstico exportado!', 'ok');" class="w-full px-3.5 py-2 text-left hover:bg-[#F3F6FA] dark:hover:bg-[#132846] flex items-center gap-2.5 font-semibold cursor-pointer">
@@ -2520,10 +2561,10 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                     </div>
                 </div>
 
-                <!-- Inteligência Visual: Rosca SVG por Família + Matriz de Setores -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Inteligência Visual: cards em fluxo contínuo (masonry) para evitar espaços em branco -->
+                <div id="ckCommandMasonry" class="ck-cc-masonry">
                     <!-- Gráfico Donut SVG Puro por Família -->
-                    <div class="lg:col-span-5 vp-card rounded-2xl p-6 flex flex-col justify-between gap-4">
+                    <div id="cardFamilyDonut" class="vp-card rounded-2xl p-6 flex flex-col justify-between gap-4">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Composição Técnica</div>
                             <h2 class="font-display text-lg font-bold">Frota por Família Metrológica</h2>
@@ -2543,7 +2584,7 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                     </div>
 
                     <!-- Matriz de Setores -->
-                    <div class="lg:col-span-7 vp-card rounded-2xl p-6 space-y-4">
+                    <div id="cardSectorHealth" class="vp-card rounded-2xl p-6 space-y-4">
                         <div class="flex items-center justify-between gap-2">
                             <div>
                                 <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Divisões Voith</div>
@@ -2559,11 +2600,9 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                             <!-- Renderizado via JS -->
                         </div>
                     </div>
-                </div>
 
-                <!-- Chão de Fábrica (Armários & Bancadas) + Responsáveis Técnicos com Avatares -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-7 vp-card rounded-2xl p-6 space-y-4">
+                    <!-- Chão de Fábrica (Armários & Bancadas) -->
+                    <div id="cardFactoryFloor" class="vp-card rounded-2xl p-6 space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                             <div>
                                 <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Chão de Fábrica</div>
@@ -2573,12 +2612,13 @@ html body.vp-modal-open { overscroll-behavior: contain; }
                                 <svg class="vp-ico" aria-hidden="true"><use href="#i-print"/></svg> Folha Personalizada
                             </button>
                         </div>
-                        <div id="factoryFloorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div id="factoryFloorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <!-- Renderizado via JS -->
                         </div>
                     </div>
 
-                    <div class="lg:col-span-5 vp-card rounded-2xl p-6 space-y-4">
+                    <!-- Responsáveis Técnicos com Avatares -->
+                    <div id="cardTechnicians" class="vp-card rounded-2xl p-6 space-y-4">
                         <div class="flex items-center justify-between gap-2">
                             <div>
                                 <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#004C97] dark:text-[#00A8E8]">Gestão Técnica</div>
@@ -2991,7 +3031,7 @@ html body.vp-modal-open { overscroll-behavior: contain; }
     </div>
 
     <!-- ==================== BARRA INFERIOR MOBILE (NAVEGAÇÃO C/ 1 POLEGAR NA FÁBRICA) ==================== -->
-    <nav class="ck-mob-nav" aria-label="Navegação Mobile">
+    <nav class="ck-mob-nav has-requests-tab" aria-label="Navegação Mobile">
         <button type="button" onclick="navigateTo('command')" data-nav="command" class="ck-mob-tab is-active">
             <svg class="vp-ico" aria-hidden="true"><use href="#i-compass"/></svg>
             <span>Painel</span>
@@ -3009,6 +3049,11 @@ html body.vp-modal-open { overscroll-behavior: contain; }
             <svg class="vp-ico" aria-hidden="true"><use href="#i-flask-vial"/></svg>
             <span>Lab</span>
             <span id="mobNavLab" class="ck-mob-badge hidden bg-[#00A8E8] text-[#001429]">0</span>
+        </button>
+        <button type="button" id="mobNavBtnRequests" onclick="openRequestsPanel()" data-nav="requests" class="ck-mob-tab">
+            <svg class="vp-ico" aria-hidden="true"><use href="#i-paste"/></svg>
+            <span>Solicitações</span>
+            <span id="mobNavRequests" class="ck-mob-badge hidden bg-rose-500 text-white">0</span>
         </button>
     </nav>
 
@@ -4257,6 +4302,20 @@ function normStr(v) {
         .trim();
 }
 
+/* Colator pt-BR compartilhado (evita recriar Intl.Collator em cada ordenação) */
+var VOITH_PT_COLLATOR = (typeof Intl !== 'undefined' && Intl.Collator)
+    ? new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
+    : null;
+function ptCompare(a, b) {
+    var sa = String(a == null ? '' : a);
+    var sb = String(b == null ? '' : b);
+    if (VOITH_PT_COLLATOR) return VOITH_PT_COLLATOR.compare(sa, sb);
+    return sa.localeCompare(sb, 'pt-BR', { numeric: true, sensitivity: 'base' });
+}
+
+/* Cache do status efetivo por item/refDate/rev (proxCal/status) */
+var _voithEffStatusCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
+
 /* === BUSCA TOLERANTE (adaptador inline para window.VoithSearch) === */
 function vsEngine() { return window.VoithSearch || null; }
 
@@ -4450,22 +4509,38 @@ function familyMeta(code) {
 }
 
 function getEffectiveStatus(item, refDate) {
-    var raw = normStr(item && item.status);
+    var rawStatus = String((item && item.status) || '');
+    var raw = normStr(rawStatus);
     if (raw.indexOf('reparo') !== -1 || raw.indexOf('manutenc') !== -1) return 'EM REPARO';
     if (raw.indexOf('aguard') !== -1) return 'AGUARDANDO CALIBRAÇÃO';
     if (raw.indexOf('pendenc') !== -1) return 'PENDÊNCIA DE DATA';
     var ref = refDate || (window.VoithDB ? window.VoithDB.getRefDate() : new Date());
+    var cache = (typeof _voithEffStatusCache !== 'undefined') ? _voithEffStatusCache : null;
+    var key = '';
+    if (cache && item && typeof item === 'object') {
+        key = rawStatus + '|' + String(item.proxCal || '') + '|' + (item.rev || '') + '|' +
+            ref.getFullYear() + '-' + (ref.getMonth() + 1) + '-' + ref.getDate();
+        var hit = cache.get(item);
+        if (hit && hit.key === key) return hit.value;
+    }
     var dt = parseDateBR(item && item.proxCal);
+    var result;
     if (!dt) {
         if (raw && raw !== 'auto' && raw !== 'em dia' && raw !== 'vencida' && raw !== 'proxima do vencimento') {
-            return String(item.status).toUpperCase();
+            result = String(item.status).toUpperCase();
+        } else {
+            result = 'PENDÊNCIA DE DATA';
         }
-        return 'PENDÊNCIA DE DATA';
+    } else {
+        var diff = daysBetween(ref, dt);
+        if (diff < 0) result = 'VENCIDA';
+        else if (diff <= 30) result = 'PRÓXIMA DO VENCIMENTO';
+        else result = 'EM DIA';
     }
-    var diff = daysBetween(ref, dt);
-    if (diff < 0) return 'VENCIDA';
-    if (diff <= 30) return 'PRÓXIMA DO VENCIMENTO';
-    return 'EM DIA';
+    if (cache && item && typeof item === 'object' && key) {
+        cache.set(item, { key: key, value: result });
+    }
+    return result;
 }
 
 function getStatusBadgeHtml(st) {
@@ -4812,6 +4887,7 @@ try {
     }
 
     function pushUndo(label) {
+        window.__voithDatalistsDirty = true;
         state.undoStack.push({
             label: label || 'Alteração',
             instruments: cloneData(state.instruments),
@@ -4921,9 +4997,10 @@ try {
         try { localStorage.setItem(RONDA_KEY, JSON.stringify(Array.from(state.rondaChecked || []))); } catch (e) {}
     }
 
-    function bumpDataVersion() {
+    function bumpDataVersion(markLists) {
         state.dataVersion = (state.dataVersion || 1) + 1;
         state.viewRenderCache = { command: '', inventory: '', custody: '', lab: '' };
+        if (markLists !== false) window.__voithDatalistsDirty = true;
     }
 
     return {
@@ -5430,7 +5507,7 @@ function getFilteredInventory() {
             va = String(a[col] || '');
             vb = String(b[col] || '');
         }
-        return va.localeCompare(vb, 'pt-BR', { numeric: true, sensitivity: 'base' }) * dir;
+        return ptCompare(va, vb) * dir;
     });
 
     if (searchRes && searchRes.matches && searchRes.matches.length) {
@@ -5448,6 +5525,7 @@ function getFilteredInventory() {
 }
 
 function populateGlobalDatalistsAndFilters() {
+    window.__voithDatalistsDirty = false;
     var st = VoithDB.state;
     var inst = st.instruments;
     var setoresSet = new Set(st.controlledLists.sectors || []);
@@ -6155,6 +6233,7 @@ function renderInventoryView() {
     }
 
     updateBatchDockUI();
+    window.__voithInventoryPageItems = slice;
     VoithDB.state.viewRenderCache.inventory = getViewCacheKey('inventory');
 }
 
@@ -6440,8 +6519,8 @@ function getViewCacheKey(view) {
 }
 
 function renderAllViews() {
-    VoithDB.bumpDataVersion();
-    populateGlobalDatalistsAndFilters();
+    VoithDB.bumpDataVersion(false);
+    if (window.__voithDatalistsDirty !== false) populateGlobalDatalistsAndFilters();
     updateSidebarCounts();
     var v = VoithDB.state.view || 'command';
     if (v === 'command') renderCommandCenter();
@@ -6451,6 +6530,7 @@ function renderAllViews() {
     if (typeof enhanceIconButtonLabels === 'function') enhanceIconButtonLabels();
     VoithDB.updateUndoUI();
     VoithDB.updateOfflineBanner();
+    try { window.dispatchEvent(new CustomEvent('voith:render-all')); } catch (e) {}
 }
 
 /* === app.js === */
@@ -6588,6 +6668,23 @@ function navigateTo(view, fromBack) {
     else if (view === 'custody') renderCustodyBoard();
     else if (view === 'lab') renderLabTables();
     if (typeof enhanceIconButtonLabels === 'function') enhanceIconButtonLabels();
+}
+
+function openRequestsPanel() {
+    var closeMob = function () { if (typeof closeMobileSidebar === 'function') closeMobileSidebar(); };
+    if (window.VoithRequests) {
+        closeMob();
+        navigateTo('requests');
+        return;
+    }
+    if (window.VoithLazy && typeof window.VoithLazy.load === 'function') {
+        window.VoithLazy.load('requests').then(function (ok) {
+            if (ok && window.VoithRequests) {
+                closeMob();
+                navigateTo('requests');
+            }
+        });
+    }
 }
 
 function jumpToLabFilter(statusFilter) {
@@ -8535,7 +8632,11 @@ function exportCSV() {
 }
 
 // ===================== BACKUP, CLOUD, CONFLITOS, UNDO =====================
-function openBackupModal() { pushVoithBackGuard('backup', false); document.getElementById('backupModal').classList.remove('hidden'); }
+function openBackupModal() {
+    if (window.VoithLazy && typeof window.VoithLazy.load === 'function') { try { window.VoithLazy.load('backup'); } catch (e) {} }
+    pushVoithBackGuard('backup', false);
+    document.getElementById('backupModal').classList.remove('hidden');
+}
 function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
 
 function validateBackupData(data) {
@@ -8689,6 +8790,7 @@ async function resolveConflict(choice) {
 async function undoLastAction() {
     if (!VoithDB.state.undoStack.length) return;
     var snap = VoithDB.state.undoStack.pop();
+    window.__voithDatalistsDirty = true;
     VoithDB.state.instruments = snap.instruments;
     VoithDB.state.history = snap.history;
     VoithDB.state.lost = snap.lost;
@@ -9639,26 +9741,39 @@ var _voithModalA11y = (function () {
     return { init: init, scan: scan };
 })();
 
+var _voithA11yScannedButtons = (typeof WeakSet === 'function') ? new WeakSet() : null;
 function enhanceIconButtonLabels(root) {
     try {
         var scope = root && root.querySelectorAll ? root : document;
         var buttons = scope.querySelectorAll('button');
         for (var i = 0; i < buttons.length; i++) {
             var btn = buttons[i];
-            if (btn.hasAttribute('aria-label') || btn.hasAttribute('aria-labelledby')) continue;
+            if (_voithA11yScannedButtons && _voithA11yScannedButtons.has(btn)) continue;
+            if (btn.hasAttribute('aria-label') || btn.hasAttribute('aria-labelledby')) {
+                if (_voithA11yScannedButtons) _voithA11yScannedButtons.add(btn);
+                continue;
+            }
             var text = (btn.textContent || '').replace(/\s+/g, ' ').trim();
             if (text === '×' || text === '✕' || text === '✖') {
                 btn.setAttribute('aria-label', 'Fechar');
+                if (_voithA11yScannedButtons) _voithA11yScannedButtons.add(btn);
                 continue;
             }
             if (text) continue;
             var title = btn.getAttribute('title');
-            if (title) { btn.setAttribute('aria-label', title); continue; }
+            if (title) {
+                btn.setAttribute('aria-label', title);
+                if (_voithA11yScannedButtons) _voithA11yScannedButtons.add(btn);
+                continue;
+            }
             var use = btn.querySelector('use');
             var href = use ? (use.getAttribute('href') || use.getAttribute('xlink:href') || '') : '';
             if (href) {
                 var iconName = href.replace(/^#i-/, '').replace(/-/g, ' ').trim();
-                if (iconName) btn.setAttribute('aria-label', iconName);
+                if (iconName) {
+                    btn.setAttribute('aria-label', iconName);
+                    if (_voithA11yScannedButtons) _voithA11yScannedButtons.add(btn);
+                }
             }
         }
     } catch (e) {}
@@ -10343,7 +10458,7 @@ function renderRondaList() {
     var keys = Object.keys(groups).sort(function (a, b) {
         if (a === 'Sem Localização') return 1;
         if (b === 'Sem Localização') return -1;
-        return a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
+        return ptCompare(a, b);
     });
 
     cont.innerHTML = keys.map(function (loc) {
@@ -10469,9 +10584,9 @@ function applyRondaLab() {
     <script defer>
         (function () {
             var lazyModules = [
-                { name: 'requests', src: './modules/voith-requests.js', delay: 900 },
+                { name: 'requests', src: './modules/voith-requests.js', delay: 900, onDemand: true },
                 { name: 'realtime', src: './modules/voith-realtime.js', delay: 2400 },
-                { name: 'backup', src: './modules/voith-full-backup.js', delay: 3800 }
+                { name: 'backup', src: './modules/voith-full-backup.js', delay: 3800, onDemand: true }
             ];
             var pending = {};
             function load(entry) {
@@ -10503,7 +10618,7 @@ function applyRondaLab() {
                     run();
                 }
             }
-            function start() { lazyModules.forEach(schedule); }
+            function start() { lazyModules.forEach(function (m) { if (!m.onDemand) schedule(m); }); }
             if (document.readyState === 'complete') start();
             else window.addEventListener('load', start, { once: true });
             window.VoithLazy = {
@@ -10514,6 +10629,39 @@ function applyRondaLab() {
                     return Promise.resolve(false);
                 }
             };
+
+            // Gatilhos ocultos do backup completo preservados com carga sob demanda.
+            var backupTaps = 0, backupTapTimer = null;
+            function runBackupAfterLoad() {
+                if (window.VoithFullBackup && typeof window.VoithFullBackup.run === 'function') {
+                    window.VoithFullBackup.run();
+                    return;
+                }
+                window.VoithLazy.load('backup').then(function (ok) {
+                    if (ok && window.VoithFullBackup && typeof window.VoithFullBackup.run === 'function') {
+                        window.VoithFullBackup.run();
+                    }
+                });
+            }
+            document.addEventListener('click', function (ev) {
+                if (window.VoithFullBackup) return;
+                var sp = ev.target && ev.target.closest ? ev.target.closest('footer span') : null;
+                if (!sp || !sp.textContent || sp.textContent.indexOf('Turbo Precision Metrology OS') === -1) return;
+                backupTaps++;
+                clearTimeout(backupTapTimer);
+                backupTapTimer = setTimeout(function () { backupTaps = 0; }, 1800);
+                if (backupTaps >= 5) {
+                    backupTaps = 0;
+                    runBackupAfterLoad();
+                }
+            }, true);
+            window.addEventListener('keydown', function (ev) {
+                if (window.VoithFullBackup) return;
+                if (ev.ctrlKey && ev.shiftKey && ev.altKey && String(ev.key || '').toLowerCase() === 'b') {
+                    ev.preventDefault();
+                    runBackupAfterLoad();
+                }
+            }, true);
         })();
     </script>
     <script defer>
@@ -10684,7 +10832,8 @@ function applyRondaLab() {
             systemMenuDropdown: 1, heroQuickSearchResults: 1,
             cmdResultsList: 1, cmdPaletteModal: 1, batchDock: 1, vpToastContainer: 1,
             vpScannerModal: 1, vpScanActionModal: 1, vpPendenciesModal: 1, vpLabelModal: 1,
-            vpuAppearanceModal: 1, vpuShortcutsModal: 1, vpuDiagnosticsModal: 1
+            vpuAppearanceModal: 1, vpuShortcutsModal: 1, vpuDiagnosticsModal: 1,
+            voithSwUpdateBanner: 1, 'vu-ota-banner': 1, 'vp-full-bkp-progress': 1
         };
         var state = { active: false, moved: false, startX: 0, startY: 0, box: null, target: null, blockUntil: 0 };
 
@@ -10717,7 +10866,11 @@ function applyRondaLab() {
         function isBoxVisible(box) {
             if (!box || !box.isConnected) return false;
             var cs = window.getComputedStyle(box);
-            return cs.display !== 'none' && cs.visibility !== 'hidden' && box.offsetParent !== null;
+            // offsetParent é null para elementos position:fixed (ex.: banners e modais),
+            // então validamos visibilidade por clientRects/dimensões.
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            if (box.getClientRects().length === 0) return false;
+            return box.offsetWidth > 0 || box.offsetHeight > 0;
         }
 
         document.addEventListener('touchstart', function (e) {
