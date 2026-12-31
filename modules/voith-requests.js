@@ -74,6 +74,8 @@
       '.vr-suggest-box{background:#F7F9FC;border:1px solid #DCE4EE;border-radius:12px;padding:10px;} html.dark .vr-suggest-box{background:#0D1D34;border-color:#172E4E;}',
       '.vr-suggest-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;padding-right:2px;}',
       '.vr-suggest-list:empty{display:none;}',
+      '.vr-suggest-hint.is-empty{margin-top:6px;padding:8px 10px;border-radius:9px;border:1px dashed rgba(245,158,11,.45);background:rgba(245,158,11,.14);color:#B45309;font-weight:700;} html.dark .vr-suggest-hint.is-empty{color:#FCD34D;}',
+      '.vr-suggest-count.is-empty{padding:1px 7px;border-radius:999px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.14);color:#B45309;} html.dark .vr-suggest-count.is-empty{color:#FCD34D;}',
       '.vr-pick-item .vr-pick-code{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:800;color:#004C97;} html.dark .vr-pick-item .vr-pick-code{color:#00A8E8;}',
       '.vr-pick-badges{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex-shrink:0;}',
       '.vr-pick-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;line-height:1.5;border:1px solid transparent;white-space:nowrap;}',
@@ -817,10 +819,20 @@
     renderNewReqSuggestions();
   }
 
+  function setNewReqSuggestHint(text, isEmpty) {
+    var hintEl = document.getElementById('vrNrSuggestHint');
+    var countEl = document.getElementById('vrNrSuggestCount');
+    if (hintEl) {
+      hintEl.textContent = text || '';
+      hintEl.classList.remove('hidden');
+      hintEl.classList.toggle('is-empty', Boolean(isEmpty));
+    }
+    if (countEl) countEl.classList.toggle('is-empty', Boolean(isEmpty));
+  }
+
   function renderNewReqSuggestions() {
     var listEl = document.getElementById('vrNrSuggestList');
     if (!listEl) return;
-    var hintEl = document.getElementById('vrNrSuggestHint');
     var countEl = document.getElementById('vrNrSuggestCount');
     var instInp = document.getElementById('vrNrInst');
     var rangeInp = document.getElementById('vrNrRange');
@@ -832,8 +844,8 @@
     };
     var picker = window.VoithRequestPicker;
     if (!picker || typeof picker.suggest !== 'function') {
-      if (hintEl) { hintEl.textContent = 'Sugestão automática indisponível no momento.'; hintEl.classList.remove('hidden'); }
-      if (countEl) countEl.textContent = '';
+      setNewReqSuggestHint('Nenhum instrumento disponível para consulta automática no momento. Você ainda pode digitar o instrumento e enviar a solicitação.', true);
+      if (countEl) countEl.textContent = '0 disponíveis';
       listEl.innerHTML = '';
       renderSelectedNewReq(null);
       return;
@@ -841,17 +853,23 @@
     var spec = typeof picker.buildSpec === 'function' ? picker.buildSpec(input) : null;
     if (spec && !spec.ready) {
       _newReqSelectedId = null;
-      if (hintEl) {
-        hintEl.textContent = 'Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.';
-        hintEl.classList.remove('hidden');
-      }
+      setNewReqSuggestHint('Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.', false);
       if (countEl) countEl.textContent = '';
       listEl.innerHTML = '';
       renderSelectedNewReq(null);
       return;
     }
+    var instruments = getNewReqInstruments();
+    if (!instruments.length) {
+      _newReqSelectedId = null;
+      setNewReqSuggestHint('Nenhum instrumento disponível na base de Metrologia no momento. Você ainda pode enviar a solicitação; a equipe indicará outra unidade.', true);
+      if (countEl) countEl.textContent = '0 disponíveis';
+      listEl.innerHTML = '';
+      renderSelectedNewReq(null);
+      return;
+    }
     var refDate = (window.VoithDB && typeof VoithDB.getRefDate === 'function') ? VoithDB.getRefDate() : new Date();
-    var result = picker.suggest(getNewReqInstruments(), input, {
+    var result = picker.suggest(instruments, input, {
       refDate: refDate,
       getStatus: typeof getEffectiveStatus === 'function' ? getEffectiveStatus : null,
       limit: 12
@@ -864,18 +882,18 @@
     }
     renderSelectedNewReq(selectedEntry ? selectedEntry.instrument : null);
 
-    if (hintEl) {
-      hintEl.classList.remove('hidden');
-      if (!matches.length) {
-        hintEl.textContent = 'Nenhum instrumento em dia e livre compatível com os filtros. Você ainda pode enviar a solicitação; a equipe de metrologia indicará outra unidade.';
-      } else if (result.relaxedSector) {
-        hintEl.textContent = 'Nenhum instrumento disponível no setor informado. Exibindo ' + matches.length + ' opção(ões) em outros setores — confira antes de selecionar.';
-      } else {
-        hintEl.textContent = 'Instrumentos em dia e livres compatíveis. Os localizados aparecem primeiro; selecione um para vincular o código à solicitação.';
-      }
+    if (!matches.length) {
+      setNewReqSuggestHint('Nenhum instrumento disponível: não há instrumento em dia e livre compatível com os filtros informados. Você ainda pode enviar a solicitação; a equipe de metrologia indicará outra unidade.', true);
+      if (countEl) countEl.textContent = '0 disponíveis';
+      listEl.innerHTML = '';
+      return;
     }
-    if (countEl) countEl.textContent = matches.length ? (matches.length + ' de ' + (result.total || matches.length)) : '';
-    if (!matches.length) { listEl.innerHTML = ''; return; }
+    if (result.relaxedSector) {
+      setNewReqSuggestHint('Nenhum instrumento disponível no setor informado. Exibindo ' + matches.length + ' opção(ões) em outros setores — confira antes de selecionar.', false);
+    } else {
+      setNewReqSuggestHint('Instrumentos em dia e livres compatíveis. Os localizados aparecem primeiro; selecione um para vincular o código à solicitação.', false);
+    }
+    if (countEl) countEl.textContent = matches.length + ' de ' + (result.total || matches.length);
 
     listEl.innerHTML = matches.map(function (entry) {
       var it = entry.instrument || {};
@@ -1137,7 +1155,7 @@
       btn.id = 'navBtnRequests';
       btn.type = 'button';
       btn.setAttribute('data-nav', 'requests');
-      btn.className = 'ck-sb-item hidden';
+      btn.className = 'ck-sb-item';
       btn.title = 'Solicitações da Fábrica (QR Code)';
       btn.onclick = function () { navigateTo('requests'); if (typeof closeMobileSidebar === 'function') closeMobileSidebar(); };
       btn.innerHTML = '<svg class="vp-ico w-5 text-center text-sm shrink-0" aria-hidden="true"><use href="#i-paste"/></svg><span class="ck-sb-label truncate flex-1">Solicitações</span><span id="navCountRequests" class="ck-sb-badge font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/35">0</span>';
@@ -1150,7 +1168,7 @@
       mBtn.id = 'mobNavBtnRequests';
       mBtn.type = 'button';
       mBtn.setAttribute('data-nav', 'requests');
-      mBtn.className = 'ck-mob-tab hidden';
+      mBtn.className = 'ck-mob-tab';
       mBtn.onclick = function () { navigateTo('requests'); };
       mBtn.innerHTML = '<svg class="vp-ico" aria-hidden="true"><use href="#i-paste"/></svg><span>Solicitações</span><span id="mobNavRequests" class="ck-mob-badge hidden bg-rose-500 text-white">0</span>';
       mobNav.appendChild(mBtn);
@@ -1244,8 +1262,8 @@
             '<div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Instrumento Solicitado *</label><input type="text" id="vrNrInst" list="vrDlQualityInsts" oninput="window.VoithRequests.onNewReqInstInput(this.value)" required placeholder="Ex: Paquímetro Digital, Micrômetro, Torquímetro..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs font-semibold"><datalist id="vrDlQualityInsts"></datalist></div>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Medidas / Faixa Necessária *</label><input type="text" id="vrNrRange" oninput="window.VoithRequests.onNewReqFilterInput()" required placeholder="Ex: 0 - 300 mm, 20 - 200 Nm" class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div><div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Área / Setor *</label><input type="text" id="vrNrArea" list="dlSetores" oninput="window.VoithRequests.onNewReqFilterInput()" required placeholder="Ex: Industrial, Ferroviária..." class="w-full px-3 py-2 bg-[#F7F9FC] dark:bg-[#061121] border border-[#DCE4EE] dark:border-[#23426B] rounded-lg text-xs"></div></div>' +
             '<div id="vrNrSuggestBox" class="vr-suggest-box space-y-2">' +
-              '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Instrumentos disponíveis compatíveis</div><span id="vrNrSuggestCount" class="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400"></span></div>' +
-              '<div id="vrNrSuggestHint" aria-live="polite" class="text-[11px] text-slate-500 dark:text-slate-400">Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.</div>' +
+              '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Instrumentos disponíveis compatíveis</div><span id="vrNrSuggestCount" class="vr-suggest-count font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400"></span></div>' +
+              '<div id="vrNrSuggestHint" aria-live="polite" class="vr-suggest-hint text-[11px] text-slate-500 dark:text-slate-400">Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.</div>' +
               '<div id="vrNrSuggestList" class="vr-suggest-list"></div>' +
               '<div id="vrNrSelectedBox" class="hidden"></div>' +
             '</div>' +
@@ -1275,12 +1293,15 @@
 
   function syncRequestsNavVisibility() {
     var allowed = canAccessRequestsPanel();
+    // O item "Solicitações" fica sempre visível (sidebar e mobile); o acesso ao
+    // painel continua protegido em navigateTo('requests'), que abre o login
+    // para visitantes ou aplica a política de hierarquia para editores.
     var navBtn = document.getElementById('navBtnRequests');
-    if (navBtn) navBtn.classList.toggle('hidden', !allowed);
+    if (navBtn) navBtn.classList.remove('hidden');
     var mobBtn = document.getElementById('mobNavBtnRequests');
     var mobNav = document.querySelector('.ck-mob-nav');
-    if (mobBtn) mobBtn.classList.toggle('hidden', !allowed);
-    if (mobNav) mobNav.classList.toggle('has-requests-tab', allowed);
+    if (mobBtn) mobBtn.classList.remove('hidden');
+    if (mobNav) mobNav.classList.add('has-requests-tab');
     if (!allowed && window.VoithDB && VoithDB.state.view === 'requests') navigateTo('command');
     if (allowed && !_reqLoaded) loadRequests(false);
   }
@@ -1543,6 +1564,10 @@
   window.navigateTo = function (view, fromBack) {
     if (view === 'requests') {
       if (!canAccessRequestsPanel()) {
+        if (!window.VoithDB || !VoithDB.isEditor()) {
+          if (typeof openLoginModal === 'function') openLoginModal();
+          return;
+        }
         showToast('Acesso restrito ao nível de hierarquia autorizado.', 'warn');
         if (typeof _origNavigateTo === 'function') _origNavigateTo('command', fromBack);
         return;

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VOITH TURBO — Solicitação de Instrumentos</title>
     <meta name="theme-color" content="#001833">
+    <meta name="description" content="Solicite um instrumento de medição para a Qualidade & Metrologia da Voith Turbo.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23001833'/%3E%3Cpath d='M13 18h10l9 22 9-22h10L36 48h-8z' fill='%2300A8E8'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./fonts/fonts.css">
     <script>
@@ -14,292 +15,916 @@
             }
         } catch (e) {}
     </script>
+    <script defer src="./modules/voith-search.js"></script>
+    <script defer src="./modules/voith-request-picker.js"></script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
         :root {
-            --bg: #F3F6FA;
-            --card: #FFFFFF;
-            --card-soft: #F7F9FC;
-            --border: #DCE4EE;
-            --text: #0F172A;
-            --muted: #64748B;
-            --navy: #001833;
-            --blue: #004C97;
-            --cyan: #00A8E8;
-            --ok: #10B981;
-            --warn: #F59E0B;
-            --danger: #E11D48;
+            --vr-bg: #edf2f8;
+            --vr-bg-glow: rgba(0, 168, 232, 0.09);
+            --vr-bg-brand-glow: rgba(0, 76, 151, 0.05);
+            --vr-surface: #ffffff;
+            --vr-surface-soft: #f5f8fc;
+            --vr-surface-muted: #eaf0f7;
+            --vr-border: rgba(13, 45, 86, 0.11);
+            --vr-border-strong: rgba(13, 45, 86, 0.18);
+            --vr-ink: #0b1f3a;
+            --vr-muted: #62758d;
+            --vr-brand: #004c97;
+            --vr-brand-deep: #00335f;
+            --vr-brand-soft: rgba(0, 76, 151, 0.09);
+            --vr-accent: #0098d8;
+            --vr-accent-bright: #38bdf8;
+            --vr-ring: rgba(0, 152, 216, 0.28);
+            --vr-shadow-sm: 0 1px 2px rgba(8, 28, 52, 0.045), 0 10px 26px -18px rgba(8, 28, 52, 0.22);
+            --vr-shadow-md: 0 22px 50px -28px rgba(8, 28, 52, 0.35), 0 2px 8px rgba(8, 28, 52, 0.05);
+            --vr-pick-sel-bg: #eff6ff;
+            --vr-ok: #059669;
+            --vr-ok-soft: rgba(16, 185, 129, 0.11);
+            --vr-ok-border: rgba(16, 185, 129, 0.28);
+            --vr-loc: #0369a1;
+            --vr-loc-soft: rgba(0, 168, 232, 0.12);
+            --vr-loc-border: rgba(0, 168, 232, 0.3);
+            --vr-warn: #b45309;
+            --vr-warn-soft: rgba(245, 158, 11, 0.14);
+            --vr-warn-border: rgba(245, 158, 11, 0.32);
+            --vr-out: #6d28d9;
+            --vr-out-soft: rgba(124, 58, 237, 0.12);
+            --vr-out-border: rgba(124, 58, 237, 0.28);
+            --vr-danger: #be123c;
+            --vr-danger-soft: rgba(225, 29, 72, 0.1);
+            --vr-danger-border: rgba(225, 29, 72, 0.32);
         }
+
         html.dark {
-            --bg: #040C18;
-            --card: #091527;
-            --card-soft: #0D1D34;
-            --border: #172E4E;
-            --text: #F1F5F9;
-            --muted: #94A3B8;
+            color-scheme: dark;
+            --vr-bg: #050d18;
+            --vr-bg-glow: rgba(56, 189, 248, 0.08);
+            --vr-bg-brand-glow: rgba(0, 76, 151, 0.16);
+            --vr-surface: #0a1729;
+            --vr-surface-soft: #0f2138;
+            --vr-surface-muted: #132a46;
+            --vr-border: rgba(125, 165, 210, 0.14);
+            --vr-border-strong: rgba(125, 165, 210, 0.25);
+            --vr-ink: #eaf2fb;
+            --vr-muted: #92a8c3;
+            --vr-brand: #38bdf8;
+            --vr-brand-deep: #0c4a7a;
+            --vr-brand-soft: rgba(56, 189, 248, 0.12);
+            --vr-accent: #38bdf8;
+            --vr-accent-bright: #7dd3fc;
+            --vr-ring: rgba(56, 189, 248, 0.3);
+            --vr-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 16px 34px -22px rgba(0, 0, 0, 0.65);
+            --vr-shadow-md: 0 28px 60px -28px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.3);
+            --vr-pick-sel-bg: #0d2342;
+            --vr-ok: #6ee7b7;
+            --vr-ok-soft: rgba(16, 185, 129, 0.14);
+            --vr-ok-border: rgba(16, 185, 129, 0.3);
+            --vr-loc: #7dd3fc;
+            --vr-loc-soft: rgba(56, 189, 248, 0.14);
+            --vr-loc-border: rgba(56, 189, 248, 0.3);
+            --vr-warn: #fcd34d;
+            --vr-warn-soft: rgba(245, 158, 11, 0.16);
+            --vr-warn-border: rgba(245, 158, 11, 0.32);
+            --vr-out: #c4b5fd;
+            --vr-out-soft: rgba(124, 58, 237, 0.2);
+            --vr-out-border: rgba(124, 58, 237, 0.35);
+            --vr-danger: #fda4af;
+            --vr-danger-soft: rgba(225, 29, 72, 0.14);
+            --vr-danger-border: rgba(244, 63, 94, 0.35);
         }
+
+        html { scroll-behavior: smooth; }
+
         body {
-            font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-            background: var(--bg);
-            color: var(--text);
             min-height: 100vh;
-            line-height: 1.45;
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--vr-bg);
+            background-image:
+                radial-gradient(1100px 520px at 88% -8%, var(--vr-bg-glow), transparent 65%),
+                radial-gradient(900px 500px at 8% 42%, var(--vr-bg-brand-glow), transparent 62%);
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: var(--vr-ink);
+            line-height: 1.5;
             -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
         }
-        .topbar {
-            background: linear-gradient(125deg, #001630 0%, #002C64 60%, #004C97 100%);
-            color: #FFFFFF;
-            padding: 16px 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+
+        ::selection { background: rgba(0, 152, 216, 0.25); }
+        .hidden { display: none !important; }
+
+        button, input, textarea, select { font: inherit; }
+        :where(button, a):focus-visible { outline: 2px solid var(--vr-accent); outline-offset: 2px; }
+        input:focus-visible, textarea:focus-visible { outline: none; }
+
+        /* ------------------------------ TOPBAR ------------------------------ */
+        .sr-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: rgba(4, 20, 38, 0.93);
+            border-bottom: 1px solid rgba(125, 185, 240, 0.14);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            backdrop-filter: blur(18px) saturate(140%);
         }
-        .topbar-inner {
-            max-width: 760px;
+        .sr-topbar-inner {
+            max-width: 1120px;
             margin: 0 auto;
+            padding: 14px 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 14px;
         }
-        .brand { display: flex; align-items: center; gap: 12px; }
-        .brand-logo {
+        .sr-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .sr-brand-logo {
             width: 40px;
             height: 40px;
             border-radius: 12px;
-            background: linear-gradient(135deg, #004C97, #00A8E8);
+            background: linear-gradient(145deg, #0068c9 0%, #00a8e8 65%, #63d7ff 100%);
+            box-shadow: 0 14px 28px -14px rgba(0, 168, 232, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.4);
             display: flex;
             align-items: center;
             justify-content: center;
             font-family: 'Space Grotesk', sans-serif;
             font-weight: 700;
             font-size: 20px;
-            color: #FFF;
-            box-shadow: 0 8px 18px rgba(0, 168, 232, 0.25);
+            color: #ffffff;
             flex-shrink: 0;
         }
-        .brand-title {
+        .sr-brand-title {
             font-family: 'Space Grotesk', sans-serif;
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 700;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.18em;
             line-height: 1.1;
+            color: #ffffff;
         }
-        .brand-sub {
-            font-size: 11px;
-            font-weight: 700;
-            color: #7DD3FC;
-            letter-spacing: 0.12em;
+        .sr-brand-sub {
+            margin-top: 3px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: 0.19em;
             text-transform: uppercase;
-            margin-top: 2px;
+            color: #6fd0f5;
         }
-        .container {
-            max-width: 760px;
-            margin: 22px auto 40px;
-            padding: 0 16px;
-        }
-        .card {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 22px;
-            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
-        }
-        .card-header {
-            margin-bottom: 18px;
-            padding-bottom: 14px;
-            border-bottom: 1px solid var(--border);
-        }
-        .pill-tag {
+        .sr-top-actions { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+        .sr-top-chip {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
+            gap: 7px;
+            padding: 7px 11px;
             border-radius: 999px;
+            border: 1px solid rgba(125, 200, 255, 0.2);
+            background: rgba(255, 255, 255, 0.055);
+            color: #cfe6fb;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .sr-top-chip::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+        }
+        .sr-icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.06);
+            color: #dcefff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        }
+        .sr-icon-btn:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(125, 211, 252, 0.45); }
+        .sr-icon-btn:active { transform: scale(0.96); }
+        .sr-icon-btn svg { width: 17px; height: 17px; }
+        html.dark .sr-icon-sun { display: none; }
+        html:not(.dark) .sr-icon-moon { display: none; }
+
+        /* ------------------------------ SHELL / HERO ------------------------------ */
+        .sr-shell {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 26px 20px 46px;
+        }
+        .sr-hero {
+            position: relative;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: minmax(0, 1.42fr) minmax(270px, 0.78fr);
+            gap: clamp(22px, 3.4vw, 38px);
+            align-items: stretch;
+            padding: clamp(24px, 3.8vw, 44px);
+            border-radius: 28px;
+            border: 1px solid rgba(125, 200, 255, 0.2);
+            background:
+                radial-gradient(700px 320px at 88% 12%, rgba(0, 168, 232, 0.32), transparent 62%),
+                linear-gradient(135deg, #04182e 0%, #082b54 56%, #0b3f79 100%);
+            box-shadow: 0 34px 80px -42px rgba(0, 44, 92, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+        }
+        .sr-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+            -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 85%);
+            mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 85%);
+            pointer-events: none;
+        }
+        .sr-hero::after {
+            content: "";
+            position: absolute;
+            right: -150px;
+            top: -170px;
+            width: 520px;
+            height: 520px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, rgba(56, 189, 248, 0) 68%);
+            pointer-events: none;
+        }
+        .sr-hero > * { position: relative; z-index: 2; min-width: 0; }
+        .sr-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1px solid rgba(125, 211, 252, 0.3);
             background: rgba(0, 168, 232, 0.14);
-            color: var(--blue);
+            color: #9fe0fb;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+        .sr-eyebrow i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+        .sr-hero h1 {
+            margin-top: 16px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2rem, 4.4vw, 3.25rem);
+            font-weight: 700;
+            line-height: 1.02;
+            letter-spacing: -0.045em;
+            text-wrap: balance;
+        }
+        .sr-hero h1 span {
+            background: linear-gradient(90deg, #7dd3fc, #38bdf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .sr-hero-copy > p {
+            margin-top: 14px;
+            max-width: 560px;
+            color: #c3dcf2;
+            font-size: 13.5px;
+            line-height: 1.65;
+        }
+        .sr-hero-steps {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 22px;
+        }
+        .sr-step-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            background: rgba(255, 255, 255, 0.065);
+            color: #dcefff;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .sr-step-pill b {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 9.5px;
+            font-weight: 800;
+            color: #56ccf2;
+        }
+        .sr-hero-panel {
+            align-self: stretch;
+            padding: 20px;
+            border-radius: 22px;
+            border: 1px solid rgba(125, 200, 255, 0.2);
+            background: linear-gradient(180deg, rgba(4, 22, 44, 0.74), rgba(2, 14, 30, 0.6));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 50px -34px rgba(0, 0, 0, 0.7);
+        }
+        .sr-hero-panel-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 13px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #9fe0fb;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+        .sr-hero-panel-head svg { width: 15px; height: 15px; }
+        .sr-flow { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+        .sr-flow li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 11px; align-items: start; }
+        .sr-flow-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 168, 232, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            color: #7dd3fc;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 10px;
+            font-weight: 800;
+        }
+        .sr-flow strong { display: block; color: #f1f8ff; font-size: 12.5px; font-weight: 700; }
+        .sr-flow span { display: block; margin-top: 2px; color: #9fbcd9; font-size: 11px; line-height: 1.5; }
+        .sr-hero-note {
+            margin-top: 16px;
+            padding-top: 13px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.13);
+            color: #8fb0d0;
+            font-size: 10.5px;
+            line-height: 1.55;
+        }
+
+        /* ------------------------------ CARD / FORM ------------------------------ */
+        .sr-card {
+            margin-top: 22px;
+            padding: clamp(20px, 3vw, 32px);
+            border-radius: 26px;
+            border: 1px solid var(--vr-border);
+            background: var(--vr-surface);
+            box-shadow: var(--vr-shadow-md);
+        }
+        .sr-card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--vr-border);
+        }
+        .sr-kicker {
+            display: block;
+            color: var(--vr-accent);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+        .sr-card-head h2,
+        .success-box h2 {
+            margin-top: 6px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(1.3rem, 2.4vw, 1.65rem);
+            font-weight: 700;
+            letter-spacing: -0.035em;
+            line-height: 1.12;
+            color: var(--vr-ink);
+        }
+        .sr-card-head p { margin-top: 6px; max-width: 560px; color: var(--vr-muted); font-size: 12.5px; }
+        .sr-secure {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+            padding: 7px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--vr-border);
+            background: var(--vr-surface-soft);
+            color: var(--vr-muted);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+        .sr-secure svg { width: 13px; height: 13px; color: var(--vr-ok); }
+
+        .sr-block + .sr-block {
+            margin-top: 26px;
+            padding-top: 24px;
+            border-top: 1px dashed var(--vr-border);
+        }
+        .sr-block-head {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 17px;
+        }
+        .sr-block-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: var(--vr-brand-soft);
+            border: 1px solid var(--vr-border);
+            color: var(--vr-brand);
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
             font-size: 10.5px;
             font-weight: 800;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            margin-bottom: 8px;
         }
-        html.dark .pill-tag { color: #38BDF8; }
-        h1 {
+        .sr-block-head h3 {
             font-family: 'Space Grotesk', sans-serif;
-            font-size: 22px;
-            font-weight: 700;
-            line-height: 1.2;
-        }
-        .subtitle { font-size: 13px; color: var(--muted); margin-top: 5px; }
-        .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
-        @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
-        .hp-field { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
-        :where(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
-        @media (max-width: 520px) {
-            .urg-btn, .btn-primary, .btn-secondary { min-height: 44px; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-        }
-        .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-        .field label {
-            font-size: 11px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--muted);
-        }
-        .req { color: var(--danger); }
-        input, select, textarea {
-            width: 100%;
-            padding: 11px 13px;
-            border-radius: 10px;
-            border: 1.5px solid var(--border);
-            background: var(--card-soft);
-            color: var(--text);
-            font-family: inherit;
             font-size: 14px;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            color: var(--vr-ink);
+        }
+        .sr-block-head span.sr-block-sub {
+            display: block;
+            margin-top: 1px;
+            color: var(--vr-muted);
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .sr-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+        .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+        .field + .field { margin-top: 16px; }
+        .sr-grid-2 .field + .field { margin-top: 0; }
+        .field label {
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: var(--vr-muted);
+        }
+        .req { color: var(--vr-danger); }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--vr-border-strong);
+            background: var(--vr-surface-soft);
+            color: var(--vr-ink);
+            font-size: 13.5px;
             font-weight: 500;
             outline: none;
-            transition: border-color 140ms ease, box-shadow 140ms ease;
+            box-shadow: inset 0 1px 2px rgba(8, 28, 52, 0.035);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
         }
-        input:focus, select:focus, textarea:focus {
-            border-color: var(--cyan);
-            box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.16);
+        html.dark input, html.dark textarea, html.dark select { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25); }
+        input::placeholder, textarea::placeholder { color: var(--vr-muted); opacity: 0.72; font-weight: 400; }
+        input:hover, textarea:hover, select:hover { border-color: var(--vr-accent); }
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--vr-accent);
+            background: var(--vr-surface);
+            box-shadow: 0 0 0 3px var(--vr-ring);
         }
-        textarea { resize: vertical; min-height: 88px; }
-        .hint { font-size: 11.5px; color: var(--muted); }
-        .urgency-group {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
+        textarea { resize: vertical; min-height: 102px; line-height: 1.55; }
+        .hint { display: block; margin-top: 7px; color: var(--vr-muted); font-size: 11.5px; line-height: 1.5; }
+
+        /* ------------------------------ PICKER ------------------------------ */
+        .sr-picker {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px solid var(--vr-border);
+            background: var(--vr-surface-soft);
+        }
+        .sr-picker-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
             gap: 8px;
         }
-        @media (min-width: 520px) {
-            .urgency-group { grid-template-columns: repeat(4, 1fr); }
-        }
-        .urg-btn {
-            padding: 10px 10px;
-            border-radius: 10px;
-            border: 1.5px solid var(--border);
-            background: var(--card-soft);
-            color: var(--text);
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
-        }
-        .urg-btn:active { transform: scale(0.97); }
-        .urg-btn.active-baixa { border-color: #10B981; background: rgba(16, 185, 129, 0.14); color: #047857; }
-        .urg-btn.active-normal { border-color: var(--blue); background: rgba(0, 76, 151, 0.12); color: var(--blue); }
-        .urg-btn.active-alta { border-color: var(--warn); background: rgba(245, 158, 11, 0.16); color: #B45309; }
-        .urg-btn.active-critica { border-color: var(--danger); background: rgba(225, 29, 72, 0.15); color: var(--danger); }
-        html.dark .urg-btn.active-baixa { color: #6EE7B7; }
-        html.dark .urg-btn.active-normal { color: #7DD3FC; }
-        html.dark .urg-btn.active-alta { color: #FCD34D; }
-        html.dark .urg-btn.active-critica { color: #FDA4AF; }
-        .btn-primary {
-            width: 100%;
-            padding: 13px 18px;
-            border: none;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #004C97, #0077CC);
-            color: #FFFFFF;
-            font-size: 14px;
+        .sr-picker-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--vr-muted);
+            font-size: 10px;
             font-weight: 800;
-            letter-spacing: 0.02em;
-            cursor: pointer;
-            box-shadow: 0 8px 20px rgba(0, 76, 151, 0.25);
-            transition: transform 110ms ease, opacity 140ms ease;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
         }
-        .btn-primary:hover { opacity: 0.94; }
-        .btn-primary:active { transform: scale(0.985); }
-        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-        .btn-secondary {
-            padding: 10px 14px;
+        .sr-picker-title svg { width: 14px; height: 14px; color: var(--vr-accent); }
+        .sr-picker-count {
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--vr-ok-soft);
+            border: 1px solid var(--vr-ok-border);
+            color: var(--vr-ok);
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 9.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .sr-picker-count:empty { display: none; }
+        .sr-picker-count.is-empty { background: var(--vr-warn-soft); border-color: var(--vr-warn-border); color: var(--vr-warn); }
+        .sr-picker-hint { margin-top: 7px; color: var(--vr-muted); font-size: 11.5px; line-height: 1.55; }
+        .sr-picker-hint.is-empty {
+            margin-top: 9px;
+            padding: 10px 12px;
             border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--card-soft);
-            color: var(--text);
+            border: 1px dashed var(--vr-warn-border);
+            background: var(--vr-warn-soft);
+            color: var(--vr-warn);
+            font-weight: 700;
+        }
+        .sr-picker-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 11px;
+            padding-right: 3px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 125, 155, 0.42) transparent;
+        }
+        .sr-picker-list:empty { display: none; margin-top: 0; }
+        .sr-picker-list::-webkit-scrollbar { width: 8px; }
+        .sr-picker-list::-webkit-scrollbar-thumb { background: rgba(100, 125, 155, 0.36); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+        .sr-pick-item {
+            width: 100%;
+            text-align: left;
+            padding: 11px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--vr-border);
+            background: var(--vr-surface);
+            color: var(--vr-ink);
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(8, 28, 52, 0.035);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+        }
+        .sr-pick-item:hover { border-color: var(--vr-accent); transform: translateY(-1px); box-shadow: var(--vr-shadow-sm); }
+        .sr-pick-item.is-selected { border-color: var(--vr-brand); background: var(--vr-pick-sel-bg); box-shadow: 0 0 0 3px var(--vr-ring); }
+        .sr-pick-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .sr-pick-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .sr-pick-code {
+            flex-shrink: 0;
+            padding: 2px 7px;
+            border-radius: 7px;
+            background: var(--vr-brand-soft);
+            color: var(--vr-brand);
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+        }
+        .sr-pick-desc {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--vr-ink);
+        }
+        .sr-pick-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; flex-shrink: 0; max-width: 48%; }
+        .sr-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            font-size: 9px;
+            font-weight: 800;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+        .sr-badge.is-ok { color: var(--vr-ok); background: var(--vr-ok-soft); border-color: var(--vr-ok-border); }
+        .sr-badge.is-loc { color: var(--vr-loc); background: var(--vr-loc-soft); border-color: var(--vr-loc-border); }
+        .sr-badge.is-noloc { color: var(--vr-warn); background: var(--vr-warn-soft); border-color: var(--vr-warn-border); }
+        .sr-badge.is-out { color: var(--vr-out); background: var(--vr-out-soft); border-color: var(--vr-out-border); }
+        .sr-pick-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px 12px;
+            margin-top: 5px;
+            color: var(--vr-muted);
+            font-size: 10.5px;
+            line-height: 1.5;
+        }
+        .sr-pick-meta strong { color: var(--vr-ink); font-weight: 700; }
+        .sr-pick-meta .sr-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+        .sr-sel-chip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 11px;
+            padding: 12px 13px;
+            border-radius: 13px;
+            border: 1px solid var(--vr-brand);
+            background: var(--vr-pick-sel-bg);
+            box-shadow: 0 0 0 3px var(--vr-ring);
+        }
+        .sr-sel-info { min-width: 0; }
+        .sr-sel-kicker { color: var(--vr-brand); font-size: 9px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+        .sr-sel-name { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 700; color: var(--vr-ink); }
+        .sr-sel-code { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--vr-brand); }
+        .sr-sel-meta { margin-top: 2px; color: var(--vr-muted); font-size: 10.5px; }
+        .sr-chip-remove {
+            flex-shrink: 0;
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--vr-border-strong);
+            background: var(--vr-surface);
+            color: var(--vr-ink);
+            font-size: 10.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: border-color 0.15s ease, color 0.15s ease;
+        }
+        .sr-chip-remove:hover { border-color: var(--vr-danger); color: var(--vr-danger); }
+
+        /* ------------------------------ URGENCY / SUBMIT ------------------------------ */
+        .urgency-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .urg-btn {
+            padding: 11px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--vr-border-strong);
+            background: var(--vr-surface-soft);
+            color: var(--vr-ink);
             font-size: 12.5px;
             font-weight: 700;
             cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
         }
+        .urg-btn:hover { border-color: var(--vr-accent); }
+        .urg-btn:active { transform: scale(0.97); }
+        .urg-btn.active-baixa { border-color: #10b981; background: rgba(16, 185, 129, 0.13); color: #047857; }
+        .urg-btn.active-normal { border-color: var(--vr-brand); background: var(--vr-brand-soft); color: var(--vr-brand); box-shadow: 0 0 0 3px var(--vr-ring); }
+        .urg-btn.active-alta { border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); color: #b45309; }
+        .urg-btn.active-critica { border-color: #e11d48; background: rgba(225, 29, 72, 0.13); color: #be123c; }
+        html.dark .urg-btn.active-baixa { color: #6ee7b7; }
+        html.dark .urg-btn.active-alta { color: #fcd34d; }
+        html.dark .urg-btn.active-critica { color: #fda4af; }
+
+        .sr-submit-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 26px;
+            padding-top: 24px;
+            border-top: 1px solid var(--vr-border);
+        }
+        .sr-submit-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            flex: 1;
+            min-width: 220px;
+            color: var(--vr-muted);
+            font-size: 11.5px;
+            line-height: 1.55;
+        }
+        .sr-submit-note svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 1px; color: var(--vr-ok); }
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 46px;
+            padding: 13px 22px;
+            border: none;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #004c97, #0077cc 60%, #0098d8);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.015em;
+            cursor: pointer;
+            box-shadow: 0 16px 30px -16px rgba(0, 119, 204, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+        .btn-primary:hover { filter: brightness(1.07); }
+        .btn-primary:active { transform: scale(0.985); }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
+        .btn-primary svg { width: 16px; height: 16px; }
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 10px 16px;
+            border-radius: 11px;
+            border: 1px solid var(--vr-border-strong);
+            background: var(--vr-surface-soft);
+            color: var(--vr-ink);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-secondary:hover { border-color: var(--vr-accent); background: var(--vr-surface); }
+
         .alert-err {
             display: none;
-            padding: 11px 14px;
-            border-radius: 10px;
-            background: rgba(225, 29, 72, 0.12);
-            border: 1px solid rgba(225, 29, 72, 0.35);
-            color: #BE123C;
+            margin-bottom: 20px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--vr-danger-border);
+            background: var(--vr-danger-soft);
+            color: var(--vr-danger);
             font-size: 12.5px;
             font-weight: 700;
-            margin-bottom: 14px;
+            line-height: 1.5;
         }
-        html.dark .alert-err { color: #FDA4AF; }
-        .success-box { display: none; text-align: center; padding: 14px 6px; }
+
+        /* ------------------------------ SUCCESS ------------------------------ */
+        .success-box { display: none; text-align: center; padding: 16px 4px 4px; }
         .success-icon {
-            width: 58px;
-            height: 58px;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 14px;
             border-radius: 50%;
-            background: rgba(16, 185, 129, 0.15);
-            color: #10B981;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 12px;
-            font-size: 28px;
-            font-weight: 800;
+            background: var(--vr-ok-soft);
+            border: 1px solid var(--vr-ok-border);
+            color: var(--vr-ok);
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.05);
         }
+        .success-icon svg { width: 30px; height: 30px; }
+        .success-box > .subtitle { margin: 8px auto 0; max-width: 460px; color: var(--vr-muted); font-size: 13px; }
         .proto-badge {
             display: inline-block;
-            margin: 10px 0 16px;
-            padding: 7px 14px;
-            border-radius: 10px;
-            background: var(--card-soft);
-            border: 1px dashed var(--cyan);
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--blue);
-        }
-        html.dark .proto-badge { color: #38BDF8; }
-        .summary-list {
-            text-align: left;
-            background: var(--card-soft);
-            border: 1px solid var(--border);
+            margin: 16px 0 18px;
+            padding: 9px 16px;
             border-radius: 12px;
-            padding: 14px;
-            font-size: 13px;
-            margin-bottom: 16px;
-            display: grid;
-            gap: 6px;
+            border: 1px dashed var(--vr-accent);
+            background: var(--vr-surface-soft);
+            color: var(--vr-brand);
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
         }
+        .summary-list {
+            max-width: 640px;
+            margin: 0 auto 20px;
+            padding: 16px;
+            display: grid;
+            gap: 7px;
+            text-align: left;
+            border-radius: 16px;
+            border: 1px solid var(--vr-border);
+            background: var(--vr-surface-soft);
+            color: var(--vr-ink);
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+        .summary-list strong { color: var(--vr-muted); font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+        .sr-success-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
         .footer-note {
+            margin-top: 22px;
             text-align: center;
-            margin-top: 18px;
-            font-size: 11.5px;
-            color: var(--muted);
+            color: var(--vr-muted);
+            font-size: 10.5px;
+            letter-spacing: 0.06em;
+        }
+        .footer-note strong { color: var(--vr-brand); font-family: 'Space Grotesk', sans-serif; letter-spacing: 0.14em; }
+
+        .hp-field { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+
+        @media (max-width: 900px) {
+            .sr-hero { grid-template-columns: 1fr; }
+            .sr-hero-panel { max-width: 560px; }
+        }
+        @media (max-width: 700px) {
+            .sr-shell { padding: 18px 14px 36px; }
+            .sr-topbar-inner { padding: 12px 14px; }
+            .sr-hero-panel { display: none; }
+            .sr-card { border-radius: 22px; }
+            .sr-grid-2 { grid-template-columns: 1fr; }
+            .sr-card-head { flex-direction: column; gap: 12px; }
+            .sr-secure { align-self: flex-start; }
+            .sr-submit-row { align-items: stretch; }
+            .sr-submit-row .btn-primary { width: 100%; }
+        }
+        @media (max-width: 560px) {
+            .sr-top-chip { display: none; }
+            .sr-eyebrow { font-size: 8.5px; letter-spacing: 0.09em; padding: 5px 9px; white-space: nowrap; }
+            .sr-brand-title { font-size: 14px; letter-spacing: 0.14em; }
+            .sr-brand-sub { font-size: 7.5px; letter-spacing: 0.15em; }
+            .sr-hero { padding: 22px 18px; border-radius: 22px; }
+            .sr-hero-copy > p { font-size: 12.5px; }
+            .sr-step-pill { font-size: 10.5px; padding: 7px 10px; }
+            .sr-hero-panel { padding: 16px; border-radius: 18px; }
+            .sr-card { padding: 18px 15px; }
+            .sr-pick-top { flex-direction: column; gap: 6px; }
+            .sr-pick-badges { justify-content: flex-start; max-width: none; }
+            .sr-pick-desc { white-space: normal; }
+            .sr-sel-chip { align-items: flex-start; flex-direction: column; }
+            .urgency-group { grid-template-columns: repeat(2, 1fr); }
+            .urg-btn, .btn-primary, .btn-secondary, .sr-chip-remove { min-height: 44px; }
+            .sr-success-actions .btn-primary, .sr-success-actions .btn-secondary { width: 100%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
+        @media print {
+            .sr-topbar, .sr-hero, .footer-note, .sr-card-head, #requestForm { display: none !important; }
+            body { background: #ffffff !important; color: #0b1f3a !important; }
+            .sr-shell { max-width: none; padding: 0; }
+            .sr-card { margin: 0; border: 0; box-shadow: none; padding: 0; }
         }
     </style>
 </head>
 <body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand">
-                <div class="brand-logo">V</div>
+    <header class="sr-topbar">
+        <div class="sr-topbar-inner">
+            <div class="sr-brand">
+                <div class="sr-brand-logo" aria-hidden="true">V</div>
                 <div>
-                    <div class="brand-title">VOITH TURBO</div>
-                    <div class="brand-sub">Metrologia • Solicitação de Instrumentos</div>
+                    <div class="sr-brand-title">VOITH TURBO</div>
+                    <div class="sr-brand-sub">Metrologia • Solicitação de Instrumentos</div>
                 </div>
+            </div>
+            <div class="sr-top-actions">
+                <span class="sr-top-chip">Canal de atendimento</span>
+                <button type="button" id="themeToggleBtn" class="sr-icon-btn" aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Alternar tema claro e escuro">
+                    <svg class="sr-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <svg class="sr-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+                </button>
             </div>
         </div>
     </header>
 
-    <main class="container">
-        <section class="card">
-            <div class="card-header">
-                <span class="pill-tag">Qualidade &amp; Metrologia • Atendimento à Fábrica</span>
-                <h1>Solicitação de Instrumentos</h1>
-                <p class="subtitle">Preencha os dados abaixo para requisitar um instrumento sob posse da Qualidade.</p>
+    <main class="sr-shell">
+        <section class="sr-hero" aria-labelledby="pageTitle">
+            <div class="sr-hero-copy">
+                <span class="sr-eyebrow">Qualidade &amp; Metrologia <i></i> Atendimento à Fábrica</span>
+                <h1 id="pageTitle">Solicitação de <span>Instrumentos</span></h1>
+                <p>Informe o que você precisa medir. A equipe de Metrologia confere a disponibilidade, separa o instrumento adequado e registra seu pedido na fila de atendimento.</p>
+                <div class="sr-hero-steps" aria-label="Resumo do processo">
+                    <span class="sr-step-pill"><b>01</b> Escolha o instrumento</span>
+                    <span class="sr-step-pill"><b>02</b> Envie a solicitação</span>
+                    <span class="sr-step-pill"><b>03</b> Retire com a Qualidade</span>
+                </div>
+            </div>
+            <aside class="sr-hero-panel" aria-label="Como funciona">
+                <div class="sr-hero-panel-head">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    Fluxo de atendimento
+                </div>
+                <ol class="sr-flow">
+                    <li>
+                        <span class="sr-flow-num">01</span>
+                        <div><strong>Descreva a medição</strong><span>Instrumento, faixa necessária e o setor onde será usado.</span></div>
+                    </li>
+                    <li>
+                        <span class="sr-flow-num">02</span>
+                        <div><strong>Confira as opções disponíveis</strong><span>Mostramos apenas instrumentos em dia, sem cautela e compatíveis.</span></div>
+                    </li>
+                    <li>
+                        <span class="sr-flow-num">03</span>
+                        <div><strong>Acompanhe pelo protocolo</strong><span>A Qualidade recebe o pedido na hora e organiza a entrega.</span></div>
+                    </li>
+                </ol>
+                <p class="sr-hero-note">Se não houver um instrumento compatível, envie a solicitação mesmo assim: a equipe indicará a melhor alternativa.</p>
+            </aside>
+        </section>
+
+        <section class="sr-card" aria-labelledby="formTitle">
+            <div class="sr-card-head">
+                <div>
+                    <span class="sr-kicker">Formulário de solicitação</span>
+                    <h2 id="formTitle">Dados da solicitação</h2>
+                    <p>Campos marcados com <span class="req">*</span> são obrigatórios. O preenchimento leva menos de dois minutos.</p>
+                </div>
+                <span class="sr-secure">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                    Envio protegido
+                </span>
             </div>
 
             <div id="formErrorBox" class="alert-err" role="alert" aria-live="assertive"></div>
@@ -309,77 +934,128 @@
                     <label for="reqWebsite">Não preencha este campo</label>
                     <input type="text" id="reqWebsite" name="website" tabindex="-1" autocomplete="off">
                 </div>
-                <div class="grid-2">
-                    <div class="field">
-                        <label for="reqName">Seu Nome <span class="req">*</span></label>
-                        <input type="text" id="reqName" required maxlength="120" placeholder="Ex: Carlos Silva" autocomplete="name">
+
+                <div class="sr-block">
+                    <div class="sr-block-head">
+                        <span class="sr-block-num">01</span>
+                        <div>
+                            <h3>Quem está solicitando</h3>
+                            <span class="sr-block-sub">Para identificarmos você e registrarmos a entrega.</span>
+                        </div>
+                    </div>
+                    <div class="sr-grid-2">
+                        <div class="field">
+                            <label for="reqName">Seu Nome <span class="req">*</span></label>
+                            <input type="text" id="reqName" required maxlength="120" placeholder="Ex: Carlos Silva" autocomplete="name">
+                        </div>
+                        <div class="field">
+                            <label for="reqBadge">Matrícula / Registro <span class="req">*</span></label>
+                            <input type="text" id="reqBadge" required maxlength="30" placeholder="Ex: 10452" inputmode="numeric">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sr-block">
+                    <div class="sr-block-head">
+                        <span class="sr-block-num">02</span>
+                        <div>
+                            <h3>Qual instrumento você precisa</h3>
+                            <span class="sr-block-sub">Digite o tipo de instrumento, a faixa de medição e o setor para ver as opções compatíveis.</span>
+                        </div>
                     </div>
                     <div class="field">
-                        <label for="reqBadge">Matrícula / Registro <span class="req">*</span></label>
-                        <input type="text" id="reqBadge" required maxlength="30" placeholder="Ex: 10452" inputmode="numeric">
+                        <label for="reqInstrument">Instrumento Solicitado <span class="req">*</span></label>
+                        <input type="text" id="reqInstrument" required maxlength="140" placeholder="Ex: Paquímetro Digital, Micrômetro Externo, Torquímetro..." autocomplete="off">
+                        <span class="hint">Digite o nome ou código do instrumento. A lista de compatíveis aparece abaixo.</span>
+                    </div>
+
+                    <div id="instSuggestBox" class="sr-picker">
+                        <div class="sr-picker-head">
+                            <div class="sr-picker-title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m7 12 3 3 7-7"/></svg>
+                                Instrumentos disponíveis compatíveis
+                            </div>
+                            <span id="instSuggestCount" class="sr-picker-count" aria-live="polite"></span>
+                        </div>
+                        <p id="instSuggestHint" class="sr-picker-hint" aria-live="polite">Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.</p>
+                        <div id="instSuggestList" class="sr-picker-list" role="group" aria-label="Instrumentos disponíveis compatíveis"></div>
+                        <div id="selectedInstBox" class="hidden"></div>
+                    </div>
+
+                    <div class="sr-grid-2" style="margin-top: 16px;">
+                        <div class="field">
+                            <label for="reqRange">Medidas / Faixa Necessária <span class="req">*</span></label>
+                            <input type="text" id="reqRange" required maxlength="120" placeholder="Ex: 0 - 300 mm, 25 - 50 mm, 20 - 200 Nm">
+                        </div>
+                        <div class="field">
+                            <label for="reqArea">Área / Setor <span class="req">*</span></label>
+                            <input type="text" id="reqArea" list="dlVoithAreas" required maxlength="100" placeholder="Ex: Industrial, Ferroviária, Montagem...">
+                            <datalist id="dlVoithAreas">
+                                <option value="Voith Turbo (Industrial)">
+                                <option value="Voith Turbo (Ferroviária)">
+                                <option value="Voith Turbo (Qualidade)">
+                                <option value="Usinagem">
+                                <option value="Montagem">
+                                <option value="Manutenção">
+                                <option value="Recebimento / Inspeção">
+                                <option value="Bancada de Testes">
+                            </datalist>
+                        </div>
                     </div>
                 </div>
 
-                <div class="field">
-                    <label for="reqInstrument">Instrumento Solicitado <span class="req">*</span></label>
-                    <input type="text" id="reqInstrument" list="dlQualityInstruments" required maxlength="140" placeholder="Ex: Paquímetro Digital, Micrômetro Externo, Torquímetro...">
-                    <datalist id="dlQualityInstruments"></datalist>
-                    <span class="hint" id="instSuggestHint">Digite o nome ou código do instrumento.</span>
-                </div>
-
-                <div class="grid-2">
+                <div class="sr-block">
+                    <div class="sr-block-head">
+                        <span class="sr-block-num">03</span>
+                        <div>
+                            <h3>Detalhes e prioridade</h3>
+                            <span class="sr-block-sub">Conte o que será medido e defina a urgência do atendimento.</span>
+                        </div>
+                    </div>
                     <div class="field">
-                        <label for="reqRange">Medidas / Faixa Necessária <span class="req">*</span></label>
-                        <input type="text" id="reqRange" required maxlength="120" placeholder="Ex: 0 - 300 mm, 25 - 50 mm, 20 - 200 Nm">
+                        <label for="reqReason">Motivo da Solicitação <span class="req">*</span></label>
+                        <textarea id="reqReason" required maxlength="1200" placeholder="Ex: Medição de eixo da ordem 45812 / conferência de folga de rolamento na bancada P1..."></textarea>
                     </div>
-                    <div class="field">
-                        <label for="reqArea">Área / Setor <span class="req">*</span></label>
-                        <input type="text" id="reqArea" list="dlVoithAreas" required maxlength="100" placeholder="Ex: Industrial, Ferroviária, Montagem...">
-                        <datalist id="dlVoithAreas">
-                            <option value="Voith Turbo (Industrial)">
-                            <option value="Voith Turbo (Ferroviária)">
-                            <option value="Voith Turbo (Qualidade)">
-                            <option value="Usinagem">
-                            <option value="Montagem">
-                            <option value="Manutenção">
-                            <option value="Recebimento / Inspeção">
-                            <option value="Bancada de Testes">
-                        </datalist>
+                    <div class="field" style="margin-top: 16px;">
+                        <label id="urgencyLabel">Prioridade</label>
+                        <div class="urgency-group" role="group" aria-labelledby="urgencyLabel">
+                            <button type="button" class="urg-btn" data-urg="Baixa" aria-pressed="false">Baixa</button>
+                            <button type="button" class="urg-btn active-normal" data-urg="Normal" aria-pressed="true">Normal</button>
+                            <button type="button" class="urg-btn" data-urg="Alta" aria-pressed="false">Alta</button>
+                            <button type="button" class="urg-btn" data-urg="Crítica" aria-pressed="false">Crítica</button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="field">
-                    <label for="reqReason">Motivo da Solicitação <span class="req">*</span></label>
-                    <textarea id="reqReason" required maxlength="1200" placeholder="Ex: Medição de eixo da ordem 45812 / conferência de folga de rolamento na bancada P1..."></textarea>
-                </div>
-
-                <div class="field">
-                    <label>Prioridade</label>
-                    <div class="urgency-group" role="group" aria-label="Prioridade da solicitação">
-                        <button type="button" class="urg-btn" data-urg="Baixa" aria-pressed="false">Baixa</button>
-                        <button type="button" class="urg-btn active-normal" data-urg="Normal" aria-pressed="true">Normal</button>
-                        <button type="button" class="urg-btn" data-urg="Alta" aria-pressed="false">Alta</button>
-                        <button type="button" class="urg-btn" data-urg="Crítica" aria-pressed="false">Crítica</button>
+                <div class="sr-submit-row">
+                    <div class="sr-submit-note">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                        Ao enviar, você recebe um protocolo para acompanhar o pedido com a Qualidade &amp; Metrologia.
                     </div>
+                    <button type="submit" id="submitBtn" class="btn-primary">
+                        Enviar solicitação de instrumento
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    </button>
                 </div>
-
-                <button type="submit" id="submitBtn" class="btn-primary">Enviar solicitação de instrumento</button>
             </form>
 
             <div id="successBox" class="success-box" role="status" aria-live="polite">
-                <div class="success-icon" aria-hidden="true">✓</div>
-                <h2>Solicitação Registrada!</h2>
+                <div class="success-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+                </div>
+                <span class="sr-kicker">Protocolo gerado</span>
+                <h2>Solicitação registrada!</h2>
                 <p class="subtitle">A equipe da Qualidade já recebeu o seu pedido.</p>
                 <div id="successProto" class="proto-badge">SOL-0000</div>
                 <div id="successSummary" class="summary-list"></div>
-                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                <div class="sr-success-actions">
                     <button type="button" id="copySummaryBtn" class="btn-secondary">Copiar Resumo (Teams / WhatsApp)</button>
-                    <button type="button" id="newRequestBtn" class="btn-primary" style="width:auto; padding:10px 20px;">Nova Solicitação</button>
+                    <button type="button" id="newRequestBtn" class="btn-primary">Nova Solicitação</button>
                 </div>
             </div>
         </section>
 
-        <div class="footer-note">VOITH TURBO — Precision Metrology OS</div>
+        <div class="footer-note"><strong>VOITH TURBO</strong> — Precision Metrology OS</div>
     </main>
 
     <script>
@@ -395,10 +1071,85 @@
         var MIN_FILL_MS = 1200;
         var SUBMIT_COOLDOWN_MS = 20000;
 
+        var _instruments = [];
+        var _instrumentsLoaded = false;
+        var _instrumentsLoadFailed = false;
+        var _selectedInstrumentKey = null;
+        var _suggestTimer = null;
+        var _submitBtnHtml = '';
+
         function escHtml(v) {
             return String(v == null ? '' : v)
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function normStrLite(v) {
+            return String(v == null ? '' : v)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function parseDateBRValue(str) {
+            var s = String(str == null ? '' : str).trim();
+            if (!s || s === '-' || s.toUpperCase() === 'N/A' || s.toUpperCase() === 'S/D') return null;
+            var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/);
+            if (m) {
+                var yr = Number(m[3]);
+                if (yr < 100) yr += 2000;
+                var mon = Number(m[2]);
+                var day = Number(m[1]);
+                if (mon < 1 || mon > 12 || day < 1 || day > 31) return null;
+                var d = new Date(yr, mon - 1, day, 12, 0, 0);
+                if (isNaN(d.getTime()) || d.getDate() !== day || d.getMonth() !== mon - 1) return null;
+                return d;
+            }
+            m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) {
+                var yr2 = Number(m[1]), mon2 = Number(m[2]), day2 = Number(m[3]);
+                var d2 = new Date(yr2, mon2 - 1, day2, 12, 0, 0);
+                if (isNaN(d2.getTime()) || d2.getDate() !== day2 || d2.getMonth() !== mon2 - 1) return null;
+                return d2;
+            }
+            m = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+            if (m) {
+                var day3 = Number(m[1]), mon3 = Number(m[2]), yr3 = Number(m[3]);
+                if (mon3 < 1 || mon3 > 12 || day3 < 1 || day3 > 31) return null;
+                var d3 = new Date(yr3, mon3 - 1, day3, 12, 0, 0);
+                if (isNaN(d3.getTime()) || d3.getDate() !== day3 || d3.getMonth() !== mon3 - 1) return null;
+                return d3;
+            }
+            return null;
+        }
+
+        function daysBetweenDates(a, b) {
+            if (!a || !b) return null;
+            var d1 = new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12, 0, 0);
+            var d2 = new Date(b.getFullYear(), b.getMonth(), b.getDate(), 12, 0, 0);
+            return Math.round((d2.getTime() - d1.getTime()) / 86400000);
+        }
+
+        // Mesma regra do getEffectiveStatus do app principal, suficiente para a
+        // página pública calcular o status a partir da validade (proxCal).
+        function getEffectiveStatusPublic(item, refDate) {
+            var raw = normStrLite(item && item.status);
+            if (raw.indexOf('reparo') !== -1 || raw.indexOf('manutenc') !== -1) return 'EM REPARO';
+            if (raw.indexOf('aguard') !== -1) return 'AGUARDANDO CALIBRAÇÃO';
+            if (raw.indexOf('pendenc') !== -1) return 'PENDÊNCIA DE DATA';
+            var ref = refDate || new Date();
+            var dt = parseDateBRValue(item && item.proxCal);
+            if (!dt) {
+                if (raw && raw !== 'auto' && raw !== 'em dia' && raw !== 'vencida' && raw !== 'proxima do vencimento') {
+                    return String(item.status).toUpperCase();
+                }
+                return 'PENDÊNCIA DE DATA';
+            }
+            var diff = daysBetweenDates(ref, dt);
+            if (diff < 0) return 'VENCIDA';
+            if (diff <= 30) return 'PRÓXIMA DO VENCIMENTO';
+            return 'EM DIA';
         }
 
         function buildHeaders(extra) {
@@ -427,6 +1178,218 @@
             });
         }
 
+        function getInstrumentKey(it) {
+            if (!it) return '';
+            if (it.id != null && String(it.id) !== '') return String(it.id);
+            return String(it.code || '');
+        }
+
+        function findInstrumentByKey(key) {
+            if (key == null) return null;
+            var k = String(key);
+            for (var i = 0; i < _instruments.length; i++) {
+                if (getInstrumentKey(_instruments[i]) === k) return _instruments[i];
+            }
+            return null;
+        }
+
+        function getRangeText(it) {
+            return [it && it.min, it && it.max].filter(function (v) {
+                return v != null && String(v).trim() !== '';
+            }).join(' ~ ');
+        }
+
+        function clearSelectedInstrument() {
+            _selectedInstrumentKey = null;
+            renderInstrumentSuggestions();
+            var instInp = document.getElementById('reqInstrument');
+            if (instInp) {
+                try { instInp.focus({ preventScroll: true }); } catch (e) { instInp.focus(); }
+            }
+        }
+
+        function pickInstrument(key) {
+            var it = findInstrumentByKey(key);
+            if (!it) return;
+            _selectedInstrumentKey = String(key);
+            renderInstrumentSuggestions(true);
+            // Mantém o foco no cartão recém-selecionado (navegação por teclado).
+            var listEl = document.getElementById('instSuggestList');
+            if (!listEl) return;
+            var candidates = listEl.querySelectorAll('[data-inst-key]');
+            for (var i = 0; i < candidates.length; i++) {
+                if (candidates[i].getAttribute('data-inst-key') === _selectedInstrumentKey) {
+                    try { candidates[i].focus({ preventScroll: true }); } catch (e) { candidates[i].focus(); }
+                    break;
+                }
+            }
+        }
+
+        function renderSelectedInstrument(inst) {
+            var box = document.getElementById('selectedInstBox');
+            if (!box) return;
+            if (!inst) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            var local = String(inst.local || '').trim();
+            var rangeTxt = getRangeText(inst);
+            box.classList.remove('hidden');
+            box.innerHTML =
+                '<div class="sr-sel-chip">' +
+                    '<div class="sr-sel-info">' +
+                        '<div class="sr-sel-kicker">Instrumento selecionado</div>' +
+                        '<div class="sr-sel-name"><span class="sr-sel-code">' + escHtml(inst.code || '') + '</span> — ' + escHtml(inst.desc || '') + '</div>' +
+                        '<div class="sr-sel-meta">' +
+                            (rangeTxt ? 'Faixa ' + escHtml(rangeTxt) + ' • ' : '') +
+                            (inst.setor ? 'Setor ' + escHtml(inst.setor) + ' • ' : '') +
+                            (local ? 'Local: ' + escHtml(local) : 'Sem local') +
+                        '</div>' +
+                    '</div>' +
+                    '<button type="button" class="sr-chip-remove" onclick="clearSelectedInstrument()">Remover</button>' +
+                '</div>';
+        }
+
+        function scheduleInstrumentSuggestions() {
+            if (_suggestTimer) {
+                clearTimeout(_suggestTimer);
+                _suggestTimer = null;
+            }
+            _suggestTimer = setTimeout(function () {
+                _suggestTimer = null;
+                renderInstrumentSuggestions();
+            }, 160);
+        }
+
+        function setInstrumentHint(text, isEmpty) {
+            var hintEl = document.getElementById('instSuggestHint');
+            var countEl = document.getElementById('instSuggestCount');
+            if (hintEl) {
+                hintEl.textContent = text || '';
+                hintEl.classList.toggle('is-empty', Boolean(isEmpty));
+            }
+            if (countEl) countEl.classList.toggle('is-empty', Boolean(isEmpty));
+        }
+
+        function renderInstrumentSuggestions(preserveScroll) {
+            var listEl = document.getElementById('instSuggestList');
+            if (!listEl) return;
+            var countEl = document.getElementById('instSuggestCount');
+            var instInp = document.getElementById('reqInstrument');
+            var rangeInp = document.getElementById('reqRange');
+            var areaInp = document.getElementById('reqArea');
+            var prevScroll = preserveScroll ? (listEl.scrollTop || 0) : 0;
+
+            var input = {
+                instrument: instInp ? instInp.value : '',
+                range: rangeInp ? rangeInp.value : '',
+                area: areaInp ? areaInp.value : ''
+            };
+            var picker = window.VoithRequestPicker;
+            if (!picker || typeof picker.suggest !== 'function') {
+                _selectedInstrumentKey = null;
+                setInstrumentHint('Nenhum instrumento disponível para consulta automática no momento. Você ainda pode digitar o instrumento e enviar a solicitação.', true);
+                if (countEl) countEl.textContent = '0 disponíveis';
+                listEl.innerHTML = '';
+                renderSelectedInstrument(null);
+                return;
+            }
+
+            var spec = typeof picker.buildSpec === 'function' ? picker.buildSpec(input) : null;
+            if (spec && !spec.ready) {
+                _selectedInstrumentKey = null;
+                setInstrumentHint('Preencha o instrumento, as medidas ou o setor para ver instrumentos em dia, livres e localizados.', false);
+                if (countEl) countEl.textContent = '';
+                listEl.innerHTML = '';
+                renderSelectedInstrument(null);
+                return;
+            }
+
+            if (!_instrumentsLoaded) {
+                _selectedInstrumentKey = null;
+                if (_instrumentsLoadFailed) {
+                    setInstrumentHint('Nenhum instrumento disponível no momento: não foi possível carregar a base de instrumentos. Você ainda pode digitar o instrumento e enviar a solicitação.', true);
+                    if (countEl) countEl.textContent = '0 disponíveis';
+                } else {
+                    setInstrumentHint('Carregando instrumentos disponíveis...', false);
+                    if (countEl) countEl.textContent = '';
+                }
+                listEl.innerHTML = '';
+                renderSelectedInstrument(null);
+                return;
+            }
+
+            if (!_instruments.length) {
+                _selectedInstrumentKey = null;
+                setInstrumentHint('Nenhum instrumento disponível na base de Metrologia no momento. Você ainda pode enviar a solicitação; a equipe indicará outra unidade.', true);
+                if (countEl) countEl.textContent = '0 disponíveis';
+                listEl.innerHTML = '';
+                renderSelectedInstrument(null);
+                return;
+            }
+
+            var result = picker.suggest(_instruments, input, {
+                refDate: new Date(),
+                getStatus: getEffectiveStatusPublic,
+                limit: 12
+            });
+            var matches = (result && result.matches) || [];
+            var selectedEntry = null;
+            if (_selectedInstrumentKey != null) {
+                selectedEntry = matches.find(function (m) {
+                    return m && m.instrument && getInstrumentKey(m.instrument) === _selectedInstrumentKey;
+                }) || null;
+                if (!selectedEntry) _selectedInstrumentKey = null;
+            }
+            renderSelectedInstrument(selectedEntry ? selectedEntry.instrument : null);
+
+            if (!matches.length) {
+                setInstrumentHint('Nenhum instrumento disponível: não há instrumento em dia e livre compatível com os filtros informados. Você ainda pode enviar a solicitação; a equipe de metrologia indicará outra unidade.', true);
+                if (countEl) countEl.textContent = '0 disponíveis';
+                listEl.innerHTML = '';
+                return;
+            }
+
+            if (result.relaxedSector) {
+                setInstrumentHint('Nenhum instrumento disponível no setor informado. Exibindo ' + matches.length + ' opção(ões) em outros setores — confira antes de selecionar.', false);
+            } else {
+                setInstrumentHint('Instrumentos em dia e livres compatíveis. Os localizados aparecem primeiro; selecione um para vincular o código à solicitação.', false);
+            }
+            if (countEl) countEl.textContent = matches.length + ' de ' + (result.total || matches.length);
+
+            listEl.innerHTML = matches.map(function (entry) {
+                var it = entry.instrument || {};
+                var key = getInstrumentKey(it);
+                var sel = _selectedInstrumentKey != null && key === _selectedInstrumentKey;
+                var eff = getEffectiveStatusPublic(it);
+                var local = String(it.local || '').trim();
+                var rangeTxt = getRangeText(it);
+                var badges = '<span class="sr-badge is-ok">' + escHtml(eff || 'EM DIA') + '</span>';
+                badges += entry.located
+                    ? '<span class="sr-badge is-loc">Localizado</span>'
+                    : '<span class="sr-badge is-noloc">Sem local</span>';
+                if (entry.outsideSector) badges += '<span class="sr-badge is-out">Outro setor</span>';
+                return '<button type="button" class="sr-pick-item' + (sel ? ' is-selected' : '') + '" data-inst-key="' + escHtml(key) + '" aria-pressed="' + (sel ? 'true' : 'false') + '">' +
+                    '<div class="sr-pick-top">' +
+                        '<div class="sr-pick-main">' +
+                            '<span class="sr-pick-code">' + escHtml(it.code || '') + '</span>' +
+                            '<span class="sr-pick-desc">' + escHtml(it.desc || '') + '</span>' +
+                        '</div>' +
+                        '<div class="sr-pick-badges">' + badges + '</div>' +
+                    '</div>' +
+                    '<div class="sr-pick-meta">' +
+                        (rangeTxt ? '<span>Faixa: <strong class="sr-mono">' + escHtml(rangeTxt) + '</strong></span>' : '') +
+                        (it.setor ? '<span>Setor: <strong>' + escHtml(it.setor) + '</strong></span>' : '') +
+                        '<span>Local: <strong>' + escHtml(local || 'Sem local') + '</strong></span>' +
+                        (it.proxCal ? '<span>Validade: <strong class="sr-mono">' + escHtml(it.proxCal) + '</strong></span>' : '') +
+                    '</div>' +
+                '</button>';
+            }).join('');
+
+            if (preserveScroll) listEl.scrollTop = prevScroll;
+        }
+
         async function loadInstrumentSuggestions() {
             try {
                 var r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/voith_load_state', {
@@ -434,35 +1397,16 @@
                     headers: buildHeaders(),
                     body: '{}'
                 });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
                 var data = await r.json();
-                if (!data || !Array.isArray(data.instrumentsData)) return;
-
-                var list = data.instrumentsData;
-                var qualItems = list.filter(function (i) {
-                    var hay = (String(i.setor || '') + ' ' + String(i.local || '') + ' ' + String(i.custodyHolder || '')).toLowerCase();
-                    return hay.indexOf('qualidade') !== -1 || hay.indexOf('metrolog') !== -1 || hay.indexOf('lab') !== -1;
-                });
-                var source = qualItems.length ? qualItems : list;
-
-                var dl = document.getElementById('dlQualityInstruments');
-                if (dl) {
-                    dl.textContent = '';
-                    source.forEach(function (i) {
-                        var faixa = [i.min, i.max].filter(Boolean).join(' ~ ');
-                        var lbl = i.code + ' — ' + i.desc + (faixa ? ' (' + faixa + ')' : '');
-                        var opt = document.createElement('option');
-                        opt.value = lbl;
-                        dl.appendChild(opt);
-                    });
-                }
-
-                var hint = document.getElementById('instSuggestHint');
-                if (hint) {
-                    hint.textContent = qualItems.length
-                        ? (qualItems.length + ' instrumento(s) da Qualidade disponíveis para sugestão rápida (ou digite livremente).')
-                        : 'Digite o nome ou código do instrumento desejado.';
-                }
-            } catch (e) {}
+                if (!data || !Array.isArray(data.instrumentsData)) throw new Error('Resposta inválida');
+                _instruments = data.instrumentsData;
+                _instrumentsLoaded = true;
+                _instrumentsLoadFailed = false;
+            } catch (e) {
+                _instrumentsLoadFailed = true;
+            }
+            renderInstrumentSuggestions();
         }
 
         function generateProtocol() {
@@ -515,14 +1459,35 @@
                 return;
             }
 
+            var selectedInst = findInstrumentByKey(_selectedInstrumentKey);
+            if (selectedInst && window.VoithRequestPicker && typeof window.VoithRequestPicker.isEligible === 'function') {
+                var stillOk = false;
+                try {
+                    stillOk = window.VoithRequestPicker.isEligible(selectedInst, {
+                        refDate: new Date(),
+                        getStatus: getEffectiveStatusPublic
+                    });
+                } catch (e) { stillOk = false; }
+                if (!stillOk) {
+                    _selectedInstrumentKey = null;
+                    renderInstrumentSuggestions();
+                    errBox.textContent = 'O instrumento selecionado não está mais disponível (precisa estar em dia e sem cautela). Selecione outra opção ou envie sem vínculo.';
+                    errBox.style.display = 'block';
+                    return;
+                }
+            }
+
+            var selectedCode = selectedInst ? String(selectedInst.code || '').trim().toUpperCase() : '';
             var codeMatch = instRaw.match(/^([A-Z]{1,4}\d{3,8})/i);
+            var codeToSend = selectedCode || (codeMatch ? codeMatch[1].toUpperCase() : '');
+            var instrumentDisplay = instRaw + (codeToSend ? ' • Código ' + codeToSend : '');
             var proto = generateProtocol();
             var payload = {
                 protocol: proto,
                 requester_name: name,
                 requester_badge: badge,
                 instrument_name: instRaw,
-                instrument_code: codeMatch ? codeMatch[1].toUpperCase() : '',
+                instrument_code: codeToSend,
                 measurement_range: range,
                 area_sector: area,
                 reason: reason,
@@ -549,7 +1514,7 @@
                     '*VOITH TURBO — SOLICITAÇÃO DE INSTRUMENTO*',
                     'Protocolo: *' + proto + '*',
                     'Solicitante: *' + name + '*' + (badge ? ' (Matr. ' + badge + ')' : ''),
-                    'Instrumento: *' + instRaw + '*',
+                    'Instrumento: *' + instrumentDisplay + '*',
                     'Medidas / Faixa: ' + range,
                     'Área / Setor: ' + area,
                     'Prioridade: ' + currentUrgency,
@@ -563,7 +1528,7 @@
                 summary.textContent = '';
                 [
                     ['Solicitante', name + (badge ? ' (Matr. ' + badge + ')' : '')],
-                    ['Instrumento', instRaw],
+                    ['Instrumento', instrumentDisplay],
                     ['Medidas / Faixa', range],
                     ['Área / Setor', area],
                     ['Prioridade', currentUrgency],
@@ -583,7 +1548,7 @@
             } finally {
                 submitInFlight = false;
                 btn.disabled = false;
-                btn.textContent = 'Enviar solicitação de instrumento';
+                btn.innerHTML = _submitBtnHtml || 'Enviar solicitação de instrumento';
             }
         }
 
@@ -599,13 +1564,26 @@
             document.getElementById('requestForm').reset();
             setUrgency('Normal');
             formLoadedAt = Date.now();
+            _selectedInstrumentKey = null;
+            if (_suggestTimer) { clearTimeout(_suggestTimer); _suggestTimer = null; }
             document.getElementById('successBox').style.display = 'none';
             document.getElementById('requestForm').style.display = 'block';
+            var errBox = document.getElementById('formErrorBox');
+            if (errBox) errBox.style.display = 'none';
+            renderInstrumentSuggestions();
+        }
+
+        function syncThemeToggle() {
+            var btn = document.getElementById('themeToggleBtn');
+            if (!btn) return;
+            btn.setAttribute('aria-pressed', document.documentElement.classList.contains('dark') ? 'true' : 'false');
         }
 
         document.addEventListener('DOMContentLoaded', function () {
             var form = document.getElementById('requestForm');
             if (form) form.addEventListener('submit', submitRequest);
+            var submitBtn = document.getElementById('submitBtn');
+            if (submitBtn) _submitBtnHtml = submitBtn.innerHTML;
             document.querySelectorAll('.urg-btn').forEach(function (btn) {
                 btn.addEventListener('click', function () { setUrgency(btn.dataset.urg); });
             });
@@ -613,9 +1591,32 @@
             if (copyBtn) copyBtn.addEventListener('click', copyLastRequest);
             var newBtn = document.getElementById('newRequestBtn');
             if (newBtn) newBtn.addEventListener('click', resetRequestForm);
-        });
 
-        loadInstrumentSuggestions();
+            ['reqInstrument', 'reqRange', 'reqArea'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.addEventListener('input', scheduleInstrumentSuggestions);
+            });
+
+            var listEl = document.getElementById('instSuggestList');
+            if (listEl) {
+                listEl.addEventListener('click', function (ev) {
+                    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-inst-key]') : null;
+                    if (!btn) return;
+                    pickInstrument(btn.getAttribute('data-inst-key'));
+                });
+            }
+
+            var themeBtn = document.getElementById('themeToggleBtn');
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function () {
+                    var dark = document.documentElement.classList.toggle('dark');
+                    try { localStorage.setItem('voith_dark_mode_v312', dark ? 'true' : 'false'); } catch (e) {}
+                    syncThemeToggle();
+                });
+            }
+            syncThemeToggle();
+            loadInstrumentSuggestions();
+        });
     </script>
 </body>
 </html>
