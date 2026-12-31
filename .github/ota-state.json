@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-30",
-  "version": "16.25.13",
-  "changelog": "- Aplicação do novo visual Sala de Controle de Precisão, trazendo uma interface mais moderna, nítida e confortável tanto no tema claro quanto no tema escuro.\n- Barra superior e menu lateral reformulados para facilitar a navegação diária e a visualização dos módulos de trabalho.\n- Destaque visual aprimorado nos cartões de indicadores, no painel principal e nos alertas de calibrações vencidas ou próximas.\n- Campos de busca rápida, seletores de filtros e botões padronizados para agilizar as consultas de instrumentos no inventário, custódia e laboratório.\n- Compatibilidade contínua com o Modo Fábrica e garantia de funcionamento ágil no uso offline.",
-  "updatedAt": "2026-12-30T19:39:08.672Z"
+  "date": "2026-12-31",
+  "version": "16.25.14",
+  "changelog": "- Redesenho completo da página pública de solicitação de instrumentos, com navegação mais intuitiva, melhor adaptação a celulares e suporte ao modo escuro.\n- Adicionado seletor inteligente de instrumentos compatíveis no formulário público, permitindo consultar e selecionar equipamentos calibrados e livres conforme o tipo, as medidas e o setor informados.\n- O botão de Solicitações agora fica sempre visível nos menus de navegação do computador e do celular, abrindo a tela de login quando acionado por usuários não autenticados.\n- Aprimorados os avisos visuais e o contador de instrumentos disponíveis na criação de solicitações, alertando com clareza quando não houver itens livres ou em dia na base.",
+  "updatedAt": "2026-12-31T03:21:02.189Z"
 }
